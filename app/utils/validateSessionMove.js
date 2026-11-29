@@ -652,3 +652,126 @@ export function evaluateSessionMove({
         updatedDepartmentTimetable: updatedDeptTimetable,
     };
 }
+
+/**
+ * Feature 2 Helper: List all classrooms/tutorial rooms or labs with their occupancy
+ * status at (day, slotIdx) [and slotIdx+1 if isLab].
+ */
+export function getRoomOptionsAtSlot({ fullTimetable, resources, divKey, day, slotIdx, isLab = false }) {
+    const pools = buildResourcePools(resources, fullTimetable);
+    const exclude = new Set([`${divKey}|${day}|${slotIdx}`]);
+    if (isLab) exclude.add(`${divKey}|${day}|${slotIdx + 1}`);
+
+    const findBusyDiv = (roomName, sIdx) => {
+        const norm = normalizeToken(roomName);
+        for (const [otherDiv, daysMap] of Object.entries(fullTimetable || {})) {
+            if (otherDiv === divKey) continue;
+            if (exclude.has(`${otherDiv}|${day}|${sIdx}`)) continue;
+            const otherCell = daysMap?.[day]?.[sIdx];
+            if (!otherCell) continue;
+            if (getCellLocations(otherCell, sIdx).includes(norm)) {
+                return otherDiv;
+            }
+        }
+        return null;
+    };
+
+    const list = isLab ? pools.labs : [...new Set([...pools.classrooms, ...pools.tutorialRooms])];
+    return list.map((name) => {
+        const busy1 = findBusyDiv(name, slotIdx);
+        const busy2 = isLab && slotIdx + 1 < SLOTS_PER_DAY ? findBusyDiv(name, slotIdx + 1) : null;
+        const busyIn = busy1 || busy2 || null;
+        return { name, free: !busyIn, busyIn };
+    });
+}
+
+/**
+ * Feature 3 Helper: Check if an unallocated session can be placed in an empty slot
+ * at (divKey, day, slotIdx) and return the updated department timetable if valid.
+ */
+export function evaluateUnallocatedPlacement({
+    departmentTimetable,
+    fullTimetable,
+    resources = null,
+    divKey,
+    day,
+    slotIdx,
+    session,
+}) {
+    const completeTimetable = fullTimetable || departmentTimetable || {};
+    const divGrid = departmentTimetable?.[divKey];
+    if (!divGrid || !divGrid[day] || !session) {
+        return { valid: false, reason: "Invalid division or day." };
+    }
+
+    const isPractical = session.category === "PRACTICAL" || session.type === "PRACTICAL" || session.type === "LAB";
+    if (isPractical && (!PRACTICAL_VALID_STARTS.includes(slotIdx) || slotIdx + 1 >= SLOTS_PER_DAY)) {
+        return { valid: false, reason: "2-hour Practical must start at 9:15 AM, 11:30 AM, or 2:15 PM." };
+    }
+
+    if (divGrid[day][slotIdx]) {
+        return { valid: false, reason: "Slot is already occupied." };
+    }
+    if (isPractical && divGrid[day][slotIdx + 1]) {
+        return { valid: false, reason: "Adjacent slot is occupied." };
+    }
+
+    const newCell = isPractical
+        ? {
+            type: "PRACTICAL",
+            subject: session.subject || session.courseCode || "Practical",
+            subjectName: session.subjectName || "",
+            span: 2,
+            fixed: false,
+            batchAllocations: [
+                {
+                    batch: session.batch || "B1",
+                    subject: session.subject || session.courseCode || "Practical",
+                    faculty: session.faculty || "TBD",
+                    labAssignedInitial: session.location || "LAB",
+                    location: session.location || "LAB",
+                    labAssignedStatus: "MANUAL",
+                },
+            ],
+        }
+        : {
+            type: session.category || session.type || "LECTURE",
+            subject: session.subject || session.courseCode || "Course",
+            subjectName: session.subjectName || "",
+            faculty: session.faculty || "TBD",
+            location: session.location || "CR",
+            span: 1,
+            fixed: false,
+            batch: session.batch || null,
+        };
+
+    const tailCell = isPractical ? { ...cloneCell(newCell), span: 0 } : null;
+    const excludePositions = new Set();
+    const overlaps = findSlotOverlaps({ fullTimetable: completeTimetable, divKey, day, slotIdx, cell: newCell, excludePositions });
+    if (isPractical) {
+        overlaps.push(...findSlotOverlaps({ fullTimetable: completeTimetable, divKey, day, slotIdx: slotIdx + 1, cell: tailCell, excludePositions }));
+    }
+
+    const pools = buildResourcePools(resources, completeTimetable);
+    const locRes = resolveCellLocations({
+        fullTimetable: completeTimetable,
+        divKey,
+        day,
+        slotIdx,
+        cell: newCell,
+        tailCell,
+        excludePositions,
+        pools,
+    });
+    overlaps.push(...locRes.overlaps);
+
+    if (overlaps.length > 0) {
+        return { valid: false, reason: overlaps[0] };
+    }
+
+    const updatedDept = JSON.parse(JSON.stringify(departmentTimetable));
+    updatedDept[divKey][day][slotIdx] = newCell;
+    if (isPractical) updatedDept[divKey][day][slotIdx + 1] = tailCell;
+
+    return { valid: true, updatedDepartmentTimetable: updatedDept };
+}

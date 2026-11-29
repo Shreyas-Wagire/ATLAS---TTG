@@ -1,10 +1,10 @@
 "use client";
 
-import React, { useState, useRef, useMemo } from "react";
+import React, { useState, useRef, useMemo, useEffect } from "react";
 import * as XLSX from "xlsx";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-    Upload, Sliders, PlayCircle, Grid, BarChart3, ChevronRight, ChevronLeft,
+    Upload, Download, Sliders, PlayCircle, Grid, BarChart3, ChevronRight, ChevronLeft,
     Sparkles, CheckCircle2, FileSpreadsheet, Layers, ShieldCheck, Zap,
     BookOpen, Users, MapPin, Globe, Link2, UserCheck, GraduationCap, Building2, Loader2,
     AlertTriangle, School, ArrowRight
@@ -20,6 +20,7 @@ import { generateLocationTimetable } from "../utils/generateLocationTimetable";
 import { parseLocationSheet } from "../utils/parseLocationSheet";
 import { generateResourceResolutionPreview } from "../utils/courseLabResolver";
 import { parseMultiDeptWorkbook, isMultiDeptWorkbook } from "../utils/parseMultiDeptWorkbook";
+import { parseManualTimetableWorkbook } from "../utils/parseManualTimetable";
 import { validateWorkbook, getBlockingWorkbookIssues } from "../utils/validateWorkbook.js";
 import { generateConflictReport } from "../utils/generateConflictReport.js";
 import { generateFacultyWorkloadReport } from "../utils/generateFacultyWorkloadReport.js";
@@ -38,8 +39,10 @@ import GenerationReport from "./GenerationReport";
 import FacultyTimetableGrid from "./FacultyTimetableGrid";
 import LocationTimetableGrid from "./LocationTimetableGrid";
 import BatchTimetableGrid from "./BatchTimetableGrid";
+import ProxyFinder from "./ProxyFinder";
 import ExportStation from "./ExportStation";
 import { useAppFeedback } from "./AppFeedbackProvider";
+import { autoFixSheetRows, downloadOfficialTemplateWorkbook } from "../utils/workbookTemplate";
 
 import ShimmerButton from "./ui/ShimmerButton";
 import AnimatedTabs from "./ui/AnimatedTabs";
@@ -107,7 +110,10 @@ function AtlasLoadingScreen({ onComplete, isBusy }) {
 }
 
 export default function FileUpload() {
-    const { notifySuccess, notifyError } = useAppFeedback();
+    const { notifySuccess, notifyError, notifyInfo } = useAppFeedback();
+    const [undoStack, setUndoStack] = useState([]);
+    const [redoStack, setRedoStack] = useState([]);
+    const [focusedPlacement, setFocusedPlacement] = useState(null);
     const [activeView, setActiveView] = useState("home"); // 'semesters' | 'home' | 'studio'
     const [activeSemester, setActiveSemester] = useState(null); // current semester object
     const [sheets, setSheets] = useState({});
@@ -171,6 +177,7 @@ export default function FileUpload() {
     const [uploadedFileName, setUploadedFileName] = useState("");
 
     const fileInputRef = useRef(null);
+    const manualTimetableInputRef = useRef(null);
     const generationWorkerRef = useRef(null);
     const generationRejectRef = useRef(null);
     const generationCancelledRef = useRef(false);
@@ -557,16 +564,24 @@ export default function FileUpload() {
             const allSheets = {};
             const normalizedSheetNames = workbook.SheetNames.map((name) => String(name).trim().toUpperCase());
 
+            let totalAutoFixes = 0;
             workbook.SheetNames.forEach((originalName, index) => {
                 const sheetName = normalizedSheetNames[index];
                 if (Object.hasOwn(allSheets, sheetName)) {
                     throw new Error(`Multiple worksheet names normalize to "${sheetName}". Rename the duplicate sheets and upload again.`);
                 }
                 const worksheet = workbook.Sheets[originalName];
-                const rows = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: "" })
+                const rawRows = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: "" })
                     .map((row) => row.map((cell) => typeof cell === "string" ? cell.toUpperCase() : cell));
-                allSheets[sheetName] = rows.filter((row) => row.some((cell) => cell !== ""));
+                const { fixedRows, fixCount } = autoFixSheetRows(rawRows);
+                totalAutoFixes += fixCount;
+                allSheets[sheetName] = fixedRows.filter((row) => row.some((cell) => cell !== ""));
             });
+            if (totalAutoFixes > 0) {
+                notifyInfo(`Auto-fixed ${totalAutoFixes} formatting cell(s) in workbook`, [
+                    "Trimmed stray whitespace and normalized time range dashes.",
+                ]);
+            }
 
             setSheets(allSheets);
             setSelectedSheet(normalizedSheetNames[0]);
@@ -936,8 +951,7 @@ export default function FileUpload() {
             : { allowed: true };
     };
 
-    const handleApplyScheduleEdit = (departmentTimetable) => {
-        const nextTimetable = mergeDepartmentSchedule(departmentTimetable);
+    const commitFullTimetableSnapshot = (nextTimetable, auditTitle = "Timetable updated and revalidated") => {
         const nextConflicts = generateConflictReport(nextTimetable, [], globalConstraints);
         const nextFacultyTimetable = generateFacultyTimetable(nextTimetable);
         const nextLocationTimetable = generateLocationTimetable(nextTimetable);
@@ -963,9 +977,87 @@ export default function FileUpload() {
         });
         recordAuditEvent({
             type: "edit",
-            title: "Timetable session moved and revalidated",
+            title: auditTitle,
             detail: `${nextConflicts.conflicts?.length || 0} conflicts remain after the manual change.`,
         });
+    };
+
+    const handleApplyScheduleEdit = (departmentTimetable) => {
+        if (timetable) {
+            setUndoStack((prev) => [...prev.slice(-14), JSON.parse(JSON.stringify(timetable))]);
+            setRedoStack([]);
+        }
+        const nextTimetable = mergeDepartmentSchedule(departmentTimetable);
+        commitFullTimetableSnapshot(nextTimetable, "Timetable session moved and revalidated");
+    };
+
+    const handleUndo = () => {
+        if (undoStack.length === 0 || !timetable) return;
+        const previous = undoStack[undoStack.length - 1];
+        setUndoStack((prev) => prev.slice(0, -1));
+        setRedoStack((prev) => [...prev.slice(-14), JSON.parse(JSON.stringify(timetable))]);
+        commitFullTimetableSnapshot(previous, "Undid last manual timetable edit");
+        notifyInfo("Undid last timetable change");
+    };
+
+    const handleRedo = () => {
+        if (redoStack.length === 0 || !timetable) return;
+        const next = redoStack[redoStack.length - 1];
+        setRedoStack((prev) => prev.slice(0, -1));
+        setUndoStack((prev) => [...prev.slice(-14), JSON.parse(JSON.stringify(timetable))]);
+        commitFullTimetableSnapshot(next, "Redid manual timetable edit");
+        notifyInfo("Redid timetable change");
+    };
+
+    useEffect(() => {
+        if (activeStep !== 4 && activeStep !== 5) return undefined;
+        const onKey = (e) => {
+            const mod = e.ctrlKey || e.metaKey;
+            if (!mod) return;
+            if (e.key.toLowerCase() === "z" && !e.shiftKey && undoStack.length > 0) {
+                e.preventDefault();
+                handleUndo();
+            } else if ((e.key.toLowerCase() === "y" || (e.key.toLowerCase() === "z" && e.shiftKey)) && redoStack.length > 0) {
+                e.preventDefault();
+                handleRedo();
+            }
+        };
+        window.addEventListener("keydown", onKey);
+        return () => window.removeEventListener("keydown", onKey);
+    });
+
+    const handleStartFocusedPlacement = (session) => {
+        const divKey = session._deptDivKey || (isMultiDept && studioDepartment
+            ? `${studioDepartment}:${session.divisionLabel}`
+            : session.divisionLabel);
+        setFocusedPlacement({ divKey, session });
+        setActiveStep(4);
+        setStudioTab("division");
+        notifyInfo(`Select a green slot in ${divKey} to place ${session.subject || "session"}`);
+    };
+
+    const handleCompleteFocusedPlacement = (placed) => {
+        setFocusedPlacement(null);
+        if (!placed?.session || !generationReport) return;
+        const target = placed.session;
+        const filterMissing = (arr = []) => {
+            let removed = false;
+            return arr.filter((item) => {
+                if (!removed && item.subject === target.subject && item._deptDivKey === target._deptDivKey && item.batch === target.batch) {
+                    removed = true;
+                    return false;
+                }
+                return true;
+            });
+        };
+        setGenerationReport((prev) => prev ? {
+            ...prev,
+            missingLectures: filterMissing(prev.missingLectures),
+            missingTutorials: filterMissing(prev.missingTutorials),
+            missingPracticals: filterMissing(prev.missingPracticals),
+            allocatedSessions: (prev.allocatedSessions || 0) + 1,
+            unallocatedSessions: Math.max(0, (prev.unallocatedSessions || 0) - 1),
+        } : prev);
     };
 
     const studioSubTabs = [
@@ -973,7 +1065,97 @@ export default function FileUpload() {
         { id: "faculty", label: "Faculty View", icon: <UserCheck className="w-3.5 h-3.5" /> },
         { id: "location", label: "Location / Labs", icon: <Building2 className="w-3.5 h-3.5" /> },
         { id: "batch", label: "Batch View", icon: <Users className="w-3.5 h-3.5" /> },
+        { id: "proxy", label: "Proxy Finder", icon: <UserCheck className="w-3.5 h-3.5" /> },
     ];
+
+    const handleImportManualTimetable = async (event) => {
+        const file = event?.target?.files?.[0];
+        if (!file) return;
+        try {
+            setIsImporting(true);
+            const buffer = await file.arrayBuffer();
+            const wb = XLSX.read(buffer, { type: "array" });
+            const allSheets = {};
+            wb.SheetNames.forEach((name) => {
+                const ws = wb.Sheets[name];
+                allSheets[name] = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+            });
+            const parsed = parseManualTimetableWorkbook(allSheets, wb.SheetNames);
+            if (!parsed || !Object.keys(parsed.timetable || {}).length) {
+                notifyError("Could not detect timetable divisions or sessions in this workbook.");
+                return;
+            }
+            const nextConflicts = generateConflictReport(parsed.timetable, [], globalConstraints);
+            const nextFacultyTimetable = generateFacultyTimetable(parsed.timetable);
+            const nextLocationTimetable = generateLocationTimetable(parsed.timetable);
+            const nextFacultyWorkload = generateFacultyWorkloadReport(parsed.timetable, []);
+            const nextResources = parsed.resources || { classrooms: [], labs: [], tutorialRooms: [] };
+            const nextResourceUtilization = generateResourceUtilizationReport(parsed.timetable, nextResources);
+            const manualReport = {
+                totalSessions: parsed.sessionCount,
+                allocatedSessions: parsed.sessionCount,
+                unallocatedSessions: 0,
+                missingLectures: [],
+                missingTutorials: [],
+                missingPracticals: [],
+            };
+            const nextScore = computeValidationScore(manualReport, nextConflicts);
+
+            setUploadedFileName(file.name);
+            setIsMultiDept(parsed.isMultiDept);
+            setDepartmentOrder(parsed.departmentOrder);
+            if (parsed.departmentOrder.length > 0) {
+                setSelectedDeptFilter(parsed.departmentOrder[0]);
+            }
+            if (parsed.isMultiDept) {
+                setCollegeResources(nextResources);
+            } else {
+                setResources(nextResources);
+            }
+            setGenerationReport(manualReport);
+            setTimetable(parsed.timetable);
+            setConflictReport(nextConflicts);
+            setFacultyTimetable(nextFacultyTimetable);
+            setLocationTimetable(nextLocationTimetable);
+            setFacultyWorkloadReport(nextFacultyWorkload);
+            setResourceUtilizationReport(nextResourceUtilization);
+            setValidationScore(nextScore);
+            setUndoStack([]);
+            setRedoStack([]);
+            setActiveStep(4);
+            setStudioTab("division");
+
+            if (activeSemester?.id) {
+                saveSemester(activeSemester.id, {
+                    fileName: file.name,
+                    isMultiDept: parsed.isMultiDept,
+                    departmentOrder: parsed.departmentOrder,
+                    resources: parsed.isMultiDept ? resources : nextResources,
+                    collegeResources: parsed.isMultiDept ? nextResources : collegeResources,
+                    generationReport: manualReport,
+                    timetable: parsed.timetable,
+                    conflictReport: nextConflicts,
+                    facultyTimetable: nextFacultyTimetable,
+                    locationTimetable: nextLocationTimetable,
+                    facultyWorkloadReport: nextFacultyWorkload,
+                    resourceUtilizationReport: nextResourceUtilization,
+                    validationScore: nextScore,
+                });
+            }
+            recordAuditEvent({
+                type: "import",
+                title: "Manual timetable imported",
+                detail: `Imported ${Object.keys(parsed.timetable).length} division(s) and ${parsed.sessionCount} session(s) from ${file.name}. ${nextConflicts.conflicts?.length || 0} conflict(s) detected.`,
+            });
+            notifySuccess(`Imported ${Object.keys(parsed.timetable).length} division(s) from ${file.name}. Found ${nextConflicts.conflicts?.length || 0} conflict(s).`);
+        } catch (error) {
+            console.error("Manual timetable import failed:", error);
+            notifyError("Failed to read manual timetable workbook. Please check the Excel format.");
+        } finally {
+            setIsImporting(false);
+            if (event?.target) event.target.value = "";
+        }
+    };
 
     return (
         <div className="min-h-screen flex flex-col text-[#344945]" style={{ background: 'linear-gradient(180deg, #f7f9f8 0%, #f3f6f5 52%, #eef3f1 100%)' }}>
@@ -1000,6 +1182,7 @@ export default function FileUpload() {
             />
 
             <input ref={fileInputRef} type="file" accept=".xlsx,.xls" onChange={handleFile} className="hidden" aria-label="Replace semester workbook" />
+            <input ref={manualTimetableInputRef} type="file" accept=".xlsx,.xls" onChange={handleImportManualTimetable} className="hidden" aria-label="Import manual timetable workbook" />
 
             <AnimatePresence>
                 {isImporting && (
@@ -1077,7 +1260,18 @@ export default function FileUpload() {
                                                 Add the semester workbook and ATLAS will map its course, constraint, and resource data for you.
                                             </p>
                                         </div>
-                                        <div className="flex shrink-0 items-center gap-2 text-[11px] font-semibold text-[#607573] sm:pb-1">
+                                        <div className="flex shrink-0 flex-wrap items-center gap-2 text-[11px] font-semibold text-[#607573] sm:pb-1">
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    downloadOfficialTemplateWorkbook();
+                                                    notifySuccess("Downloaded ATLAS_Official_Template.xlsx");
+                                                }}
+                                                className="inline-flex items-center gap-1.5 rounded-lg border border-[#4338ca]/30 bg-[#eef2ff] px-3 py-1.5 text-[11px] font-extrabold text-[#3730a3] hover:bg-[#e0e7ff] transition-colors cursor-pointer"
+                                            >
+                                                <Download className="h-3.5 w-3.5" />
+                                                <span>Sample Template (.xlsx)</span>
+                                            </button>
                                             <span className="rounded-lg border border-[#b8ccc8]/60 bg-white/70 px-2.5 py-1.5">XLSX</span>
                                             <span className="rounded-lg border border-[#b8ccc8]/60 bg-white/70 px-2.5 py-1.5">XLS</span>
                                             <span className="text-[#94a3b8]">Up to 10 MB</span>
@@ -1112,6 +1306,23 @@ export default function FileUpload() {
                                                 <Upload className="h-4 w-4" />
                                                 Browse files
                                             </span>
+                                        </button>
+                                    </div>
+
+                                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#d2e0dc] bg-white/85 px-5 py-3.5 shadow-sm">
+                                        <div className="min-w-0">
+                                            <p className="text-xs font-extrabold text-[#142f2d]">Already have a manually created timetable (.xlsx)?</p>
+                                            <p className="text-[11px] text-[#718581]">
+                                                Import your existing division or master Excel sheet directly to inspect conflicts, check faculty/room clashes, and edit slots interactively.
+                                            </p>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={() => manualTimetableInputRef.current?.click()}
+                                            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 text-xs font-extrabold text-indigo-700 transition-colors hover:bg-indigo-100"
+                                        >
+                                            <FileSpreadsheet className="h-3.5 w-3.5" />
+                                            Import Manual Timetable (.xlsx)
                                         </button>
                                     </div>
 
@@ -1457,6 +1668,13 @@ export default function FileUpload() {
                                             fullTimetable={timetable}
                                             resources={isMultiDept ? (activeDepartmentData?.resources || collegeResources) : resources}
                                             onApplyTimetable={handleApplyScheduleEdit}
+                                            canUndo={undoStack.length > 0}
+                                            canRedo={redoStack.length > 0}
+                                            onUndo={handleUndo}
+                                            onRedo={handleRedo}
+                                            focusedPlacement={focusedPlacement}
+                                            onCompleteFocusedPlacement={handleCompleteFocusedPlacement}
+                                            onCancelFocusedPlacement={() => setFocusedPlacement(null)}
                                         />
                                     )}
                                     {studioTab === "faculty" && (
@@ -1467,6 +1685,14 @@ export default function FileUpload() {
                                     )}
                                     {studioTab === "batch" && (
                                         <BatchTimetableGrid timetableObj={studioTimetable} />
+                                    )}
+                                    {studioTab === "proxy" && (
+                                        <ProxyFinder
+                                            fullTimetable={timetable}
+                                            facultyTimetable={facultyTimetable}
+                                            locationTimetable={locationTimetable}
+                                            resources={isMultiDept ? (collegeResources || {}) : resources}
+                                        />
                                     )}
 
                                     {/* Bottom Navigation */}
@@ -1513,6 +1739,7 @@ export default function FileUpload() {
                                         facultyWorkloadReport={isMultiDept ? generateFacultyWorkloadReport(studioTimetable, []) : facultyWorkloadReport}
                                         resourceUtilizationReport={resourceUtilizationReport}
                                         coordinationItems={coordinationItems}
+                                        onFindFreeSlots={handleStartFocusedPlacement}
                                     />
 
                                     {hasReport && (
@@ -1523,6 +1750,8 @@ export default function FileUpload() {
                                             resourceUtilizationReport={resourceUtilizationReport}
                                             validationScore={validationScore}
                                             optimizationReport={optimizationReport}
+                                            timetable={studioTimetable}
+                                            facultyConstraints={facultyConstraints}
                                         />
                                     )}
 

@@ -1,7 +1,9 @@
-import * as XLSX from "xlsx";
+import XLSXModule from "xlsx-js-style";
+const XLSX = XLSXModule?.utils ? XLSXModule : XLSXModule?.default || XLSXModule;
 import { generateBatchTimetable } from "./generateBatchTimetable.js";
 import { generateFacultyTimetable } from "./generateFacultyTimetable.js";
 import { generateLocationTimetable } from "./generateLocationTimetable.js";
+import { buildZipBlob } from "./zipBuilder.js";
 
 const SLOT_TIMES = [
     "9.15 - 10.15 AM",
@@ -13,6 +15,158 @@ const SLOT_TIMES = [
 ];
 
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
+
+const CELL_BORDER = {
+    top: { style: "thin", color: { rgb: "CBD5E1" } },
+    bottom: { style: "thin", color: { rgb: "CBD5E1" } },
+    left: { style: "thin", color: { rgb: "CBD5E1" } },
+    right: { style: "thin", color: { rgb: "CBD5E1" } },
+};
+
+/**
+ * Apply wrapText, center alignment, borders, fills, dynamic row heights,
+ * column widths, and print page margins to a timetable worksheet.
+ */
+function applyTimetableSheetFormatting(ws, rows, merges = [], options = {}) {
+    const {
+        colWidths = [20, 16, 28, 28, 28, 28, 28],
+        titleRowIndices = [],
+        headerRowIndices = [0],
+        divisionColIdx = -1,
+    } = options;
+
+    const colCount = colWidths.length;
+    const rowCount = rows.length;
+    const titleSet = new Set(titleRowIndices);
+    const headerSet = new Set(headerRowIndices);
+
+    // Sanitize & deduplicate merges: Excel rejects workbooks if ANY two merges overlap
+    // or if a merge extends out of bounds.
+    const claimedCells = new Set();
+    const validMerges = [];
+    (merges || []).forEach((m) => {
+        if (!m?.s || !m?.e) return;
+        const r1 = Math.max(0, m.s.r);
+        const c1 = Math.max(0, m.s.c);
+        const r2 = Math.min(rowCount - 1, m.e.r);
+        const c2 = Math.min(colCount - 1, m.e.c);
+        if (r2 < r1 || c2 < c1 || (r1 === r2 && c1 === c2)) return;
+
+        let overlaps = false;
+        for (let r = r1; r <= r2 && !overlaps; r++) {
+            for (let c = c1; c <= c2; c++) {
+                if (claimedCells.has(`${r},${c}`)) {
+                    overlaps = true;
+                    break;
+                }
+            }
+        }
+        if (overlaps) return;
+
+        for (let r = r1; r <= r2; r++) {
+            for (let c = c1; c <= c2; c++) {
+                claimedCells.add(`${r},${c}`);
+            }
+        }
+        validMerges.push({ s: { r: r1, c: c1 }, e: { r: r2, c: c2 } });
+    });
+
+    // Track 2-row merged practical cells so they get subtle teal fill
+    const practicalMergeCoords = new Set();
+    validMerges.forEach((m) => {
+        if (m.s.c === m.e.c && m.e.r === m.s.r + 1 && m.s.c > divisionColIdx) {
+            practicalMergeCoords.add(`${m.s.r},${m.s.c}`);
+            practicalMergeCoords.add(`${m.e.r},${m.e.c}`);
+        }
+    });
+
+    const rowHeights = rows.map((row, rIdx) => {
+        const firstVal = String(row?.[0] || "");
+        const thirdVal = String(row?.[2] || "");
+        const isBlank = !row || row.every((c) => c === "" || c === null || c === undefined);
+        const isRecess = firstVal.includes("SHORT RECESS") || firstVal.includes("LONG RECESS") || thirdVal.includes("SHORT RECESS") || thirdVal.includes("LONG RECESS");
+        const isTitle = titleSet.has(rIdx);
+        const isHeader = headerSet.has(rIdx);
+
+        if (!isBlank) {
+            for (let cIdx = 0; cIdx < colCount; cIdx++) {
+                const ref = XLSX.utils.encode_cell({ r: rIdx, c: cIdx });
+                if (!ws[ref]) {
+                    ws[ref] = { t: "s", v: "" };
+                }
+
+                const baseAlign = { wrapText: true, horizontal: "center", vertical: "center" };
+
+                if (isTitle) {
+                    ws[ref].s = {
+                        font: { name: "Calibri", sz: 12, bold: true, color: { rgb: "FFFFFF" } },
+                        fill: { fgColor: { rgb: "3730A3" } },
+                        alignment: baseAlign,
+                        border: CELL_BORDER,
+                    };
+                } else if (isHeader) {
+                    ws[ref].s = {
+                        font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "0F172A" } },
+                        fill: { fgColor: { rgb: "EBF4F2" } },
+                        alignment: baseAlign,
+                        border: CELL_BORDER,
+                    };
+                } else if (isRecess) {
+                    ws[ref].s = {
+                        font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "92400E" } },
+                        fill: { fgColor: { rgb: "FEF3C7" } },
+                        alignment: baseAlign,
+                        border: CELL_BORDER,
+                    };
+                } else if (cIdx === 0 || cIdx === divisionColIdx) {
+                    ws[ref].s = {
+                        font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "0F172A" } },
+                        fill: { fgColor: { rgb: "F1F5F9" } },
+                        alignment: baseAlign,
+                        border: CELL_BORDER,
+                    };
+                } else if (practicalMergeCoords.has(`${rIdx},${cIdx}`)) {
+                    ws[ref].s = {
+                        font: { name: "Calibri", sz: 9.5, bold: true, color: { rgb: "0F766E" } },
+                        fill: { fgColor: { rgb: "E6F4F1" } },
+                        alignment: baseAlign,
+                        border: CELL_BORDER,
+                    };
+                } else {
+                    ws[ref].s = {
+                        font: { name: "Calibri", sz: 9.5, bold: false, color: { rgb: "1E293B" } },
+                        alignment: baseAlign,
+                        border: CELL_BORDER,
+                    };
+                }
+            }
+        }
+
+        if (isBlank) return { hpt: 14 };
+        if (isTitle) return { hpt: 28 };
+        if (isHeader) return { hpt: 26 };
+        if (isRecess) return { hpt: 24 };
+
+        let maxLines = 1;
+        row.forEach((cellVal, cIdx) => {
+            const str = String(cellVal || "");
+            const lines = str.split("\n").reduce((sum, part) => {
+                const colW = colWidths[cIdx] || 26;
+                return sum + Math.max(1, Math.ceil(part.length / Math.max(12, colW - 3)));
+            }, 0);
+            const effectiveLines = practicalMergeCoords.has(`${rIdx},${cIdx}`) ? Math.ceil(lines / 2) : lines;
+            if (effectiveLines > maxLines) maxLines = effectiveLines;
+        });
+        return { hpt: Math.max(40, maxLines * 16 + 12) };
+    });
+
+    ws["!merges"] = validMerges;
+    ws["!cols"] = colWidths.map((wch) => ({ wch }));
+    ws["!rows"] = rowHeights;
+    ws["!margins"] = { left: 0.4, right: 0.4, top: 0.5, bottom: 0.5, header: 0.2, footer: 0.2 };
+    ws["!pageSetup"] = { orientation: "landscape", fitToWidth: 1, fitToHeight: 0 };
+    return ws;
+}
 
 export function exportTimetable(timetable, report = null, extraReports = {}) {
     if (!timetable || Object.keys(timetable).length === 0) return null;
@@ -37,7 +191,18 @@ export function exportTimetable(timetable, report = null, extraReports = {}) {
             fileName = "",
             exportFormat = "xlsx",
             previewOnly = false,
+            branding = null,
         } = extraReports;
+
+        const brandPrefix = [
+            branding?.collegeName,
+            branding?.departmentHeader,
+            branding?.academicYear ? `AY ${branding.academicYear}` : "",
+        ].filter(Boolean).join(" · ");
+        const brandSignLine = [
+            branding?.hodSign ? `HOD: ${branding.hodSign}` : "",
+            branding?.principalSign ? `Principal: ${branding.principalSign}` : "",
+        ].filter(Boolean).join("     |     ");
 
         const effectiveMultiDept = isMultiDept || Object.keys(timetable).some((k) => k.includes(":"));
         const effectiveTimetable = exportDepartment && effectiveMultiDept
@@ -152,13 +317,15 @@ export function exportTimetable(timetable, report = null, extraReports = {}) {
 
         // ─── Helper: build a grid sheet matching official department format ───────
         function buildGridSheet(classKey, classData) {
-            const rows = [["Time Slot", "Division", ...DAYS]];
-            const merges = [];
+            const titleText = brandPrefix ? `${brandPrefix} — ${classKey}` : `Class Timetable · ${classKey}`;
+            const rows = [[titleText], ["Time Slot", "Division", ...DAYS]];
+            const merges = [
+                { s: { r: 0, c: 0 }, e: { r: 0, c: 6 } },
+                // Merged Division Column (Spans rows 2 to 9 in Excel)
+                { s: { r: 2, c: 1 }, e: { r: 9, c: 1 } },
+            ];
 
-            // Merged Division Column (Spans rows 1 to 8 in Excel)
-            merges.push({ s: { r: 1, c: 1 }, e: { r: 8, c: 1 } });
-
-            let currentRowIdx = 1; // 0-indexed row for AOA table: row 0 is header
+            let currentRowIdx = 2; // 0: title, 1: header
 
             SLOT_TIMES.forEach((timeStr, slotIdx) => {
                 const row = [timeStr, classKey];
@@ -172,7 +339,7 @@ export function exportTimetable(timetable, report = null, extraReports = {}) {
                         return;
                     }
 
-                    const isLab = cell.type === "PRACTICAL" || cell.type === "LAB" || cell.span === 2;
+                    const isLab = (cell.type === "PRACTICAL" || cell.type === "LAB" || cell.span === 2) && slotIdx % 2 === 0;
 
                     if (isLab) {
                         // Merge 2 consecutive rows in Excel
@@ -184,7 +351,7 @@ export function exportTimetable(timetable, report = null, extraReports = {}) {
 
                     if ((cell.type === "PRACTICAL" || cell.type === "LAB") && cell.batchAllocations?.length > 0) {
                         const lines = cell.batchAllocations.map(
-                            (a) => `${a.batch || ""} ${a.subject || cell.subject || ""} ${a.faculty || ""} ${a.location || ""}`.trim()
+                            (a) => `${a.batch || ""} ${a.subject || cell.subject || ""} ${a.faculty || ""} ${a.labAssignedInitial || a.location || ""}`.trim()
                         );
                         row.push(lines.join("\n"));
                     } else {
@@ -195,43 +362,41 @@ export function exportTimetable(timetable, report = null, extraReports = {}) {
                 rows.push(row);
                 currentRowIdx++;
 
-                // Full-Row SHORT RECESS Merge (Spans Column 0 to Column 6: all 7 columns)
+                // Full-Row SHORT RECESS Merge across Monday..Friday (Col 2 to Col 6, avoiding Col 1 Division merge)
                 if (slotIdx === 1) {
-                    rows.push(["SHORT RECESS (11.15 - 11.30 AM)", "", "", "", "", "", ""]);
-                    merges.push({ s: { r: currentRowIdx, c: 0 }, e: { r: currentRowIdx, c: 6 } });
+                    rows.push(["11.15 - 11.30 AM", "", "SHORT RECESS (11.15 - 11.30 AM)", "", "", "", ""]);
+                    merges.push({ s: { r: currentRowIdx, c: 2 }, e: { r: currentRowIdx, c: 6 } });
                     currentRowIdx++;
                 }
 
-                // Full-Row LONG RECESS Merge (Spans Column 0 to Column 6: all 7 columns)
+                // Full-Row LONG RECESS Merge across Monday..Friday (Col 2 to Col 6, avoiding Col 1 Division merge)
                 if (slotIdx === 3) {
-                    rows.push(["LONG RECESS (1.30 - 2.15 PM)", "", "", "", "", "", ""]);
-                    merges.push({ s: { r: currentRowIdx, c: 0 }, e: { r: currentRowIdx, c: 6 } });
+                    rows.push(["1.30 - 2.15 PM", "", "LONG RECESS (1.30 - 2.15 PM)", "", "", "", ""]);
+                    merges.push({ s: { r: currentRowIdx, c: 2 }, e: { r: currentRowIdx, c: 6 } });
                     currentRowIdx++;
                 }
             });
 
+            if (brandSignLine) {
+                rows.push([]);
+                rows.push([brandSignLine, "", "", "", "", "", ""]);
+                merges.push({ s: { r: rows.length - 1, c: 0 }, e: { r: rows.length - 1, c: 6 } });
+            }
+
             const ws = XLSX.utils.aoa_to_sheet(rows);
-            ws["!merges"] = merges;
-
-            // Set column widths
-            ws["!cols"] = [
-                { wch: 20 }, // Time Slot
-                { wch: 15 }, // Division
-                { wch: 25 }, // Monday
-                { wch: 25 }, // Tuesday
-                { wch: 25 }, // Wednesday
-                { wch: 25 }, // Thursday
-                { wch: 25 }, // Friday
-            ];
-
-            return ws;
+            return applyTimetableSheetFormatting(ws, rows, merges, {
+                colWidths: [20, 16, 28, 28, 28, 28, 28],
+                titleRowIndices: [0],
+                headerRowIndices: [1],
+                divisionColIdx: 1,
+            });
         }
 
         // 0.5. Master Timetable Sheet (all divisions combined in one sheet)
         let masterSheetName = null;
         {
             const masterRows = [["MASTER TIMETABLE — ALL DIVISIONS"], [], ["Time Slot", "Division", ...DAYS]];
-            const masterMerges = [];
+            const masterMerges = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 6 } }];
             let mRowIdx = 3;
 
             Object.entries(effectiveTimetable).forEach(([classKey, classData]) => {
@@ -242,14 +407,14 @@ export function exportTimetable(timetable, report = null, extraReports = {}) {
                         const cell = classData[day]?.[slotIdx];
                         if (!cell) { row.push("-"); return; }
                         if (cell.span === 0) { row.push(""); return; }
-                        const isLab = cell.type === "PRACTICAL" || cell.type === "LAB" || cell.span === 2;
+                        const isLab = (cell.type === "PRACTICAL" || cell.type === "LAB" || cell.span === 2) && slotIdx % 2 === 0;
                         if (isLab) {
                             const dayColIdx = DAYS.indexOf(day) + 2;
                             masterMerges.push({ s: { r: mRowIdx, c: dayColIdx }, e: { r: mRowIdx + 1, c: dayColIdx } });
                         }
                         if ((cell.type === "PRACTICAL" || cell.type === "LAB") && cell.batchAllocations?.length > 0) {
                             const lines = cell.batchAllocations.map(
-                                (a) => `${a.batch || ""} ${a.subject || cell.subject || ""} ${a.faculty || ""} ${a.location || a.labAssignedInitial || ""}`.trim()
+                                (a) => `${a.batch || ""} ${a.subject || cell.subject || ""} ${a.faculty || ""} ${a.labAssignedInitial || a.location || ""}`.trim()
                             );
                             row.push(lines.join("\n"));
                         } else {
@@ -260,13 +425,13 @@ export function exportTimetable(timetable, report = null, extraReports = {}) {
                     mRowIdx++;
 
                     if (slotIdx === 1) {
-                        masterRows.push(["SHORT RECESS (11.15 - 11.30 AM)", "", "", "", "", "", ""]);
-                        masterMerges.push({ s: { r: mRowIdx, c: 0 }, e: { r: mRowIdx, c: 6 } });
+                        masterRows.push(["11.15 - 11.30 AM", "", "SHORT RECESS (11.15 - 11.30 AM)", "", "", "", ""]);
+                        masterMerges.push({ s: { r: mRowIdx, c: 2 }, e: { r: mRowIdx, c: 6 } });
                         mRowIdx++;
                     }
                     if (slotIdx === 3) {
-                        masterRows.push(["LONG RECESS (1.30 - 2.15 PM)", "", "", "", "", "", ""]);
-                        masterMerges.push({ s: { r: mRowIdx, c: 0 }, e: { r: mRowIdx, c: 6 } });
+                        masterRows.push(["1.30 - 2.15 PM", "", "LONG RECESS (1.30 - 2.15 PM)", "", "", "", ""]);
+                        masterMerges.push({ s: { r: mRowIdx, c: 2 }, e: { r: mRowIdx, c: 6 } });
                         mRowIdx++;
                     }
                 });
@@ -276,10 +441,12 @@ export function exportTimetable(timetable, report = null, extraReports = {}) {
             });
 
             const masterWs = XLSX.utils.aoa_to_sheet(masterRows);
-            masterWs["!merges"] = masterMerges;
-            masterWs["!cols"] = [
-                { wch: 20 }, { wch: 16 }, { wch: 25 }, { wch: 25 }, { wch: 25 }, { wch: 25 }, { wch: 25 },
-            ];
+            applyTimetableSheetFormatting(masterWs, masterRows, masterMerges, {
+                colWidths: [20, 16, 28, 28, 28, 28, 28],
+                titleRowIndices: [0],
+                headerRowIndices: [2],
+                divisionColIdx: 1,
+            });
             masterSheetName = getValidSheetName("Master Timetable");
             XLSX.utils.book_append_sheet(workbook, masterWs, masterSheetName);
         }
@@ -318,7 +485,7 @@ export function exportTimetable(timetable, report = null, extraReports = {}) {
                         row.push("");
                         return;
                     }
-                    const isLab = cell.type === "PRACTICAL" || cell.type === "LAB" || cell.span === 2;
+                    const isLab = (cell.type === "PRACTICAL" || cell.type === "LAB" || cell.span === 2) && slotIdx % 2 === 0;
                     if (isLab) {
                         const dayColIdx = DAYS.indexOf(day) + 1; // Col 0: Slot, Col 1..5: Days
                         merges.push({ s: { r: currentRowIdx, c: dayColIdx }, e: { r: currentRowIdx + 1, c: dayColIdx } });
@@ -341,17 +508,19 @@ export function exportTimetable(timetable, report = null, extraReports = {}) {
                 }
             });
 
+            if (brandSignLine) {
+                rows.push([]);
+                rows.push([brandSignLine, "", "", "", "", "", ""]);
+                merges.push({ s: { r: rows.length - 1, c: 0 }, e: { r: rows.length - 1, c: 6 } });
+            }
+
             const ws = XLSX.utils.aoa_to_sheet(rows);
-            ws["!merges"] = merges;
-            ws["!cols"] = [
-                { wch: 20 },
-                { wch: 26 },
-                { wch: 26 },
-                { wch: 26 },
-                { wch: 26 },
-                { wch: 26 },
-            ];
-            return ws;
+            return applyTimetableSheetFormatting(ws, rows, merges, {
+                colWidths: [20, 28, 28, 28, 28, 28],
+                titleRowIndices: [0],
+                headerRowIndices: [1],
+                divisionColIdx: -1,
+            });
         }
 
         // 2. Individual Faculty Timetable Sheets (one sheet per faculty)
@@ -615,6 +784,159 @@ export function exportTimetable(timetable, report = null, extraReports = {}) {
         return workbook;
     } catch (err) {
         console.error("Export Timetable Error:", err);
+        return null;
+    }
+}
+
+/**
+ * Feature 4: Bulk Distribution Pack (ZIP)
+ * Generates individual .xlsx workbooks for every Division and every Faculty member
+ * (scoped to `exportDepartment` if provided) and downloads a single .zip archive.
+ */
+export function exportBulkDistributionZip(timetable, extraReports = {}) {
+    if (!timetable || Object.keys(timetable).length === 0) return null;
+
+    try {
+        const {
+            isMultiDept = false,
+            exportDepartment = "",
+            facultyTimetable,
+            fileName = "",
+        } = extraReports;
+
+        const effectiveMultiDept = isMultiDept || Object.keys(timetable).some((k) => k.includes(":"));
+        const scopedTimetable = exportDepartment && effectiveMultiDept
+            ? Object.fromEntries(Object.entries(timetable).filter(([k]) => k.startsWith(`${exportDepartment}:`)))
+            : timetable;
+
+        const scopedFaculty = exportDepartment && effectiveMultiDept
+            ? generateFacultyTimetable(scopedTimetable)
+            : (facultyTimetable && Object.keys(facultyTimetable).length > 0
+                ? facultyTimetable
+                : generateFacultyTimetable(scopedTimetable));
+
+        const zipEntries = [];
+
+        const makeSingleSheetBytes = (sheetName, rows, merges = []) => {
+            const wb = XLSX.utils.book_new();
+            if (brandSignLine) {
+                rows.push([]);
+                rows.push([brandSignLine, "", "", "", "", "", ""]);
+                merges.push({ s: { r: rows.length - 1, c: 0 }, e: { r: rows.length - 1, c: 6 } });
+            }
+
+            const ws = XLSX.utils.aoa_to_sheet(rows);
+            applyTimetableSheetFormatting(ws, rows, merges, {
+                colWidths: [20, 28, 28, 28, 28, 28],
+                titleRowIndices: [0],
+                headerRowIndices: [1],
+                divisionColIdx: -1,
+            });
+            XLSX.utils.book_append_sheet(wb, ws, String(sheetName).replace(/[:\\/?*\[\]]/g, "-").slice(0, 31));
+            return new Uint8Array(XLSX.write(wb, { bookType: "xlsx", type: "array" }));
+        };
+
+        // 1. Per-Division XLSX files
+        Object.entries(scopedTimetable).forEach(([divKey, divData]) => {
+            const rows = [[`Class Timetable · ${divKey}`], ["Slot", ...DAYS]];
+            const merges = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 5 } }];
+            let rIdx = 2;
+            SLOT_TIMES.forEach((timeStr, slotIdx) => {
+                const row = [timeStr];
+                DAYS.forEach((day) => {
+                    const cell = divData?.[day]?.[slotIdx];
+                    if (!cell) { row.push("-"); return; }
+                    if (cell.span === 0) { row.push(""); return; }
+                    if (cell.type === "PRACTICAL" || cell.type === "LAB" || cell.span === 2) {
+                        merges.push({ s: { r: rIdx, c: DAYS.indexOf(day) + 1 }, e: { r: rIdx + 1, c: DAYS.indexOf(day) + 1 } });
+                    }
+                    if ((cell.type === "PRACTICAL" || cell.type === "LAB") && cell.batchAllocations?.length > 0) {
+                        row.push(cell.batchAllocations.map((a) => `${a.batch || ""} ${a.subject || cell.subject || ""} ${a.faculty || ""} ${a.location || a.labAssignedInitial || ""}`.trim()).join("\n"));
+                    } else {
+                        row.push(`${cell.subject || ""}/${cell.faculty || ""}/${cell.location || ""}`.trim());
+                    }
+                });
+                rows.push(row);
+                rIdx++;
+                if (slotIdx === 1) {
+                    rows.push(["SHORT RECESS (11.15 - 11.30 AM)", "", "", "", "", ""]);
+                    merges.push({ s: { r: rIdx, c: 0 }, e: { r: rIdx, c: 5 } });
+                    rIdx++;
+                }
+                if (slotIdx === 3) {
+                    rows.push(["LONG RECESS (1.30 - 2.15 PM)", "", "", "", "", ""]);
+                    merges.push({ s: { r: rIdx, c: 0 }, e: { r: rIdx, c: 5 } });
+                    rIdx++;
+                }
+            });
+            const safeDiv = divKey.replace(/[<>:"/\\|?*]/g, "-");
+            zipEntries.push({
+                name: `Divisions/${safeDiv}.xlsx`,
+                data: makeSingleSheetBytes(safeDiv, rows, merges),
+            });
+        });
+
+        // 2. Per-Faculty XLSX files
+        Object.keys(scopedFaculty || {}).sort().forEach((facKey) => {
+            const facData = scopedFaculty[facKey];
+            const rows = [[`Faculty Timetable · ${facKey}`], ["Slot", ...DAYS]];
+            const merges = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 5 } }];
+            let rIdx = 2;
+            SLOT_TIMES.forEach((timeStr, slotIdx) => {
+                const row = [timeStr];
+                DAYS.forEach((day) => {
+                    const cell = facData?.[day]?.[slotIdx];
+                    if (!cell) { row.push("-"); return; }
+                    if (cell.span === 0) { row.push(""); return; }
+                    if (cell.type === "PRACTICAL" || cell.type === "LAB" || cell.span === 2) {
+                        merges.push({ s: { r: rIdx, c: DAYS.indexOf(day) + 1 }, e: { r: rIdx + 1, c: DAYS.indexOf(day) + 1 } });
+                    }
+                    const cls = cell.batch ? `${cell.classKey} (${cell.batch})` : cell.classKey;
+                    row.push(`${cls || ""} / ${cell.subject || ""} / ${cell.location || ""}`.replace(/\s*\/\s*$/g, "").trim());
+                });
+                rows.push(row);
+                rIdx++;
+                if (slotIdx === 1) {
+                    rows.push(["SHORT RECESS (11.15 - 11.30 AM)", "", "", "", "", ""]);
+                    merges.push({ s: { r: rIdx, c: 0 }, e: { r: rIdx, c: 5 } });
+                    rIdx++;
+                }
+                if (slotIdx === 3) {
+                    rows.push(["LONG RECESS (1.30 - 2.15 PM)", "", "", "", "", ""]);
+                    merges.push({ s: { r: rIdx, c: 0 }, e: { r: rIdx, c: 5 } });
+                    rIdx++;
+                }
+            });
+            const safeFac = facKey.replace(/[<>:"/\\|?*]/g, "-");
+            zipEntries.push({
+                name: `Faculty/${safeFac}.xlsx`,
+                data: makeSingleSheetBytes(safeFac, rows, merges),
+            });
+        });
+
+        if (zipEntries.length === 0) return null;
+
+        const blob = buildZipBlob(zipEntries);
+        const safeDept = String(exportDepartment || "").replace(/[<>:"/\\|?*]/g, "_").trim();
+        const zipBase = String(fileName || (safeDept ? `${safeDept}_Distribution_Pack` : "ATLAS_Distribution_Pack"))
+            .replace(/\.(zip|xlsx|pdf)$/i, "")
+            .replace(/[<>:"/\\|?*]/g, "_")
+            .trim() || "ATLAS_Distribution_Pack";
+
+        if (typeof window !== "undefined" && typeof document !== "undefined") {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `${zipBase}.zip`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        return { fileCount: zipEntries.length, fileName: `${zipBase}.zip` };
+    } catch (err) {
+        console.error("Bulk ZIP Export Error:", err);
         return null;
     }
 }

@@ -219,7 +219,9 @@ export default function FacultyConstraints({ facultyConstraints = [], setFaculty
                                 className="w-full px-3 py-2 rounded-lg bg-white border border-[#b8ccc8] text-xs font-bold text-[#0f172a] focus:outline-none focus:border-[#4338ca] transition-colors cursor-pointer"
                             >
                                 <option value="not_available">Not Available (Hard Block)</option>
-                                <option value="preferred">Prefer to Avoid (Soft Hint)</option>
+                                <option value="preferred">Prefer to Avoid Session (Soft Hint)</option>
+                                <option value="avoid_first_last">Avoid First / Last Slot 9:15 & 3:15 (Soft)</option>
+                                <option value="max_consecutive">Max 2 Consecutive Hours / Day (Soft)</option>
                             </select>
                         </div>
                     </div>
@@ -293,6 +295,10 @@ export default function FacultyConstraints({ facultyConstraints = [], setFaculty
                                                         }`}>
                                                             {rule.type === "not_available" ? (
                                                                 <><ShieldAlert className="w-3 h-3 text-red-600" /> Hard Block</>
+                                                            ) : rule.type === "avoid_first_last" ? (
+                                                                <><ShieldAlert className="w-3 h-3 text-amber-600" /> Avoid 9:15 / 3:15 (Soft)</>
+                                                            ) : rule.type === "max_consecutive" ? (
+                                                                <><ShieldAlert className="w-3 h-3 text-amber-600" /> Max 2 Consecutive (Soft)</>
                                                             ) : (
                                                                 <><ShieldAlert className="w-3 h-3 text-yellow-600" /> Soft Hint</>
                                                             )}

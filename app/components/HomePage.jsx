@@ -11,6 +11,25 @@ import {
 } from "lucide-react";
 import ShimmerButton from "./ui/ShimmerButton";
 
+const V90_RELEASE_NOTES = [
+    { icon: FileSpreadsheet, title: "Import Manually Created Timetable (.xlsx)", detail: "Upload any existing division or Master Timetable Excel sheet directly in Stage 1 to inspect faculty/room clashes, compute workload & utilization, and edit slots interactively in Stage 4." },
+    { icon: Users, title: "Proxy / Substitute Teacher & Free Resource Finder", detail: "Added a dedicated Proxy Finder tab in Stage 4 showing available faculty (with today's lecture load), free rooms/labs, and busy instructors for any Day and Time Slot." },
+    { icon: Database, title: "Workspace Backup & Restore (.atlas.json) + Semester Rollover", detail: "Export and restore full semester workspaces as portable .atlas.json files, or clone an existing semester setup into a new Academic Year with one click." },
+    { icon: Layers, title: "Visual Side-by-Side Slot Diff", detail: "Compare your active timetable against any saved version slot-by-slot in Stage 5 to review every moved, added, or changed lecture and lab." },
+    { icon: BarChart3, title: "Daily Load Heatmap", detail: "View Monday–Friday slot density and weekly totals (/30) per division inside Stage 5 Overview Metrics to spot overloaded days immediately." },
+    { icon: Building2, title: "Custom Institution Branding & Signatures on Exports", detail: "Configure College Name, Department Header, Academic Year, and HOD/Principal signature lines in Stage 6 to stamp onto exported Excel sheets." },
+    { icon: CheckCircle2, title: "Clean Merged Excel Exports & Focused Cell Inspector", detail: "Improved Excel exports with conflict-free merged 2-hour practicals, recess/class headers, wrapped centered text, proper row heights, plus viewport-aware Cell Inspector popups." },
+];
+
+const V89_RELEASE_NOTES = [
+    { icon: Activity, title: "Undo / Redo Edit History (Ctrl+Z / Ctrl+Y)", detail: "Added a 15-step undo/redo stack for drag-and-drop moves, swaps, cell overrides, and manual placements with Stage 4 toolbar buttons and keyboard shortcuts." },
+    { icon: Sliders, title: "Floating Cell Inspector (Room/Lab Override & Pinning)", detail: "Click any timetable slot to open a viewport-aware floating popover with Free/Busy room status, per-batch lab overrides, Pin/Lock toggle, and focused cell highlighting." },
+    { icon: Search, title: "Visual Highlight Free Slots & Click-to-Place", detail: "Click 'Find Free Slots' on any unallocated session in Stage 5 to jump to Stage 4, highlight all conflict-free slots in green, and place the session in one click." },
+    { icon: Download, title: "Bulk Distribution Pack (ZIP)", detail: "Export individual Division and Faculty Excel workbooks bundled into a single department-scoped .zip archive from Stage 6." },
+    { icon: ShieldCheck, title: "Soft Preferences & Fairness Scoring", detail: "Added 'Avoid First/Last Slot (9:15 & 3:15)' and 'Max 2 Consecutive Hours' soft rules in Stage 2 with live fairness scoring in Stage 5." },
+    { icon: FileSpreadsheet, title: "Official Excel Template & Auto-Fixer", detail: "Added a downloadable ATLAS_Official_Template.xlsx in Stage 1 and automatic spreadsheet formatting cleanup on upload." },
+];
+
 const V78_RELEASE_NOTES = [
     { icon: Cpu, title: "PE Shared Electives, Global PR-Batch & Whole-Div Tutorials", detail: "Added simultaneous Professional Elective (PE) scheduling across divisions, Global sheet L-T-P + 12-batch faculty + PR-Batch lab reservations, and whole-division Classroom tutorials." },
     { icon: Layers, title: "Interactive Drag-and-Drop Grid & Auto Location Reassignment", detail: "Drag lectures, tutorials, or 2-hour lab blocks to move or swap with live overlap detection, automatic fallback lab/classroom reassignment, and instant sync across all views." },
@@ -119,7 +138,7 @@ export default function HomePage({ onLaunchStudio }) {
                         <div className="mb-6 flex flex-wrap items-center gap-2">
                             <span className="inline-flex items-center gap-2 border-l-2 border-[#4338ca] pl-2.5 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#55736a]">Academic scheduling, made workable</span>
                             <button type="button" onClick={() => setShowChangelog(true)} className="inline-flex items-center gap-1.5 rounded-full border border-[#dce8e2] bg-white/80 px-2.5 py-1 text-[10px] font-bold text-[#55736a] transition-all hover:border-[#9cc5b6] hover:text-[#3730a3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4338ca]/40">
-                                <Sparkles className="h-3 w-3" /> What&apos;s new <span className="text-[#3730a3]">v7.8</span>
+                                <Sparkles className="h-3 w-3" /> What&apos;s new <span className="text-[#3730a3]">v9.0</span>
                             </button>
                         </div>
                         <h1 className="max-w-[650px] text-[2.8rem] font-extrabold leading-[1.02] tracking-[0.01em] text-[#1e1b4b] sm:text-6xl lg:text-[4.25rem]">
@@ -664,7 +683,7 @@ export default function HomePage({ onLaunchStudio }) {
                                 <div className="min-w-0">
                                     <div className="mb-1 flex flex-wrap items-center gap-2">
                                         <span className="text-[9px] font-extrabold uppercase tracking-[0.18em] text-[#0d8b7e]">Release notes</span>
-                                        <span className="rounded-full border border-[#d5ebe1] bg-[#f0f8f4] px-2 py-0.5 text-[9px] font-extrabold text-[#3730a3]">Latest · v7.8</span>
+                                        <span className="rounded-full border border-[#d5ebe1] bg-[#f0f8f4] px-2 py-0.5 text-[9px] font-extrabold text-[#3730a3]">Latest · v9.0</span>
                                     </div>
                                     <h3 id="changelog-dialog-title" className="text-lg font-extrabold tracking-[-0.035em] text-[#1e1b4b]">What&apos;s new in ATLAS</h3>
                                     <p className="mt-1 max-w-2xl text-xs leading-5 text-[#71817d]">Browse engine, workflow, and interface updates by release.</p>
@@ -687,6 +706,8 @@ export default function HomePage({ onLaunchStudio }) {
                         <div className="mx-5 mt-4 flex shrink-0 items-center gap-1 overflow-x-auto rounded-2xl border border-[#e5ece9] bg-[#f5f8f6] p-1.5 sm:mx-7">
                             {[
                                 { id: "all", label: "All Updates" },
+                                { id: "v9.0", label: "v9.0 • Suite & Import" },
+                                { id: "v8.9", label: "v8.9 • Power Tools" },
                                 { id: "v7.8", label: "v7.8 • Engine & UX" },
                                 { id: "v6.7", label: "v6.7 • UI & UX" },
                                 { id: "v6.5", label: "v6.5 • College Engine" },
@@ -711,14 +732,50 @@ export default function HomePage({ onLaunchStudio }) {
 
                         {/* Scrollable Changelog Content */}
                         <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4 text-xs sm:px-7 sm:py-5">
-                            {(changelogVersion === "all" || changelogVersion === "v7.8") && (
+                            {(changelogVersion === "all" || changelogVersion === "v9.0") && (
                                 <div className="space-y-3">
+                                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e2e8f0] pb-2">
+                                        <div className="flex items-center gap-2">
+                                            <span className="h-2.5 w-2.5 rounded-full bg-[#4338ca]" />
+                                            <h4 className="text-sm font-extrabold text-[#0f172a]">Version 9.0 — Manual Import, Proxy Finder &amp; Institutional Suite</h4>
+                                        </div>
+                                        <span className="rounded-md border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-800">Nov 2026 · Latest</span>
+                                    </div>
+                                    {V90_RELEASE_NOTES.map(({ icon: Icon, title, detail }, index) => (
+                                        <div key={title} className="space-y-1 rounded-2xl border border-indigo-200/70 bg-indigo-50/40 p-3.5">
+                                            <div className="flex items-center gap-1.5 font-extrabold text-indigo-950"><Icon className="h-4 w-4 shrink-0 text-indigo-600" />{index + 1}. {title}</div>
+                                            <p className="font-medium leading-relaxed text-[#334155]">{detail}</p>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+
+                            {(changelogVersion === "all" || changelogVersion === "v8.9") && (
+                                <div className="space-y-3 pt-2">
+                                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e2e8f0] pb-2">
+                                        <div className="flex items-center gap-2">
+                                            <span className="h-2.5 w-2.5 rounded-full bg-indigo-400" />
+                                            <h4 className="text-sm font-extrabold text-[#0f172a]">Version 8.9 — Power Editing, Distribution &amp; Fairness</h4>
+                                        </div>
+                                        <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-bold text-slate-700">Nov 2026</span>
+                                    </div>
+                                    {V89_RELEASE_NOTES.map(({ icon: Icon, title, detail }, index) => (
+                                        <div key={title} className="space-y-1 rounded-2xl border border-indigo-200/70 bg-indigo-50/40 p-3.5">
+                                            <div className="flex items-center gap-1.5 font-extrabold text-indigo-950"><Icon className="h-4 w-4 shrink-0 text-indigo-600" />{index + 1}. {title}</div>
+                                            <p className="font-medium leading-relaxed text-[#334155]">{detail}</p>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+
+                            {(changelogVersion === "all" || changelogVersion === "v7.8") && (
+                                <div className="space-y-3 pt-2">
                                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e2e8f0] pb-2">
                                         <div className="flex items-center gap-2">
                                             <span className="h-2.5 w-2.5 rounded-full bg-teal-500" />
                                             <h4 className="text-sm font-extrabold text-[#0f172a]">Version 7.8 — Scheduling Engine, Drag-Drop & Interactive UX</h4>
                                         </div>
-                                        <span className="rounded-md border border-teal-200 bg-teal-50 px-2 py-0.5 text-[10px] font-bold text-teal-800">Nov 2026 · Latest</span>
+                                        <span className="rounded-md border border-teal-200 bg-teal-50 px-2 py-0.5 text-[10px] font-bold text-teal-800">Nov 2026</span>
                                     </div>
                                     {V78_RELEASE_NOTES.map(({ icon: Icon, title, detail }, index) => (
                                         <div key={title} className="space-y-1 rounded-2xl border border-teal-200/70 bg-teal-50/40 p-3.5">
@@ -984,7 +1041,7 @@ export default function HomePage({ onLaunchStudio }) {
                         {/* Modal Footer */}
                         <div className="flex shrink-0 flex-col gap-3 border-t border-[#e7eeeb] bg-white/80 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-7">
                             <span className="text-[11px] font-medium text-[#879791]">
-                                Showing <strong className="text-[#3730a3]">{changelogVersion === "all" ? "all releases · v7.8, v6.7, v6.5, v5.5, v4.5 & v4.4" : changelogVersion}</strong>
+                                Showing <strong className="text-[#3730a3]">{changelogVersion === "all" ? "all releases · v9.0, v8.9, v7.8, v6.7, v6.5, v5.5, v4.5 & v4.4" : changelogVersion}</strong>
                             </span>
                             <motion.button
                                 type="button"

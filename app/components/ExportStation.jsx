@@ -3,9 +3,9 @@
 import React, { useMemo, useState } from "react";
 import {
     Download, FileSpreadsheet, Printer, Layers, Users, MapPin,
-    Grid, Building2, BarChart3, CheckCircle2, Sparkles, CheckSquare, ChevronDown
+    Grid, Building2, BarChart3, Sparkles, CheckSquare, ChevronDown, Package
 } from "lucide-react";
-import { exportTimetable } from "../utils/exportTimetable";
+import { exportTimetable, exportBulkDistributionZip } from "../utils/exportTimetable";
 import { generateFacultyTimetable } from "../utils/generateFacultyTimetable";
 import { generateLocationTimetable } from "../utils/generateLocationTimetable";
 import { generateFacultyWorkloadReport } from "../utils/generateFacultyWorkloadReport";
@@ -30,6 +30,14 @@ export default function ExportStation({
     const [fileName, setFileName] = useState("");
     const [selectedDepartment, setSelectedDepartment] = useState("ALL");
     const [showCustomPicker, setShowCustomPicker] = useState(false);
+    const [showBranding, setShowBranding] = useState(false);
+    const [branding, setBranding] = useState({
+        collegeName: "",
+        departmentHeader: "",
+        academicYear: "",
+        hodSign: "",
+        principalSign: "",
+    });
 
     const inferredDepartments = useMemo(() => [...new Set(
         Object.keys(timetable || {}).filter((k) => k.includes(":")).map((k) => k.split(":", 1)[0])
@@ -73,6 +81,7 @@ export default function ExportStation({
         departmentOrder: activeDeptFilter ? [activeDeptFilter] : departmentOrder,
         departmentResults,
         facultyRegistryReport,
+        branding,
     }), [
         conflictReport,
         scopedWorkloadReport,
@@ -85,6 +94,7 @@ export default function ExportStation({
         departmentOrder,
         departmentResults,
         facultyRegistryReport,
+        branding,
     ]);
 
     const availableSheets = useMemo(() => {
@@ -121,6 +131,23 @@ export default function ExportStation({
             ]);
         } else {
             notifyError("Export failed", ["No matching sheets found for the selected department or filter."]);
+        }
+    };
+
+    const triggerBulkZip = () => {
+        const res = exportBulkDistributionZip(scopedTimetable, {
+            ...exportOptions,
+            exportDepartment: activeDeptFilter,
+            fileName: fileName.trim()
+                ? (activeDeptFilter ? `${activeDeptFilter}_${fileName.trim()}` : fileName.trim())
+                : "",
+        });
+        if (res) {
+            notifySuccess(`Downloaded ${res.fileName}`, [
+                `${res.fileCount} individual Division & Faculty Excel files packed in ZIP.`,
+            ]);
+        } else {
+            notifyError("ZIP Export failed", ["No timetable data available for the selected scope."]);
         }
     };
 
@@ -244,6 +271,15 @@ export default function ExportStation({
                             <Printer className="w-3.5 h-3.5" />
                             <span>Full PDF</span>
                         </button>
+                        <button
+                            type="button"
+                            onClick={triggerBulkZip}
+                            className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-[#4338ca] hover:bg-[#3730a3] text-white text-xs font-extrabold transition-colors shadow-xs cursor-pointer"
+                            title="Download individual Excel files for every Division and Faculty in one ZIP"
+                        >
+                            <Package className="w-3.5 h-3.5" />
+                            <span>Distribution ZIP</span>
+                        </button>
                     </div>
                 </div>
             </div>
@@ -336,6 +372,43 @@ export default function ExportStation({
                     </div>
                 </div>
             )}
+
+            {/* Institution Branding & Official Header/Signatures */}
+            <div className="rounded-2xl bg-white border border-[#e1e9e6] p-5 shadow-xs space-y-3">
+                <button
+                    type="button"
+                    onClick={() => setShowBranding((v) => !v)}
+                    className="flex items-center justify-between w-full text-xs font-extrabold text-[#0f172a] cursor-pointer"
+                >
+                    <span className="flex items-center gap-2">
+                        <Building2 className="w-4 h-4 text-[#4338ca]" />
+                        <span>Institution Branding &amp; Official Signatures (Optional)</span>
+                    </span>
+                    <span className="text-[#3730a3]">{showBranding ? "Hide" : "Configure"}</span>
+                </button>
+                {showBranding && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 pt-2 border-t border-[#edf1ef]">
+                        {[
+                            ["collegeName", "College / Institute Name", "e.g. MIT Academy of Engg"],
+                            ["departmentHeader", "Department Header", "e.g. Dept. of CSE"],
+                            ["academicYear", "Academic Year", "e.g. 2026-27"],
+                            ["hodSign", "HOD / Coordinator", "e.g. Dr. A. B. Patil"],
+                            ["principalSign", "Principal / Dean", "e.g. Dr. R. K. Verma"],
+                        ].map(([field, label, placeholder]) => (
+                            <label key={field} className="block space-y-1 text-[11px] font-bold text-[#64748b]">
+                                <span>{label}</span>
+                                <input
+                                    type="text"
+                                    value={branding[field]}
+                                    onChange={(e) => setBranding((prev) => ({ ...prev, [field]: e.target.value }))}
+                                    placeholder={placeholder}
+                                    className="w-full h-9 px-2.5 rounded-lg border border-[#b8ccc8] bg-[#f7f9f8] text-xs font-semibold text-[#0f172a]"
+                                />
+                            </label>
+                        ))}
+                    </div>
+                )}
+            </div>
 
             {/* Custom Sheet Selection */}
             <div className="rounded-2xl bg-white border border-[#e1e9e6] p-5 shadow-xs space-y-3">

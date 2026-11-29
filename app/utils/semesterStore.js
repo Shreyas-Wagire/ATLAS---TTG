@@ -419,3 +419,81 @@ export function getSemesterStats(semester) {
 
     return { allocationRate, conflictCount, validationScore, hasData };
 }
+
+/**
+ * Feature 2: Export a full workspace backup (.atlas.json) object.
+ */
+export function getSemesterBackupPayload(id) {
+    const sem = loadAll().find((s) => s.id === id);
+    if (!sem) return null;
+    return {
+        atlasBackupVersion: "8.9",
+        exportedAt: new Date().toISOString(),
+        semester: sem,
+    };
+}
+
+/**
+ * Feature 2: Import a workspace backup JSON object as a new semester workspace.
+ */
+export function importSemesterBackup(payload) {
+    const source = payload?.semester || payload;
+    if (!source || typeof source !== "object" || !source.name) {
+        return null;
+    }
+    const now = new Date().toISOString();
+    const cloned = {
+        ...JSON.parse(JSON.stringify(source)),
+        id: `sem_${Date.now()}`,
+        name: `${source.name} (Imported)`,
+        createdAt: now,
+        updatedAt: now,
+    };
+    const all = loadAll();
+    all.unshift(cloned);
+    saveAll(all);
+    return cloned;
+}
+
+/**
+ * Feature 3: Rollover / clone an existing semester's configuration
+ * (rooms, global constraints, sync rules, faculty availability) into a fresh workspace.
+ */
+export function rolloverSemester(id) {
+    const source = loadAll().find((s) => s.id === id);
+    if (!source) return null;
+    const now = new Date().toISOString();
+    const nextSemNum = (Number(source.semNumber) || 1) + 1;
+    const cloned = {
+        id: `sem_${Date.now()}`,
+        name: `${source.name} (Rollover)`,
+        academicYear: source.academicYear || "",
+        semNumber: nextSemNum,
+        department: source.department || "",
+        createdAt: now,
+        updatedAt: now,
+        status: "draft",
+        timetable: null,
+        report: null,
+        conflictReport: null,
+        facultyWorkloadReport: null,
+        resourceUtilizationReport: null,
+        validationScore: null,
+        optimizationReport: null,
+        scheduleVersions: [],
+        auditTrail: [],
+        yearWiseData: source.yearWiseData ? JSON.parse(JSON.stringify(source.yearWiseData)) : null,
+        subjects: source.subjects ? JSON.parse(JSON.stringify(source.subjects)) : [],
+        globalConstraints: source.globalConstraints ? JSON.parse(JSON.stringify(source.globalConstraints)) : [],
+        syncRules: source.syncRules ? JSON.parse(JSON.stringify(source.syncRules)) : [],
+        resources: source.resources ? JSON.parse(JSON.stringify(source.resources)) : { classrooms: [], labs: [], tutorialRooms: [] },
+        facultyConstraints: source.facultyConstraints ? JSON.parse(JSON.stringify(source.facultyConstraints)) : [],
+        isMultiDept: Boolean(source.isMultiDept),
+        departmentOrder: source.departmentOrder ? [...source.departmentOrder] : [],
+        collegeData: source.collegeData ? JSON.parse(JSON.stringify(source.collegeData)) : null,
+    };
+    const all = loadAll();
+    all.unshift(cloned);
+    saveAll(all);
+    return cloned;
+}

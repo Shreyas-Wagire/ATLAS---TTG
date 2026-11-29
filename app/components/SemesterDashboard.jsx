@@ -1,17 +1,17 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useRef } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
     Plus, Calendar, BookOpen, BarChart3, Trash2, LogIn,
     Eye, Archive, Sparkles, Clock, Building2,
     CheckCircle2, AlertTriangle, Circle, Layers,
     GraduationCap, Search, ArrowRight, X, MoreVertical,
-    FileSpreadsheet, Check
+    FileSpreadsheet, Check, Download, Upload, Copy
 } from "lucide-react";
 import {
     getAllSemesters, deleteSemester, archiveSemester, setSemesterStatus,
-    getSemesterStats, createSemester
+    getSemesterStats, createSemester, getSemesterBackupPayload, importSemesterBackup, rolloverSemester
 } from "../utils/semesterStore";
 
 import CreateSemesterModal from "./CreateSemesterModal";
@@ -48,7 +48,7 @@ function formatAcademicYear(year) {
     return year ? String(year).replace(/-/g, "–") : "Academic year not set";
 }
 
-function SemesterCard({ semester, onEnter, onDelete, onStatusChange }) {
+function SemesterCard({ semester, onEnter, onDelete, onStatusChange, onExportBackup, onRollover }) {
     const stats = getSemesterStats(semester);
     const cfg = STATUS_CONFIG[semester.status] || STATUS_CONFIG.draft;
     const [showMenu, setShowMenu] = useState(false);
@@ -135,6 +135,21 @@ function SemesterCard({ semester, onEnter, onDelete, onStatusChange }) {
                                             Archive
                                         </button>
                                     )}
+                                    <div className="border-t border-[#f1f5f9] my-1" />
+                                    <button
+                                        onClick={(e) => { e.stopPropagation(); setShowMenu(false); onRollover?.(semester.id); }}
+                                        className="w-full text-left px-3 py-1.5 hover:bg-indigo-50 text-indigo-700 flex items-center gap-2 cursor-pointer"
+                                    >
+                                        <Copy className="w-3.5 h-3.5" />
+                                        Rollover Setup
+                                    </button>
+                                    <button
+                                        onClick={(e) => { e.stopPropagation(); setShowMenu(false); onExportBackup?.(semester.id); }}
+                                        className="w-full text-left px-3 py-1.5 hover:bg-teal-50 text-teal-700 flex items-center gap-2 cursor-pointer"
+                                    >
+                                        <Download className="w-3.5 h-3.5" />
+                                        Export Backup (.json)
+                                    </button>
                                     <div className="border-t border-[#f1f5f9] my-1" />
                                     <button
                                         onClick={(e) => { e.stopPropagation(); setShowMenu(false); onDelete(semester.id); }}
@@ -235,11 +250,12 @@ function SemesterCard({ semester, onEnter, onDelete, onStatusChange }) {
 }
 
 export default function SemesterDashboard({ onEnterSemester }) {
-    const { notifySuccess, confirmDelete } = useAppFeedback();
+    const { notifySuccess, notifyError, confirmDelete } = useAppFeedback();
     const [semesters, setSemesters] = useState(() => getAllSemesters());
     const [showModal, setShowModal] = useState(false);
     const [filter, setFilter] = useState("all"); // 'all' | 'active' | 'draft' | 'archived'
     const [searchQuery, setSearchQuery] = useState("");
+    const backupInputRef = useRef(null);
 
     const refresh = () => setSemesters(getAllSemesters());
 
@@ -267,6 +283,53 @@ export default function SemesterDashboard({ onEnterSemester }) {
     const handleStatusChange = (id, newStatus) => {
         setSemesterStatus(id, newStatus);
         refresh();
+    };
+
+    const handleExportBackup = (id) => {
+        const payload = getSemesterBackupPayload(id);
+        if (!payload) return;
+        const safeName = String(payload.semester?.name || "workspace").replace(/[^a-z0-9_-]/gi, "_");
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${safeName}.atlas.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        notifySuccess(`Exported workspace backup "${safeName}.atlas.json"`);
+    };
+
+    const handleImportBackup = (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+            try {
+                const parsed = JSON.parse(String(ev.target?.result || "{}"));
+                const imported = importSemesterBackup(parsed);
+                if (!imported) {
+                    notifyError("Invalid backup file", ["Selected JSON is not a valid ATLAS workspace backup."]);
+                    return;
+                }
+                refresh();
+                notifySuccess(`Imported workspace "${imported.name}"`);
+            } catch {
+                notifyError("Failed to parse backup", ["Ensure the file is a valid .atlas.json backup."]);
+            }
+        };
+        reader.readAsText(file);
+        e.target.value = "";
+    };
+
+    const handleRollover = (id) => {
+        const rolled = rolloverSemester(id);
+        if (!rolled) return;
+        refresh();
+        notifySuccess(`Rolled over setup to "${rolled.name}"`, [
+            "Copied rooms, global constraints, sync rules, and faculty availability.",
+        ]);
     };
 
     const counts = useMemo(() => ({
@@ -308,16 +371,33 @@ export default function SemesterDashboard({ onEnterSemester }) {
                     </div>
                 </div>
 
-                {/* Primary CTA: Only 1 clean, high-priority button */}
-                <motion.button
-                    onClick={() => setShowModal(true)}
-                    whileHover={{ y: -1 }}
-                    whileTap={{ scale: 0.98 }}
-                    className="flex shrink-0 cursor-pointer items-center gap-2 self-start rounded-xl bg-[#1e1b4b] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors duration-200 hover:bg-[#0d766b] hover:shadow-md sm:self-auto"
-                >
-                    <Plus className="w-4 h-4" />
-                    <span>New Workspace</span>
-                </motion.button>
+                <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+                    <input
+                        ref={backupInputRef}
+                        type="file"
+                        accept=".json,.atlas.json"
+                        onChange={handleImportBackup}
+                        className="hidden"
+                        aria-label="Import workspace backup"
+                    />
+                    <button
+                        type="button"
+                        onClick={() => backupInputRef.current?.click()}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-[#b8ccc8] bg-white px-3.5 py-2.5 text-xs font-extrabold text-[#0f172a] hover:bg-[#ebf4f2] transition-colors cursor-pointer"
+                    >
+                        <Upload className="w-3.5 h-3.5" />
+                        <span>Import Backup</span>
+                    </button>
+                    <motion.button
+                        onClick={() => setShowModal(true)}
+                        whileHover={{ y: -1 }}
+                        whileTap={{ scale: 0.98 }}
+                        className="flex shrink-0 cursor-pointer items-center gap-2 rounded-xl bg-[#1e1b4b] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors duration-200 hover:bg-[#0d766b] hover:shadow-md"
+                    >
+                        <Plus className="w-4 h-4" />
+                        <span>New Workspace</span>
+                    </motion.button>
+                </div>
             </div>
 
             {/* ── Consolidated Filter Tabs & Search Bar (Merged from duplicate rows) ── */}
@@ -434,6 +514,8 @@ export default function SemesterDashboard({ onEnterSemester }) {
                             onEnter={onEnterSemester}
                             onDelete={handleDelete}
                             onStatusChange={handleStatusChange}
+                            onExportBackup={handleExportBackup}
+                            onRollover={handleRollover}
                         />
                     ))}
                     </AnimatePresence>

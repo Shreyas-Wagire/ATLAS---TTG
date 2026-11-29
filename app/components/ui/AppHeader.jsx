@@ -9,6 +9,7 @@ import {
   Building2,
   Check,
   Cpu,
+  Download,
   Home,
   LayoutGrid,
   MonitorPlay,
@@ -18,7 +19,6 @@ import {
   Upload,
   Zap,
 } from 'lucide-react';
-import ExportButton from '../ExportButton.jsx';
 import ShimmerButton from './ShimmerButton.jsx';
 
 const STAGES = [
@@ -26,8 +26,8 @@ const STAGES = [
   { id: 2, name: 'Stage 2', label: 'Configure Rules', icon: Settings },
   { id: 3, name: 'Stage 3', label: 'Engine Diagnostics', icon: Cpu },
   { id: 4, name: 'Stage 4', label: 'Scheduler Studio', icon: MonitorPlay },
-  { id: 5, name: 'Stage 5', label: 'Review & Refine', icon: ClipboardCheck },
-  { id: 6, name: 'Stage 6', label: 'Analytics & Export', icon: BarChart3 },
+  { id: 5, name: 'Stage 5', label: 'Review & Analytics', icon: ClipboardCheck },
+  { id: 6, name: 'Stage 6', label: 'Export Station', icon: BarChart3 },
 ];
 
 const interaction = {
@@ -107,7 +107,7 @@ export default function AppHeader({
           >
             <span className="flex items-baseline gap-1.5">
               <span className="whitespace-nowrap text-[13px] font-extrabold tracking-[-0.04em] text-[#1e1b4b] sm:text-[15px]">ATLAS <span className="hidden font-medium tracking-[-0.02em] text-[#71817d] sm:inline">Engine</span></span>
-              <span className="hidden rounded-md border border-[#e0e9e5] bg-[#f5f8f6] px-1.5 py-0.5 text-[9px] font-bold text-[#667873] sm:inline">v6.7</span>
+              <span className="hidden rounded-md border border-[#e0e9e5] bg-[#f5f8f6] px-1.5 py-0.5 text-[9px] font-bold text-[#667873] sm:inline">v9.0</span>
             </span>
           </motion.button>
 
@@ -154,7 +154,16 @@ export default function AppHeader({
                   <span className="sm:hidden">Generate</span>
                 </ShimmerButton>
               )}
-              {hasTimetable && <ExportButton timetable={timetable} />}
+              {hasTimetable && (
+                <ShimmerButton
+                  onClick={() => onStepClick?.(6)}
+                  variant="success"
+                  className="h-10 px-3.5 text-xs font-extrabold sm:px-4"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  <span>Export</span>
+                </ShimmerButton>
+              )}
             </>
           )}
 

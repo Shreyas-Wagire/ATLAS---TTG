@@ -88,3 +88,110 @@ export function isFacultyBlockedByAvailability(facultyAvailability, faculty, day
     const blockedSlotsForDay = facultyAvailability[name]?.[day] || [];
     return blockedSlotsForDay.includes(slot);
 }
+
+/**
+ * Evaluate soft faculty preferences & fairness rules against a generated timetable.
+ * Supports:
+ *  - preferred: avoid specific session window
+ *  - avoid_first_last: avoid slot 0 (9:15 AM) and slot 5 (3:15 PM)
+ *  - max_consecutive: limit consecutive teaching hours per day to <= 2
+ */
+export function evaluateSoftFairness(timetable = {}, facultyConstraints = []) {
+    const softRules = (facultyConstraints || []).filter(
+        (c) => c.type && c.type !== "not_available"
+    );
+
+    if (softRules.length === 0 || !timetable || Object.keys(timetable).length === 0) {
+        return { score: 100, totalRules: softRules.length, satisfiedRules: softRules.length, violations: [] };
+    }
+
+    // Build faculty -> day -> Set<slot>
+    const facultySlots = {};
+    Object.values(timetable).forEach((daysMap) => {
+        ALL_DAYS.forEach((day) => {
+            const slots = daysMap?.[day] || [];
+            slots.forEach((cell, slotIdx) => {
+                if (!cell) return;
+                const addFac = (f) => {
+                    const key = String(f || "").trim().toUpperCase();
+                    if (!key || key === "TBD" || key === "PROF") return;
+                    if (!facultySlots[key]) facultySlots[key] = {};
+                    if (!facultySlots[key][day]) facultySlots[key][day] = new Set();
+                    facultySlots[key][day].add(slotIdx);
+                };
+                if (cell.faculty) addFac(cell.faculty);
+                if (Array.isArray(cell.batchAllocations)) {
+                    cell.batchAllocations.forEach((a) => addFac(a.faculty));
+                }
+                if (Array.isArray(cell.tutorialAllocations)) {
+                    cell.tutorialAllocations.forEach((t) => addFac(t.faculty));
+                }
+            });
+        });
+    });
+
+    const violations = [];
+    let satisfiedRules = 0;
+
+    softRules.forEach((rule) => {
+        const facKey = String(rule.facultyName || "").trim().toUpperCase();
+        const targetDays = rule.day === "ALL" || !rule.day ? ALL_DAYS : [rule.day];
+        let violated = false;
+
+        if (rule.type === "avoid_first_last") {
+            targetDays.forEach((d) => {
+                const daySet = facultySlots[facKey]?.[d];
+                if (daySet && (daySet.has(0) || daySet.has(5))) {
+                    violated = true;
+                    violations.push({
+                        facultyName: rule.facultyName,
+                        ruleType: "Avoid First / Last Slot",
+                        day: d,
+                        detail: `${rule.facultyName} scheduled in ${daySet.has(0) ? "9:15 AM" : "3:15 PM"} on ${d}.`,
+                    });
+                }
+            });
+        } else if (rule.type === "max_consecutive") {
+            targetDays.forEach((d) => {
+                const dayArr = [...(facultySlots[facKey]?.[d] || [])].sort((a, b) => a - b);
+                let run = 1;
+                for (let i = 1; i < dayArr.length; i++) {
+                    if (dayArr[i] === dayArr[i - 1] + 1) {
+                        run++;
+                        if (run > 2) {
+                            violated = true;
+                            violations.push({
+                                facultyName: rule.facultyName,
+                                ruleType: "Max 2 Consecutive Hours",
+                                day: d,
+                                detail: `${rule.facultyName} has ${run} consecutive hours on ${d}.`,
+                            });
+                            break;
+                        }
+                    } else {
+                        run = 1;
+                    }
+                }
+            });
+        } else if (rule.type === "preferred") {
+            const prefSlots = SESSION_SLOT_MAP[String(rule.session || "").toLowerCase()] || [];
+            targetDays.forEach((d) => {
+                const daySet = facultySlots[facKey]?.[d];
+                if (daySet && prefSlots.some((s) => daySet.has(s))) {
+                    violated = true;
+                    violations.push({
+                        facultyName: rule.facultyName,
+                        ruleType: `Prefer to Avoid (${rule.session})`,
+                        day: d,
+                        detail: `${rule.facultyName} scheduled during ${rule.session} on ${d}.`,
+                    });
+                }
+            });
+        }
+
+        if (!violated) satisfiedRules++;
+    });
+
+    const score = Math.round((satisfiedRules / softRules.length) * 100);
+    return { score, totalRules: softRules.length, satisfiedRules, violations };
+}

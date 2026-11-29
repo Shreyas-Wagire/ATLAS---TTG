@@ -52,7 +52,7 @@ export function generateFacultyTimetable(timetable) {
                             subject: first.subject || cell.subject,
                             location: first.location || cell.location || "",
                             type,
-                            span: cell.span || 1,
+                            span: cell.span ?? 1,
                         };
                     });
                 } else if (cell.faculty && !isInvalidFaculty(cell.faculty)) {
@@ -65,7 +65,7 @@ export function generateFacultyTimetable(timetable) {
                         subject: cell.subject,
                         location: cell.location || "",
                         type: type || "LECTURE",
-                        span: cell.span || 1,
+                        span: cell.span ?? 1,
                         fixed: cell.fixed || false,
                     };
                 }

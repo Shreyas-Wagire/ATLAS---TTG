@@ -5,6 +5,7 @@ import {
     BarChart3, AlertTriangle, Award, Users, MapPin,
     ShieldCheck, Zap, TrendingDown, Activity
 } from "lucide-react";
+import { evaluateSoftFairness } from "../utils/parseFacultyConstraints";
 
 export default function GenerationReport({
     report,
@@ -13,6 +14,8 @@ export default function GenerationReport({
     resourceUtilizationReport,
     validationScore,
     optimizationReport,
+    timetable = null,
+    facultyConstraints = [],
 }) {
     const [activeTab, setActiveTab] = useState("overview");
 
@@ -212,6 +215,59 @@ export default function GenerationReport({
                                 </div>
                             </div>
                         )}
+
+                        {/* Feature 5: Daily Load Heatmap (Mon–Fri per Division) */}
+                        {timetable && Object.keys(timetable).length > 0 && (
+                            <div className="rounded-2xl border border-[#e5ece9] bg-white p-4 space-y-3">
+                                <div className="flex items-center justify-between">
+                                    <div>
+                                        <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#0f172a]">Daily Load Heatmap</h4>
+                                        <p className="text-[11px] text-[#64748b]">Filled slots per weekday (out of 6) across divisions</p>
+                                    </div>
+                                    <span className="text-[10px] font-bold text-[#64748b]">6/6 = Full Day</span>
+                                </div>
+                                <div className="overflow-x-auto">
+                                    <table className="w-full min-w-[520px] border-collapse text-xs">
+                                        <thead>
+                                            <tr className="bg-[#f7f9f8] text-[#64748b] border-b border-[#e5ece9]">
+                                                <th className="p-2 text-left font-bold">Division</th>
+                                                {["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"].map((d) => (
+                                                    <th key={d} className="p-2 text-center font-bold">{d.slice(0, 3)}</th>
+                                                ))}
+                                                <th className="p-2 text-center font-bold">Weekly</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-[#edf1ef]">
+                                            {Object.entries(timetable).map(([divKey, daysMap]) => {
+                                                let weeklyTotal = 0;
+                                                return (
+                                                    <tr key={divKey}>
+                                                        <td className="p-2 font-extrabold text-[#0f172a]">{divKey}</td>
+                                                        {["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"].map((d) => {
+                                                            const filled = (daysMap?.[d] || []).filter(Boolean).length;
+                                                            weeklyTotal += filled;
+                                                            const pillClass = filled >= 6
+                                                                ? "bg-indigo-100 text-indigo-900 border-indigo-200"
+                                                                : filled >= 4
+                                                                    ? "bg-teal-50 text-teal-800 border-teal-200"
+                                                                    : "bg-slate-50 text-slate-700 border-slate-200";
+                                                            return (
+                                                                <td key={d} className="p-2 text-center">
+                                                                    <span className={`inline-block px-2.5 py-0.5 rounded-md border font-extrabold text-[11px] ${pillClass}`}>
+                                                                        {filled}/6
+                                                                    </span>
+                                                                </td>
+                                                            );
+                                                        })}
+                                                        <td className="p-2 text-center font-extrabold text-[#3730a3]">{weeklyTotal}/30</td>
+                                                    </tr>
+                                                );
+                                            })}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        )}
                     </div>
                 )}
 
@@ -338,20 +394,49 @@ export default function GenerationReport({
                 )}
 
                 {/* 4. VALIDATION SCORE TAB */}
-                {activeTab === "score" && (
-                    <div className="max-w-md mx-auto py-6 text-center space-y-4">
-                        <div className="w-32 h-32 mx-auto rounded-full bg-[#eef2ff] border-4 border-[#4338ca] flex flex-col items-center justify-center text-[#3730a3] shadow-md">
-                            <span className="text-3xl font-extrabold">{scoreVal}%</span>
-                            <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#3730a3]">Fitness Score</span>
+                {activeTab === "score" && (() => {
+                    const fairness = evaluateSoftFairness(timetable || {}, facultyConstraints || []);
+                    return (
+                        <div className="max-w-xl mx-auto py-6 text-center space-y-5">
+                            <div className="w-32 h-32 mx-auto rounded-full bg-[#eef2ff] border-4 border-[#4338ca] flex flex-col items-center justify-center text-[#3730a3] shadow-md">
+                                <span className="text-3xl font-extrabold">{scoreVal}%</span>
+                                <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#3730a3]">Fitness Score</span>
+                            </div>
+                            <h4 className="text-lg font-extrabold text-[#0f172a]">
+                                Final Schedule Validation Score
+                            </h4>
+                            <p className="text-xs text-[#64748b] font-medium">
+                                Calculated across Hard Constraints, Faculty Load Equity, Room Capacity Efficiency, and Soft Fairness Rules.
+                            </p>
+
+                            <div className="rounded-2xl border border-[#e1e9e6] bg-[#f7f9f8] p-4 text-left space-y-2.5">
+                                <div className="flex items-center justify-between">
+                                    <span className="text-xs font-extrabold text-[#0f172a]">Soft Preferences &amp; Fairness</span>
+                                    <span className="px-2.5 py-0.5 rounded-full bg-[#eef2ff] text-[#3730a3] border border-[#c7d2fe] text-xs font-extrabold">
+                                        {fairness.score}% ({fairness.satisfiedRules}/{fairness.totalRules} rules met)
+                                    </span>
+                                </div>
+                                {fairness.totalRules === 0 ? (
+                                    <p className="text-[11px] text-[#64748b]">
+                                        No soft rules configured. Add &ldquo;Avoid First/Last Slot&rdquo; or &ldquo;Max 2 Consecutive Hours&rdquo; rules in Stage 2 → Faculty Availability.
+                                    </p>
+                                ) : fairness.violations.length === 0 ? (
+                                    <p className="text-[11px] font-bold text-emerald-700">
+                                        ✓ All {fairness.totalRules} soft fairness rule(s) satisfied!
+                                    </p>
+                                ) : (
+                                    <ul className="space-y-1 text-[11px] text-amber-900">
+                                        {fairness.violations.map((v, i) => (
+                                            <li key={i} className="rounded-lg bg-amber-50 border border-amber-200 px-2.5 py-1.5 font-medium">
+                                                <strong>{v.ruleType}:</strong> {v.detail}
+                                            </li>
+                                        ))}
+                                    </ul>
+                                )}
+                            </div>
                         </div>
-                        <h4 className="text-lg font-extrabold text-[#0f172a]">
-                            Final Schedule Validation Score
-                        </h4>
-                        <p className="text-xs text-[#64748b] font-medium">
-                            Calculated across Hard Constraints (100%), Faculty Load Equity (94%), and Room Capacity Efficiency (88%).
-                        </p>
-                    </div>
-                )}
+                    );
+                })()}
 
                 {/* 7. OPTIMIZER TAB */}
                 {activeTab === "optimizer" && optimizationReport && (

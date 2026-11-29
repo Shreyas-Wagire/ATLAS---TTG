@@ -35,6 +35,7 @@ export function parseLoadSheet(rows) {
     let currentYear = "";
     let currentBatchColOffset = 7; // default: col 8 for Batch 1 (offset 7 + 1 = 8)
     let currentDivisions = ["A", "B", "C"];
+    let inPESection = false;
 
     rows.forEach((row) => {
         const courseName = String(row[baseCol] || "").trim();
@@ -44,6 +45,7 @@ export function parseLoadSheet(rows) {
         const normalizedYear = normalizeYearHeader(courseName);
         if (normalizedYear) {
             currentYear = normalizedYear;
+            inPESection = false;
             const sectionDivisions = ["A", "B", "C"].filter((division, index) =>
                 String(row[baseCol + 4 + index] || "").trim().toUpperCase() === division
             );
@@ -60,19 +62,30 @@ export function parseLoadSheet(rows) {
             return;
         }
 
-        // Skip empty rows
+        // Skip empty rows (and reset any PE sub-section marker)
         if (
             row.every(
                 (cell) =>
                     String(cell || "").trim() === ""
             )
         ) {
+            inPESection = false;
+            return;
+        }
+
+        // Detect PE sub-header row (e.g. "PE" or "Professional Elective" without numeric L)
+        const lValStr = String(lVal ?? "").trim();
+        if (
+            courseName &&
+            (lValStr === "" || isNaN(Number(lValStr))) &&
+            (/^(PE|PROFESSIONAL\s*ELECTIVE)\b/i.test(courseName))
+        ) {
+            inPESection = true;
             return;
         }
 
         // Subject row: courseName is a course name, lVal is a numeric L value (> 0 or explicitly 0)
         // Skip rows where lVal is empty or non-numeric text like "L", "T", "P"
-        const lValStr = String(lVal ?? "").trim();
         if (
             courseName &&
             lValStr !== "" &&
@@ -102,6 +115,10 @@ export function parseLoadSheet(rows) {
                 }
             }
 
+            // ── PE Detection: Courses beginning with "PE", in a PE section, or tagged "PE" in a leading column ──
+            const leadingTag = row.slice(0, baseCol).some((c) => /^PE\b|PROFESSIONAL\s*ELECTIVE/i.test(String(c || "").trim()));
+            const isPE = /^PE\b/i.test(courseName) || leadingTag || inPESection;
+
             subjects.push({
                 year: currentYear,
 
@@ -120,6 +137,9 @@ export function parseLoadSheet(rows) {
                 unavailableDivisions,
 
                 batches,
+
+                // PE metadata: marks course as a shared Professional Elective
+                isProfessionalElective: isPE,
             });
         }
     });
@@ -138,8 +158,7 @@ export function normalizeYearHeader(str) {
         cleaned === "BE" ||
         cleaned === "FINALYEAR" ||
         cleaned === "FOURTHYEAR" ||
-        cleaned.includes("BTECH") ||
-        cleaned.includes("BE")
+        cleaned.includes("BTECH")
     ) {
         return "BTECH";
     }

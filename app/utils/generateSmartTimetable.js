@@ -114,6 +114,12 @@ export function generateSmartTimetable(
         const collegeOccupancy = new CollegeOccupancy(timetableObj, resources, facultyAvailability);
         collegeOccupancy.lockGlobalSessions(timetableObj, globalConstraints);
 
+        // Step 2c: Enforce Global Practical Reservations (PR-Batch)
+        // If a global constraint specifies prBatch > 0, the reserved practical
+        // window must block other practical allocations for all labs in that slot.
+        // This prevents scheduling conflicts with multi-batch practical reservations.
+        enforceGlobalPracticalReservations(timetableObj, globalConstraints, collegeOccupancy, resources);
+
         // Step 3: Allocate college-wide in strict priority: Practicals (Parallel 4->3->2->1) → Sync → Tutorials → Lectures
         allocateSessions(timetableObj, sessionPool, facultyAvailability, resources, collegeOccupancy);
 
@@ -283,6 +289,102 @@ export function generateSmartTimetable(
     };
 }
 
+// ── GLOBAL PRACTICAL RESERVATION ENFORCEMENT ─────────────────────────────────
+
+/**
+ * Enforce global practical reservations (PR-Batch constraints).
+ *
+ * When a Global sheet entry specifies prBatch > 0 with P > 0, it represents
+ * a coordinated multi-batch practical reservation (e.g., Minor Course PR-I
+ * with 8 batches on Thursday 2:15–4:15 PM).
+ *
+ * This function reserves the required lab/practical capacity for the
+ * specified time window, ensuring that:
+ * 1. Other practical allocations cannot use those slots.
+ * 2. The required number of labs are reserved.
+ * 3. If insufficient labs are available, a diagnostic warning is raised.
+ *
+ * The reservation does NOT block ordinary lectures in unrelated classrooms.
+ * It only restricts practical/lab scheduling capacity.
+ */
+export function enforceGlobalPracticalReservations(timetable, globalConstraints, collegeOccupancy, resources) {
+    const dayMap = {
+        MON: "Monday", MONDAY: "Monday",
+        TUE: "Tuesday", TUES: "Tuesday", TUESDAY: "Tuesday",
+        WED: "Wednesday", WEDNESDAY: "Wednesday",
+        THU: "Thursday", THUR: "Thursday", THURS: "Thursday", THUS: "Thursday", THURSDAY: "Thursday",
+        FRI: "Friday", FRIDAY: "Friday",
+    };
+
+    function getSlotIndex(timeStr) {
+        if (!timeStr) return undefined;
+        const cleanTime = String(timeStr).replace(/\s+/g, "").replace(/\./g, ":");
+        if (cleanTime.includes("9:15")) return 0;
+        if (cleanTime.includes("10:15")) return 1;
+        if (cleanTime.includes("11:30")) return 2;
+        if (cleanTime.includes("12:30")) return 3;
+        if (cleanTime.includes("2:15") || cleanTime.includes("14:15")) return 4;
+        if (cleanTime.includes("3:15") || cleanTime.includes("15:15")) return 5;
+        return undefined;
+    }
+
+    (globalConstraints || []).forEach((constraint) => {
+        if (!constraint.isGlobalPracticalReservation || !constraint.prBatch) return;
+
+        const rawDays = constraint.day
+            ? constraint.day.split(/[-,\s]+/).map((d) => d.trim().toUpperCase()).filter(Boolean)
+            : [];
+
+        const slot = getSlotIndex(constraint.time);
+        if (slot === undefined) return;
+
+        const prBatch = constraint.prBatch;
+        const availableLabs = resources?.labs || [];
+        const labsNeeded = Math.min(prBatch, availableLabs.length);
+
+        rawDays.forEach((dayCode) => {
+            const day = dayMap[dayCode];
+            if (!day) return;
+
+            // Reserve labs for the practical reservation window FIRST
+            // (before blocking the entire window, since isLabFree checks the block).
+            let labsReserved = 0;
+            for (let i = 0; i < availableLabs.length && labsReserved < prBatch; i++) {
+                const labInitial = typeof availableLabs[i] === "string"
+                    ? availableLabs[i]
+                    : availableLabs[i]?.labInitial || availableLabs[i]?.name || `LAB${i + 1}`;
+
+                if (collegeOccupancy.isLabFreeForPractical(labInitial, day, slot)) {
+                    const reservationMarker = {
+                        type: "PRACTICAL",
+                        subject: constraint.courseName,
+                        faculty: "RESERVED",
+                        fixed: true,
+                        isGlobal: true,
+                        isGlobalPracticalReservation: true,
+                        prBatch: constraint.prBatch,
+                    };
+                    collegeOccupancy.markLabOccupied(labInitial, day, slot, reservationMarker);
+                    collegeOccupancy.markLabOccupied(labInitial, day, slot + 1, reservationMarker);
+                    labsReserved++;
+                }
+            }
+
+            // Now block the entire 2-hour practical window for any other practical allocations
+            collegeOccupancy.markGlobalPracticalSlotBlocked(day, slot);
+            collegeOccupancy.markGlobalPracticalSlotBlocked(day, slot + 1);
+
+            if (labsReserved < prBatch) {
+                console.warn(
+                    `[GlobalPR] "${constraint.courseName}" requires ${prBatch} labs on ${day} slot ${slot}, ` +
+                    `but only ${labsReserved} labs could be reserved (${availableLabs.length} total available). ` +
+                    `Resource shortage: ${prBatch - labsReserved} labs needed.`
+                );
+            }
+        });
+    });
+}
+
 /**
  * Self-Healing Repair Loop
  * Tries to fix remaining unallocated sessions and remove conflicts after initial allocation.
@@ -333,6 +435,7 @@ function selfHealingRepairLoop(timetable, sessionPool, globalConstraints, resour
                     for (const slot of validStarts) {
                         if (session.allocated) break;
                         if (slot + 1 >= 6) continue;
+                        if (isSlotBlockedByGlobalPractical(timetable, day, slot)) continue;
                         if (isBusyInSchedule(facultySchedule, session.faculty, day, slot, facultyAvailability)) continue;
                         if (isBusyInSchedule(facultySchedule, session.faculty, day, slot + 1, facultyAvailability)) continue;
 
@@ -573,6 +676,14 @@ function markBusyInSchedule(schedule, faculty, day, slot) {
 function unmarkBusyInSchedule(schedule, faculty, day, slot) {
     if (!faculty || !schedule[faculty]?.[day]) return;
     delete schedule[faculty][day][slot];
+}
+
+function isSlotBlockedByGlobalPractical(timetable, day, slot) {
+    return Object.values(timetable || {}).some((daysMap) => {
+        const c1 = daysMap?.[day]?.[slot];
+        const c2 = daysMap?.[day]?.[slot + 1];
+        return Boolean(c1?.isGlobalPracticalReservation || c2?.isGlobalPracticalReservation);
+    });
 }
 
 function getCollegeOccupiedLabCount(timetable, day, slot) {

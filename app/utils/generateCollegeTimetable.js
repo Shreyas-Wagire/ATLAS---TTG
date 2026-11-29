@@ -47,6 +47,7 @@ import { isFacultyBlockedByAvailability } from "./parseFacultyConstraints.js";
 import { parseFacultyConstraints } from "./parseFacultyConstraints.js";
 import { buildFacultyRegistry } from "./facultyRegistry.js";
 import { buildCollegeResources } from "./parseMultiDeptWorkbook.js";
+import { enforceGlobalPracticalReservations } from "./generateSmartTimetable.js";
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
@@ -326,6 +327,14 @@ function _runSingleTrial(
         ...Object.values(collegeData.departments).flatMap((d) => d.fixedConstraints || []),
     ]);
 
+    // Enforce Global Practical Reservations (PR-Batch) across the college
+    enforceGlobalPracticalReservations(
+        masterTimetable,
+        collegeData.globalConstraints || [],
+        collegeOccupancy,
+        collegeResources
+    );
+
     // ── Step 3-6: Per-department scheduling pipelines ─────────────────────
     // Each department independently generates sessions, allocates, and repairs.
 
@@ -553,6 +562,18 @@ function _allocateDeptSessions(timetable, sessionPool, facultyAvailability, dept
 
     // Temporarily patch session year-division lookups to use dept-qualified keys
     const originalKeys = {};
+    if (deptCode) {
+        const prefix = `${deptCode}:`;
+        Object.keys(timetable).forEach((key) => {
+            if (key.startsWith(prefix)) {
+                const simpleKey = key.slice(prefix.length);
+                if (!timetable[simpleKey]) {
+                    originalKeys[simpleKey] = true;
+                    timetable[simpleKey] = timetable[key];
+                }
+            }
+        });
+    }
     sessionPool.forEach((session) => {
         const deptDivKey = session._deptDivKey;
         const simpleKey = `${session.year}-${session.division}`;
@@ -635,6 +656,10 @@ function _collegeWideRepairLoop(timetable, sessionPool, globalConstraints, resou
                     for (const slot of validStarts) {
                         if (session.allocated) break;
                         if (slot + 1 >= 6) continue;
+                        const blockedByGlobalPR = Object.values(timetable || {}).some((daysMap) =>
+                            Boolean(daysMap?.[day]?.[slot]?.isGlobalPracticalReservation || daysMap?.[day]?.[slot + 1]?.isGlobalPracticalReservation)
+                        );
+                        if (blockedByGlobalPR) continue;
                         if (_isBusy(facultySchedule, session.faculty, day, slot, facultyAvailability)) continue;
                         if (_isBusy(facultySchedule, session.faculty, day, slot + 1, facultyAvailability)) continue;
 

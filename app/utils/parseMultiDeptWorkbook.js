@@ -110,18 +110,53 @@ export function validateDepartmentData(deptCode, subjects, fixedConstraints, loc
     });
 
     // Every listed course belongs to the divisions named in its year header.
-    // Empty faculty cells in those divisions are incomplete assignments;
-    // divisions omitted from the header are not expected to take that course.
+    // Case A: Course does not exist in a division (cell intentionally blank while other divisions have faculty, or N/A) -> valid, skip.
+    // Case B: Course exists in a division (all divisions blank, placeholder like TBD/., or batch faculty assigned for that division) -> report warning.
     subjects.forEach((subj) => {
         if ((Number(subj.L) || 0) + (Number(subj.T) || 0) <= 0) return;
         const expectedDivisions = subj.divisionApplicability?.length ? subj.divisionApplicability : ["A", "B", "C"];
+
+        const isPlaceholder = (val) => [".", "-", "NA", "TBD", "?"].includes(val);
+        const hasValidFaculty = (val) => Boolean(val) && val !== "N/A" && !isPlaceholder(val);
+        const hasAnyDivFaculty = expectedDivisions.some((d) =>
+            hasValidFaculty(String(subj.divisions?.[d] || "").trim().toUpperCase())
+        );
+
+        // PE courses are shared across divisions; only warn if NO division has any faculty assigned at all.
+        if (subj.isProfessionalElective) {
+            if (!hasAnyDivFaculty) {
+                diagnostics.push({
+                    level: "WARNING",
+                    dept: deptCode,
+                    message: `Professional Elective "${subj.courseName}" (${subj.year}) has no faculty assigned.`,
+                });
+            }
+            return;
+        }
+
+        const divisionHasBatchFaculty = (division) => {
+            if (!subj.batches) return false;
+            const range = division === "A" ? [1, 4] : division === "B" ? [5, 8] : [9, 12];
+            for (let b = range[0]; b <= range[1]; b++) {
+                if (subj.batches[b]) return true;
+            }
+            return false;
+        };
+
         const missingDivisions = expectedDivisions.filter((division) => {
             if (subj.unavailableDivisions?.includes(division)) return false;
             const faculty = String(subj.divisions?.[division] || "").trim().toUpperCase();
-            // N/A explicitly means that this division does not take this course.
-            // Empty cells remain incomplete; other placeholders still need review.
             if (faculty === "N/A") return false;
-            return !faculty || [".", "-", "NA", "TBD"].includes(faculty);
+            if (isPlaceholder(faculty)) return true;
+            if (!faculty) {
+                // Case A: Intentionally empty when other divisions have faculty and this division has no batch faculty
+                if (hasAnyDivFaculty && !divisionHasBatchFaculty(division)) {
+                    return false;
+                }
+                // Case B: No division has faculty at all, or this division has batch faculty assigned
+                return true;
+            }
+            return false;
         });
         if (missingDivisions.length) {
             diagnostics.push({
@@ -133,7 +168,7 @@ export function validateDepartmentData(deptCode, subjects, fixedConstraints, loc
     });
 
     // Validate fixed constraints have valid day/time
-    const validDays = new Set(["MON", "MONDAY", "TUE", "TUESDAY", "WED", "WEDNESDAY", "THU", "THURSDAY", "FRI", "FRIDAY"]);
+    const validDays = new Set(["MON", "MONDAY", "TUE", "TUES", "TUESDAY", "WED", "WEDNESDAY", "THU", "THUR", "THURS", "THUS", "THURSDAY", "FRI", "FRIDAY"]);
     (fixedConstraints || []).forEach((constraint, idx) => {
         if (constraint.day) {
             const days = constraint.day.split(/[-,\s]+/).map((d) => d.trim().toUpperCase()).filter(Boolean);

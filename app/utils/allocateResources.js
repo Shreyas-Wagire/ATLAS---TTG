@@ -477,9 +477,10 @@ export function allocateResources(timetable, resources = {}) {
                     } else {
                         if (cell.location && cell.location !== "TBD") return;
 
+                        const preferClassroom = Boolean(cell.isWholeDivisionTutorial || cell.resourceType === "CLASSROOM");
                         const assignedRoom = findOrGenerateUniqueRoom(
-                            baseTutorialRooms,
-                            baseClassrooms,
+                            preferClassroom ? baseClassrooms : baseTutorialRooms,
+                            preferClassroom ? baseTutorialRooms : baseClassrooms,
                             usedRoomsPerSlot[slot],
                             "CR",
                             slot

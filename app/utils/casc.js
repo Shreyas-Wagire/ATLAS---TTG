@@ -211,10 +211,28 @@ export function validatePlacement({
         return { valid: false, violations };
     }
 
+    // ABSOLUTE RULE: Cannot move PE synchronized sessions
+    if (session.isProfessionalElective && session.isSync) {
+        violations.push("PE synchronized session is immovable");
+        return { valid: false, violations };
+    }
+
+    // ABSOLUTE RULE: Cannot move global practical reservations
+    if (session.isGlobalPracticalReservation) {
+        violations.push("Global practical reservation is immovable");
+        return { valid: false, violations };
+    }
+
     // Check if the target slot contains an immutable fixed session
     const currentTargetCell = timetable[divKey]?.[targetDay]?.[targetSlot];
     if (currentTargetCell?.fixed) {
         violations.push("Fixed/global constraint encountered");
+        return { valid: false, violations };
+    }
+
+    // Check if target slot has a PE session or global practical reservation
+    if (currentTargetCell?.isProfessionalElective || currentTargetCell?.isGlobalPracticalReservation) {
+        violations.push("PE/Global practical reservation at target slot");
         return { valid: false, violations };
     }
 
@@ -233,6 +251,15 @@ export function validatePlacement({
         const nextTargetCell = timetable[divKey]?.[targetDay]?.[nextSlot];
         if (nextTargetCell?.fixed) {
             violations.push("Fixed/global constraint encountered");
+            return { valid: false, violations };
+        }
+
+        // Prevent moving any practical into a window reserved by a Global Practical Reservation
+        const blockedByGlobalPR = Object.values(timetable || {}).some((daysMap) =>
+            Boolean(daysMap?.[targetDay]?.[targetSlot]?.isGlobalPracticalReservation || daysMap?.[targetDay]?.[nextSlot]?.isGlobalPracticalReservation)
+        );
+        if (blockedByGlobalPR) {
+            violations.push("Global practical reservation blocks slot");
             return { valid: false, violations };
         }
 

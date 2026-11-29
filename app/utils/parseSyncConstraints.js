@@ -39,8 +39,29 @@ export function autoDetectSyncConstraints(subjects = []) {
         )
     );
 
+    // ── PE Detection: Group all Professional Elective courses into a single sync group ──
+    // PE courses are shared across all divisions; all PE subjects for a given year
+    // must be scheduled simultaneously (same day + slot).
+    const peSubjectsByYear = {};
+    (subjects || []).forEach((s) => {
+        if (s.isProfessionalElective) {
+            const year = s.year || "UNKNOWN";
+            if (!peSubjectsByYear[year]) peSubjectsByYear[year] = new Set();
+            peSubjectsByYear[year].add(s.courseName?.trim());
+        }
+    });
+    Object.entries(peSubjectsByYear).forEach(([year, courseSet]) => {
+        if (courseSet.size >= 2) {
+            const groupKey = `SYNC_PE_${year}`;
+            syncGroups[groupKey] = courseSet;
+        }
+    });
+
     uniqueCourseNames.forEach((name) => {
         const lower = name.toLowerCase();
+
+        // Skip PE courses — already handled above with per-year PE sync groups
+        if (/^pe\b/i.test(name)) return;
 
         // 1. Open Electives (I, II, III, IV)
         if (lower.includes("open elective")) {
@@ -82,5 +103,7 @@ export function autoDetectSyncConstraints(subjects = []) {
     return Object.entries(syncGroups).map(([groupName, coursesSet]) => ({
         groupName,
         courses: Array.from(coursesSet),
+        // Mark PE sync groups so the scheduler knows to handle them specially
+        isProfessionalElective: groupName.startsWith("SYNC_PE_"),
     }));
 }

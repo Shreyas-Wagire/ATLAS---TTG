@@ -82,11 +82,23 @@ function createLecturesForDivision(sessionPool, year, course, division, syncCons
         return;
     }
 
+    // ── PE Shared Elective Handling ──────────────────────────────────────────
+    // Professional Elective courses are shared across all divisions.
+    // Each PE course has its own faculty member, which may be placed in any
+    // division column (A, B, or C). We create ONE lecture stream per PE course
+    // from its first populated division column to avoid duplication.
+    if (course.isProfessionalElective) {
+        const firstPopulatedDiv = ["A", "B", "C"].find(
+            (d) => course.divisions?.[d] && String(course.divisions[d]).trim() !== ""
+        );
+        if (division !== firstPopulatedDiv) return;
+    }
+
     // Standard Lectures (1 hour each)
     for (let i = 1; i <= course.L; i++) {
         sessionPool.push({
             year,
-            division,
+            division: course.isProfessionalElective ? "A" : division,
             subject,
             subjectName: course.courseName || subject,
             faculty,
@@ -96,6 +108,8 @@ function createLecturesForDivision(sessionPool, year, course, division, syncCons
             resourceType: "CLASSROOM",
             syncGroup,
             allocated: false,
+            // PE metadata
+            isProfessionalElective: course.isProfessionalElective || false,
         });
     }
 }
@@ -109,41 +123,76 @@ function createTutorialSessionsForBatches(sessionPool, year, course, syncConstra
     const hasBatchCols = hasAnyBatchFaculty(course);
     const subject = getSubjectIdentifier(course);
 
-    for (let b = 1; b <= maxBatches; b++) {
-        const division = getDivisionForBatch(b);
-        const batchFaculty = course.batches?.[b];
-        const divFaculty = course.divisions?.[division];
+    const divBatchRanges = year === "BTECH"
+        ? [["A", 1, 4], ["B", 5, 8]]
+        : [["A", 1, 4], ["B", 5, 8], ["C", 9, 12]];
 
-        const hasBatchInDiv = hasBatchFacultyForDivision(course, division);
-        const rawFaculty = batchFaculty && String(batchFaculty).trim() !== ""
-            ? String(batchFaculty).trim()
-            : (hasBatchInDiv ? null : divFaculty);
+    divBatchRanges.forEach(([division, startB, endB]) => {
+        const divEntries = [];
+        for (let b = startB; b <= endB && b <= maxBatches; b++) {
+            const batchFaculty = course.batches?.[b];
+            const divFaculty = course.divisions?.[division];
+            const hasBatchInDiv = hasBatchFacultyForDivision(course, division);
+            const rawFaculty = batchFaculty && String(batchFaculty).trim() !== ""
+                ? String(batchFaculty).trim()
+                : (hasBatchInDiv ? null : divFaculty);
 
-        if (!rawFaculty || String(rawFaculty).trim() === "" || String(rawFaculty).trim() === "-") continue;
-
-        const batchLabel = `${prefix}${b}`;
-        const faculty = String(rawFaculty).trim();
-
-        for (let i = 1; i <= course.T; i++) {
-            sessionPool.push({
-                year,
-                division,
-                batch: batchLabel,
-                subject,
-                subjectName: course.courseName || subject,
-                faculty,
-                location: course.location || "",
-                type: "TUTORIAL",
-                duration: 1,
-                resourceType: "TUTORIAL_ROOM",
-                syncGroup,
-                allocated: false,
-                hasBatchCols,
-                // TY and BTECH tutorials MUST be co-located in the lab session window
-                pairedWithLab: (year === "TY" || year === "BTECH"),
-            });
+            if (!rawFaculty || String(rawFaculty).trim() === "" || String(rawFaculty).trim() === "-") continue;
+            divEntries.push({ b, batchLabel: `${prefix}${b}`, faculty: String(rawFaculty).trim() });
         }
-    }
+
+        if (divEntries.length === 0) return;
+
+        // If all batches in this division share the exact same faculty (e.g. ABS for S1..S4),
+        // schedule 1 whole-division tutorial in a Classroom (CR) instead of 4 separate batch sessions.
+        const uniqueFaculties = new Set(divEntries.map((e) => e.faculty));
+        if (uniqueFaculties.size === 1 && divEntries.length === (endB - startB + 1)) {
+            const sharedFaculty = divEntries[0].faculty;
+            for (let i = 1; i <= course.T; i++) {
+                sessionPool.push({
+                    year,
+                    division,
+                    batch: null,
+                    subject,
+                    subjectName: course.courseName || subject,
+                    faculty: sharedFaculty,
+                    location: course.location || "",
+                    type: "TUTORIAL",
+                    duration: 1,
+                    resourceType: "CLASSROOM",
+                    isWholeDivisionTutorial: true,
+                    syncGroup,
+                    allocated: false,
+                    hasBatchCols,
+                    pairedWithLab: false,
+                });
+            }
+            return;
+        }
+
+        // Otherwise, create per-batch tutorial sessions
+        divEntries.forEach(({ batchLabel, faculty }) => {
+            for (let i = 1; i <= course.T; i++) {
+                sessionPool.push({
+                    year,
+                    division,
+                    batch: batchLabel,
+                    subject,
+                    subjectName: course.courseName || subject,
+                    faculty,
+                    location: course.location || "",
+                    type: "TUTORIAL",
+                    duration: 1,
+                    resourceType: "TUTORIAL_ROOM",
+                    syncGroup,
+                    allocated: false,
+                    hasBatchCols,
+                    // TY and BTECH tutorials MUST be co-located in the lab session window
+                    pairedWithLab: (year === "TY" || year === "BTECH"),
+                });
+            }
+        });
+    });
 }
 
 function createPracticalSessionsForBatches(sessionPool, year, course, syncConstraints, courseLabResolutions = null) {

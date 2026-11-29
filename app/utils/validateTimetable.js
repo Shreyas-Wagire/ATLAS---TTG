@@ -51,17 +51,21 @@ export function validateTimetable(timetable, sessionPool, resources = {}) {
                     });
                 }
 
-                uniqueFacultiesInCell.forEach((faculty) => {
-                    if (!facultySlotsMap[faculty]) facultySlotsMap[faculty] = {};
-                    if (!facultySlotsMap[faculty][day]) facultySlotsMap[faculty][day] = {};
-                    if (!facultySlotsMap[faculty][day][slotIdx]) {
-                        facultySlotsMap[faculty][day][slotIdx] = [];
-                    }
-                    facultySlotsMap[faculty][day][slotIdx].push({
-                        timetableKey,
-                        subject: cell.subject || cell.courseCode || "SESSION",
+                // Skip synchronized / PE / global cells from cross-division faculty double-booking check
+                // (they intentionally run in parallel across divisions at the same time)
+                if (!cell.isSync && !cell.isProfessionalElective && !cell.isGlobal) {
+                    uniqueFacultiesInCell.forEach((faculty) => {
+                        if (!facultySlotsMap[faculty]) facultySlotsMap[faculty] = {};
+                        if (!facultySlotsMap[faculty][day]) facultySlotsMap[faculty][day] = {};
+                        if (!facultySlotsMap[faculty][day][slotIdx]) {
+                            facultySlotsMap[faculty][day][slotIdx] = [];
+                        }
+                        facultySlotsMap[faculty][day][slotIdx].push({
+                            timetableKey,
+                            subject: cell.subject || cell.courseCode || "SESSION",
+                        });
                     });
-                });
+                }
 
                 // Check for missing locations
                 if (cell.type === "PRACTICAL" && cell.batchAllocations) {

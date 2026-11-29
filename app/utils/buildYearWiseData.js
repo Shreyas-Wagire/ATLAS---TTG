@@ -27,6 +27,9 @@ export function buildYearWiseData(subjects) {
             L: Number(subject.L) || 0,
             T: Number(subject.T) || 0,
             P: Number(subject.P) || 0,
+
+            // Preserve PE flag for downstream sync and session pool generation
+            isProfessionalElective: subject.isProfessionalElective || false,
         });
     });
 

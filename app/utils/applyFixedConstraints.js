@@ -23,10 +23,14 @@ export function applyFixedConstraints(timetable, globalConstraints, options = {}
         MON: "Monday",
         MONDAY: "Monday",
         TUE: "Tuesday",
+        TUES: "Tuesday",
         TUESDAY: "Tuesday",
         WED: "Wednesday",
         WEDNESDAY: "Wednesday",
         THU: "Thursday",
+        THUR: "Thursday",
+        THURS: "Thursday",
+        THUS: "Thursday",
         THURSDAY: "Thursday",
         FRI: "Friday",
         FRIDAY: "Friday",
@@ -40,8 +44,8 @@ export function applyFixedConstraints(timetable, globalConstraints, options = {}
         if (cleanTime.includes("10:15")) return 1;
         if (cleanTime.includes("11:30")) return 2;
         if (cleanTime.includes("12:30")) return 3;
-        if (cleanTime.includes("2:15")) return 4;
-        if (cleanTime.includes("3:15")) return 5;
+        if (cleanTime.includes("2:15") || cleanTime.includes("14:15")) return 4;
+        if (cleanTime.includes("3:15") || cleanTime.includes("15:15")) return 5;
 
         return undefined;
     }
@@ -122,6 +126,12 @@ export function applyFixedConstraints(timetable, globalConstraints, options = {}
         const hasDivisionFaculty = Object.values(constraint.divisions || {}).some(
             (f) => f && String(f).trim() !== ""
         );
+        const hasBatchFaculty = Object.values(constraint.batches || {}).some(
+            (f) => f && String(f).trim() !== ""
+        );
+
+        const getBatchPrefix = (yr) => (yr === "SY" ? "S" : yr === "TY" ? "T" : "B");
+        const getDivBatchRange = (div) => (div === "A" ? [1, 4] : div === "B" ? [5, 8] : [9, 12]);
 
         // Normalize display name for official titles
         let displayName = constraint.courseName || constraint.subject || "FIXED";
@@ -147,11 +157,50 @@ export function applyFixedConstraints(timetable, globalConstraints, options = {}
             ? ["SY", "TY", "BTECH"]
             : [constraintYear];
 
+        // ── Global Practical Reservation (PR-Batch) ─────────────────────────
+        // If this constraint has isGlobalPracticalReservation and prBatch > 0,
+        // it represents a coordinated multi-batch practical reservation.
+        // The entire (day, slot) window is reserved across all target divisions
+        // as an immovable practical block. The prBatch value is preserved in
+        // the placed cell so downstream systems can account for lab capacity.
+        const isGlobalPR = constraint.isGlobalPracticalReservation && constraint.prBatch > 0;
+
         targetYears.forEach((cYear) => {
             divisions.forEach((division) => {
                 const constraintFaculty = constraint.divisions?.[division];
 
-                if (hasDivisionFaculty && (!constraintFaculty || String(constraintFaculty).trim() === "")) {
+                // Build batchAllocations for this division if Global sheet provided batch columns (1..12)
+                const [bStart, bEnd] = getDivBatchRange(division);
+                const prefix = getBatchPrefix(cYear);
+                const divBatchAllocations = [];
+                if (hasBatchFaculty && constraint.batches) {
+                    for (let b = bStart; b <= bEnd; b++) {
+                        const bFac = constraint.batches[b];
+                        if (bFac && String(bFac).trim() !== "") {
+                            divBatchAllocations.push({
+                                year: cYear,
+                                division,
+                                batch: `${prefix}${b}`,
+                                subject: displayName,
+                                subjectName: displayName,
+                                faculty: String(bFac).trim(),
+                                type: getConstraintType(constraint),
+                                fixed: true,
+                                isGlobal: isGlobalSheet,
+                                isGlobalPracticalReservation: isGlobalPR || false,
+                            });
+                        }
+                    }
+                }
+
+                // ── Empty Division Handling ──────────────────────────────────────
+                // Case A: If a division has no faculty assignment (and no batch faculty)
+                // while other divisions have faculty, skip this division entirely.
+                if (
+                    (hasDivisionFaculty || hasBatchFaculty) &&
+                    (!constraintFaculty || String(constraintFaculty).trim() === "") &&
+                    divBatchAllocations.length === 0
+                ) {
                     return;
                 }
 
@@ -177,7 +226,11 @@ export function applyFixedConstraints(timetable, globalConstraints, options = {}
 
                 const facultyValue = constraintFaculty && String(constraintFaculty).trim() !== ""
                     ? String(constraintFaculty).trim()
-                    : "FIXED";
+                    : (divBatchAllocations.length > 0 ? divBatchAllocations.map((a) => a.faculty).join("/") : "FIXED");
+
+                const batchAllocField = divBatchAllocations.length > 0
+                    ? { batchAllocations: divBatchAllocations }
+                    : {};
 
                 if (is2HourBlock && slot < 5) {
                     checkAndPlace(timetableKey, day, slot, {
@@ -193,6 +246,10 @@ export function applyFixedConstraints(timetable, globalConstraints, options = {}
                         day: constraint.day,
                         time: constraint.time,
                         department: department,
+                        // Global practical reservation metadata
+                        isGlobalPracticalReservation: isGlobalPR || false,
+                        prBatch: constraint.prBatch || 0,
+                        ...batchAllocField,
                     });
                     checkAndPlace(timetableKey, day, slot + 1, {
                         year: cYear,
@@ -207,6 +264,9 @@ export function applyFixedConstraints(timetable, globalConstraints, options = {}
                         day: constraint.day,
                         time: constraint.time,
                         department: department,
+                        isGlobalPracticalReservation: isGlobalPR || false,
+                        prBatch: constraint.prBatch || 0,
+                        ...batchAllocField,
                     });
                 } else {
                     checkAndPlace(timetableKey, day, slot, {
@@ -222,6 +282,9 @@ export function applyFixedConstraints(timetable, globalConstraints, options = {}
                         day: constraint.day,
                         time: constraint.time,
                         department: department,
+                        isGlobalPracticalReservation: isGlobalPR || false,
+                        prBatch: constraint.prBatch || 0,
+                        ...batchAllocField,
                     });
                 }
             });

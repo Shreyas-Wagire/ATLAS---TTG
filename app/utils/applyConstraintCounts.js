@@ -37,8 +37,8 @@ export function applyConstraintCounts(yearWiseData, globalConstraints) {
             const isMinorConstraint = /minor\s*course/i.test(constraint.courseName);
             const isMinorCourse = /minor\s*course/i.test(c.courseName) || /^MC[-_]/i.test(c.courseCode);
             if (isMinorConstraint && isMinorCourse) {
-                const cNum = (c.courseName + " " + c.courseCode).match(/Minor Course\s*[-–—:]?\s*([IVX]+|\d+)/i)?.[1];
-                const constrNum = constraint.courseName.match(/Minor Course\s*[-–—:]?\s*([IVX]+|\d+)/i)?.[1];
+                const cNum = (c.courseName + " " + c.courseCode).match(/Minor Course\s*(?:PR\s*)?[-–—:]?\s*([IVX]+|\d+)/i)?.[1];
+                const constrNum = constraint.courseName.match(/Minor Course\s*(?:PR\s*)?[-–—:]?\s*([IVX]+|\d+)/i)?.[1];
                 if (cNum && constrNum) {
                     if (cNum.toUpperCase() === constrNum.toUpperCase()) return true;
                     // In BTech, Minor Course - III (Global) and Minor Course - IV (Load) refer to the single BTech minor course

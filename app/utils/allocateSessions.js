@@ -56,6 +56,15 @@ export function allocateSessions(
     }
 
     // ============================================================
+    // PRIORITY 1B: SHARED PROFESSIONAL ELECTIVES (PE)
+    // ============================================================
+    // PE groups require all divisions (A, B, C) and all 5 PE faculties to be
+    // free simultaneously. Placing them before practical packing guarantees
+    // all L=3 PE lectures find simultaneous slots without being blocked by
+    // scattered single-batch practicals.
+    allocatePESyncGroups(timetable, sessionPool, collegeOccupancy);
+
+    // ============================================================
     // PRIORITY 2: PRACTICAL / BATCH SESSIONS (MAXIMUM PARALLEL PACKING)
     // ============================================================
     packPracticals(timetable, sessionPool, collegeOccupancy, options);
@@ -84,6 +93,22 @@ export function allocateSessions(
  * Allocate synchronized sessions across linked divisions simultaneously.
  * Only runs AFTER practical scheduling is complete.
  */
+function allocatePESyncGroups(timetable, sessionPool, collegeOccupancy) {
+    const peGroups = {};
+    sessionPool.forEach((session) => {
+        if (session.syncGroup && session.isProfessionalElective && !session.allocated) {
+            if (!peGroups[session.syncGroup]) {
+                peGroups[session.syncGroup] = [];
+            }
+            peGroups[session.syncGroup].push(session);
+        }
+    });
+
+    Object.values(peGroups).forEach((groupSessions) => {
+        _allocatePESyncGroup(timetable, groupSessions, collegeOccupancy);
+    });
+}
+
 function allocateSynchronizedSessions(timetable, sessionPool, collegeOccupancy) {
     const syncGroupMap = {};
     sessionPool.forEach((session) => {
@@ -96,6 +121,25 @@ function allocateSynchronizedSessions(timetable, sessionPool, collegeOccupancy) 
     });
 
     Object.entries(syncGroupMap).forEach(([groupName, groupSessions]) => {
+        // ── PE SYNC GROUP: Professional Electives ──────────────────────────
+        // PE courses are shared across ALL divisions simultaneously.
+        // Each PE course has its OWN faculty — they are NOT the same session
+        // duplicated; they are independent parallel sessions that must
+        // occupy the same (day, slot).
+        //
+        // Key difference from normal sync: PE sessions do NOT map to
+        // separate division keys. All PE sessions exist in division "A"
+        // in the session pool but conceptually serve A, B and C.
+        // We place them all simultaneously and mark all three divisions
+        // as occupied for the slot.
+        const isPEGroup = groupSessions.some((s) => s.isProfessionalElective);
+
+        if (isPEGroup) {
+            _allocatePESyncGroup(timetable, groupSessions, collegeOccupancy);
+            return;
+        }
+
+        // ── Standard (non-PE) sync group allocation ───────────────────────
         // Group sessions by division key so each linked division has a session queue
         const divSessionMap = {};
         groupSessions.forEach((s) => {
@@ -202,6 +246,130 @@ function allocateSynchronizedSessions(timetable, sessionPool, collegeOccupancy) 
     });
 }
 
+// ── PE SHARED ELECTIVE ALLOCATION ─────────────────────────────────────────────
+
+/**
+ * Allocate Professional Elective (PE) sync group.
+ *
+ * PE courses are shared across all divisions. All PE subjects in the group
+ * must be placed in the SAME (day, slot). Each PE course retains its own
+ * faculty — this is NOT one faculty teaching five subjects.
+ *
+ * The PE sessions are placed into EVERY division's timetable simultaneously
+ * (A, B, C). Each division gets one representative PE cell with all PE
+ * sessions listed as parallel elective allocations.
+ *
+ * Faculty conflicts are checked: no two PE sessions can share the same faculty.
+ * Division slots are checked: all target divisions must be free at that (day, slot).
+ *
+ * PE sessions are marked as fixed and isSync to prevent CASC from moving them.
+ */
+function _allocatePESyncGroup(timetable, peGroupSessions, collegeOccupancy) {
+    // Group sessions by L count instance (1st lecture, 2nd lecture, etc.)
+    // All PE courses in the group should have the same L count.
+    const sessionsPerInstance = {};
+    peGroupSessions.forEach((s) => {
+        const subjectKey = (s.subject || s.subjectName || s.courseName || "").toUpperCase().trim();
+        if (!sessionsPerInstance[subjectKey]) sessionsPerInstance[subjectKey] = [];
+        sessionsPerInstance[subjectKey].push(s);
+    });
+
+    // The number of lecture instances per PE course (e.g., L=3 means 3 instances)
+    const maxInstances = Math.max(
+        ...Object.values(sessionsPerInstance).map((list) => list.length)
+    );
+
+    // Determine which divisions PE sessions serve
+    // Find the year from the first PE session
+    const year = peGroupSessions[0]?.year || "SY";
+    const targetDivisions = ["A", "B", "C"].filter((div) => {
+        const divKey = `${year}-${div}`;
+        return !!timetable[divKey];
+    });
+
+    for (let instanceIdx = 0; instanceIdx < maxInstances; instanceIdx++) {
+        // Collect one session per PE subject for this instance
+        const instanceSessions = Object.values(sessionsPerInstance)
+            .map((list) => list[instanceIdx])
+            .filter((s) => s && !s.allocated);
+
+        if (instanceSessions.length === 0) continue;
+
+        let pePlaced = false;
+
+        for (const day of DAYS) {
+            if (pePlaced) break;
+
+            for (let slot = 0; slot < 6; slot++) {
+                if (pePlaced) break;
+
+                // Check ALL target divisions are free at this (day, slot)
+                const allDivsFree = targetDivisions.every((div) => {
+                    const divKey = `${year}-${div}`;
+                    return collegeOccupancy.isDivisionSlotFree(divKey, day, slot);
+                });
+                if (!allDivsFree) continue;
+
+                // Check ALL PE faculty members are free at this (day, slot)
+                const allFacultyFree = instanceSessions.every((session) => {
+                    if (!isRealFaculty(session.faculty)) return true;
+                    return collegeOccupancy.isFacultyFree(session.faculty, day, slot);
+                });
+                if (!allFacultyFree) continue;
+
+                // Avoid duplicate PE lectures on the same day
+                const anyDuplicate = targetDivisions.some((div) => {
+                    const divKey = `${year}-${div}`;
+                    const existingDivDay = timetable[divKey]?.[day] || [];
+                    return existingDivDay.some((c) => {
+                        if (!c) return false;
+                        return c.isProfessionalElective && c.isSync;
+                    });
+                });
+                if (anyDuplicate) continue;
+
+                // ── COMMIT: Place PE sessions into ALL divisions simultaneously ──
+                targetDivisions.forEach((div) => {
+                    const divKey = `${year}-${div}`;
+                    // Create a PE cell that shows all parallel elective sessions
+                    const peCell = {
+                        year,
+                        division: div,
+                        subject: "Professional Elective",
+                        subjectName: "Professional Elective",
+                        type: "LECTURE",
+                        faculty: instanceSessions.map((s) => s.faculty).join(" / "),
+                        fixed: true,
+                        isGlobal: false,
+                        isSync: true,
+                        isProfessionalElective: true,
+                        span: 1,
+                        // Store all individual PE sessions for reference
+                        peAllocations: instanceSessions.map((s) => ({
+                            subject: s.subject || s.subjectName,
+                            subjectName: s.subjectName || s.subject,
+                            faculty: s.faculty,
+                            courseName: s.courseName || s.subjectName,
+                        })),
+                    };
+                    timetable[divKey][day][slot] = peCell;
+                    collegeOccupancy.markDivisionOccupied(divKey, day, slot, peCell);
+                });
+
+                // Mark each PE faculty member as occupied (each has their own faculty)
+                instanceSessions.forEach((session) => {
+                    if (isRealFaculty(session.faculty)) {
+                        collegeOccupancy.markFacultyOccupied(session.faculty, day, slot, session);
+                    }
+                    session.allocated = true;
+                });
+
+                pePlaced = true;
+            }
+        }
+    }
+}
+
 // ─── PRIORITY 4: TUTORIALS ───────────────────────────────────────────────────
 
 /**
@@ -290,9 +458,57 @@ function allocateTutorials(timetable, sessionPool, collegeOccupancy, resources =
     });
 
     Object.entries(divTutorialMap).forEach(([divKey, tutSessions]) => {
+        // Whole-division tutorials (no specific batch) occupy 1 slot for the entire division in a Classroom
+        const wholeDivTuts = tutSessions.filter((s) => s.isWholeDivisionTutorial || !s.batch);
+        wholeDivTuts.forEach((s) => {
+            if (!s.allocated) {
+                _placeTutorialInFreeSlot(s, divKey, timetable, collegeOccupancy);
+            }
+        });
+
+        const batchTutSessions = tutSessions.filter((s) => !s.isWholeDivisionTutorial && s.batch);
+        if (batchTutSessions.length === 0) return;
+
+        // Check if this division is near/over 30-slot capacity once remaining lectures are included.
+        // If so, co-locate batch tutorials into batch-free practical windows first so lectures aren't crowded out.
+        const occupiedSlots = DAYS.reduce(
+            (sum, day) => sum + (timetable[divKey]?.[day] || []).filter(Boolean).length,
+            0
+        );
+        const pendingLectures = sessionPool.filter(
+            (s) => s.type === "LECTURE" && !s.allocated && !s.isProfessionalElective &&
+                `${s.year}-${s.division}` === divKey
+        ).length;
+
+        if (occupiedSlots + pendingLectures + batchTutSessions.length > 28) {
+            batchTutSessions.forEach((tutSession) => {
+                if (tutSession.allocated) return;
+                outerEmbed:
+                for (const day of DAYS) {
+                    const daySlots = timetable[divKey]?.[day] || [];
+                    for (let slot = 0; slot < 6; slot++) {
+                        const cell = daySlots[slot];
+                        if (!cell || cell.type !== "PRACTICAL" || cell.span !== 2 || cell.fixed) continue;
+                        const batchAllocations = cell.batchAllocations || [];
+                        const tutorialAllocations = cell.tutorialAllocations || [];
+                        if (batchAllocations.some((b) => b.batch === tutSession.batch)) continue;
+                        if (tutorialAllocations.some((t) => t.batch === tutSession.batch)) continue;
+
+                        for (const subSlot of [slot, slot + 1]) {
+                            if (!collegeOccupancy.isBatchFree(tutSession.batch, day, subSlot)) continue;
+                            if (!collegeOccupancy.isFacultyFree(tutSession.faculty, day, subSlot)) continue;
+                            const tailCell = daySlots[slot + 1];
+                            _embedTutorialInLabCell(cell, tailCell, tutSession, subSlot, collegeOccupancy, day);
+                            break outerEmbed;
+                        }
+                    }
+                }
+            });
+        }
+
         // Group by subject/batch pairs to enable parallel batches
         const pairMap = {};
-        tutSessions.forEach((s) => {
+        batchTutSessions.filter((s) => !s.allocated).forEach((s) => {
             const batchNum = Number(String(s.batch || "").replace(/[^0-9]/g, "")) || 1;
             const pairIndex = Math.ceil(batchNum / 2);
             const key = `${s.subject}-PAIR-${pairIndex}`;
@@ -444,7 +660,7 @@ function _placeTutorialInFreeSlot(session, divKey, timetable, collegeOccupancy) 
  */
 function allocateLectures(timetable, sessionPool, collegeOccupancy, facultyAvailability = {}, resources = {}) {
     const unallocatedLectures = sessionPool.filter(
-        (s) => s.type === "LECTURE" && !s.allocated
+        (s) => s.type === "LECTURE" && !s.allocated && !s.isProfessionalElective
     );
 
     if (unallocatedLectures.length === 0) return;

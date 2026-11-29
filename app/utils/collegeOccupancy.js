@@ -51,6 +51,9 @@ export class CollegeOccupancy {
         // Daily practical count per batch (to enforce max 2 labs/day)
         this.batchDailyPracticalCount = {}; // batchLabel -> day -> count
 
+        // Global practical reservation blocked windows ("day|slot")
+        this.globalPracticalBlockedSlots = new Set();
+
         // v6.5: Department ownership tracking for shared resources
         this.resourceOwnership = {};  // resourceKey -> day -> slot -> deptCode
 
@@ -444,10 +447,20 @@ export class CollegeOccupancy {
         this.batchDailyPracticalCount[key][day] = (this.batchDailyPracticalCount[key][day] || 0) + 1;
     }
 
+    markGlobalPracticalSlotBlocked(day, slot) {
+        if (!day || slot === undefined || slot === null) return;
+        this.globalPracticalBlockedSlots.add(`${day}|${slot}`);
+    }
+
+    isGlobalPracticalSlotBlocked(day, slot) {
+        return this.globalPracticalBlockedSlots.has(`${day}|${slot}`);
+    }
+
     /**
      * Check if a lab is free at (day, slot).
      */
     isLabFree(lab, day, slot) {
+        if (this.globalPracticalBlockedSlots.has(`${day}|${slot}`)) return false;
         if (!lab || lab === "TBD") return true;
         const norm = String(lab).toUpperCase().trim();
         return !this.labOccupancy[norm]?.[day]?.[slot];

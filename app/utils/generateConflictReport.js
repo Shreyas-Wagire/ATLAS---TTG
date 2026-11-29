@@ -313,6 +313,6 @@ function getSlotIndex(timeStr) {
 }
 
 function mapDay(d) {
-    const m = { MON: "Monday", TUE: "Tuesday", WED: "Wednesday", THU: "Thursday", FRI: "Friday" };
+    const m = { MON: "Monday", TUE: "Tuesday", TUES: "Tuesday", WED: "Wednesday", THU: "Thursday", THUR: "Thursday", THURS: "Thursday", THUS: "Thursday", FRI: "Friday" };
     return m[d?.toUpperCase()] || d;
 }

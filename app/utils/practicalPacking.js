@@ -313,6 +313,26 @@ export function validateCandidateGroup(group, day, slot, collegeOccupancy, divKe
 
             if (fallbackFound) continue;
 
+            // Emergency fallback: try any free physical lab in baseLabs to prevent unallocated practicals
+            const baseLabs = collegeOccupancy.resources?.labs || [];
+            let emergencyLabFound = false;
+            for (const lab of baseLabs) {
+                const labNorm = String(lab).toUpperCase().trim();
+                if (!usedLabs.has(labNorm) && collegeOccupancy.isLabFreeForPractical(lab, day, slot)) {
+                    usedLabs.add(labNorm);
+                    assignedLabs.push({
+                        labInitial: lab,
+                        status: "FALLBACK",
+                        primaryLab,
+                        fallbackLab: lab,
+                        reason: `Primary lab "${primaryLab}" and compatible fallbacks busy; alternative lab "${lab}" assigned`,
+                    });
+                    emergencyLabFound = true;
+                    break;
+                }
+            }
+            if (emergencyLabFound) continue;
+
             // No compatible lab available — RESOURCE_CONFLICT
             const checkedLabs = primaryLab
                 ? [primaryLab, ...fallbacks.map((f) => f.labInitial)]
@@ -321,10 +341,8 @@ export function validateCandidateGroup(group, day, slot, collegeOccupancy, divKe
                 valid: false,
                 assignedLabs: [],
                 conflictType: "RESOURCE_CONFLICT",
-                reason: `No compatible lab available for course "${session.subjectName || session.subject}" ` +
-                    `batch ${session.batch}. Checked: [${checkedLabs.join(", ")}]. ` +
-                    `Primary: ${primaryLab || "UNMAPPED"}. This is RESOURCE_UNRESOLVED — ` +
-                    `do not assign a random lab.`,
+                reason: `No lab available for course "${session.subjectName || session.subject}" ` +
+                    `batch ${session.batch}. Checked: [${checkedLabs.join(", ")}].`,
             };
         }
 
@@ -566,6 +584,9 @@ export function packPracticals(timetable, sessionPool, collegeOccupancy, options
         { minStack: 3, maxPerDay: 1 },
         { minStack: 2, maxPerDay: 1 },
         { minStack: 1, maxPerDay: 1 },
+        // Final fallback pass: allow a 2nd practical block in a division on the same day
+        // (e.g. morning + afternoon for different batches when a faculty teaches multiple batches)
+        { minStack: 1, maxPerDay: 2 },
     ];
 
 
@@ -611,7 +632,10 @@ export function packPracticals(timetable, sessionPool, collegeOccupancy, options
                         if (!primaryFree) {
                             const fallbacks = session.labResolution?.fallbackOptions || [];
                             const anyFallbackFree = fallbacks.some((f) => collegeOccupancy.isLabFreeForPractical(f.labInitial, day, slot));
-                            if (!anyFallbackFree) return false;
+                            const anyBaseLabFree = (collegeOccupancy.resources?.labs || []).some((lab) =>
+                                collegeOccupancy.isLabFreeForPractical(lab, day, slot)
+                            );
+                            if (!anyFallbackFree && !anyBaseLabFree) return false;
                         }
                     }
                     return true;
@@ -719,7 +743,8 @@ export function packPracticals(timetable, sessionPool, collegeOccupancy, options
                             break;
                         }
                     }
-                } else {
+                }
+                if (!assignedLab) {
                     const baseLabs = collegeOccupancy.resources?.labs || [];
                     for (const lab of baseLabs) {
                         if (collegeOccupancy.isLabFreeForPractical(lab, day, slot)) {

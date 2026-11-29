@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
-import { UserCheck, Plus, Trash2, Clock, Calendar, ShieldAlert, Sun, Sunset, Sunrise } from "lucide-react";
+import { UserCheck, Plus, Trash2, Calendar, ShieldAlert, Sun, Sunset, Sunrise } from "lucide-react";
+import { useAppFeedback } from "./AppFeedbackProvider";
 
 const DAYS_OPTIONS = [
     { value: "ALL", label: "All Days (Mon–Fri)" },
@@ -48,7 +49,8 @@ const SESSION_STYLE = {
     afternoon: { badge: "bg-teal-100 text-teal-900 border border-teal-300", icon: Sunset },
 };
 
-export default function FacultyConstraints({ facultyConstraints = [], setFacultyConstraints }) {
+export default function FacultyConstraints({ facultyConstraints = [], setFacultyConstraints, facultyOptions = [] }) {
+    const { notifySuccess, notifyError, confirmDelete } = useAppFeedback();
     const [facultyName, setFacultyName] = useState("");
     const [day, setDay] = useState("ALL");
     const [session, setSession] = useState("morning");
@@ -66,12 +68,16 @@ export default function FacultyConstraints({ facultyConstraints = [], setFaculty
                 c.session === session &&
                 c.type === type
         );
-        if (isDuplicate) return;
+        if (isDuplicate) {
+            notifyError("Duplicate rule", [`"${facultyName.trim()}" already has this availability rule.`]);
+            return;
+        }
 
         setFacultyConstraints([
             ...facultyConstraints,
             { facultyName: facultyName.trim(), day, session, type },
         ]);
+        notifySuccess(`Added availability rule for ${facultyName.trim()}`, [`${day} · ${session} session`]);
         setFacultyName("");
         setDay("ALL");
         setSession("morning");
@@ -79,7 +85,16 @@ export default function FacultyConstraints({ facultyConstraints = [], setFaculty
     };
 
     const handleDelete = (index) => {
-        setFacultyConstraints(facultyConstraints.filter((_, i) => i !== index));
+        const rule = facultyConstraints[index];
+        confirmDelete({
+            title: "Delete Faculty Availability Rule",
+            message: `Remove ${rule?.session || ""} availability rule for "${rule?.facultyName || "this faculty"}"?`,
+            confirmLabel: "Remove Rule",
+            onConfirm: () => {
+                setFacultyConstraints(facultyConstraints.filter((_, i) => i !== index));
+                notifySuccess(`Removed rule for ${rule?.facultyName || "faculty"}`);
+            },
+        });
     };
 
     const groupedByFaculty = facultyConstraints.reduce((acc, c, idx) => {
@@ -143,12 +158,20 @@ export default function FacultyConstraints({ facultyConstraints = [], setFaculty
                             </label>
                             <input
                                 type="text"
-                                placeholder="e.g. Prof. Sharma, HOD"
+                                list="atlas-faculty-options"
+                                placeholder="e.g. SGS, AMB, Prof. Sharma"
                                 value={facultyName}
                                 onChange={(e) => setFacultyName(e.target.value)}
                                 className="w-full px-3 py-2 rounded-lg bg-white border border-[#b8ccc8] text-xs font-bold text-[#0f172a] placeholder-[#94a3b8] focus:outline-none focus:border-[#4338ca] transition-colors"
                                 required
                             />
+                            {facultyOptions.length > 0 && (
+                                <datalist id="atlas-faculty-options">
+                                    {facultyOptions.map((fac) => (
+                                        <option key={fac} value={fac} />
+                                    ))}
+                                </datalist>
+                            )}
                         </div>
 
                         {/* Day */}

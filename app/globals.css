@@ -199,13 +199,16 @@ textarea:focus-visible {
 
 .section-reveal {
   opacity: 0;
-  transform: translateY(24px);
-  transition: opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1),
-              transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  filter: blur(8px);
+  transform: translateY(20px);
+  transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+              filter 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .section-reveal.visible {
   opacity: 1;
+  filter: blur(0px);
   transform: translateY(0);
 }
 
@@ -317,4 +320,54 @@ textarea:focus-visible {
 
 .glow-mint {
   box-shadow: 0 0 35px -5px rgba(45, 212, 191, 0.22);
+}
+
+/* ============ Smooth Blur Text & Component Reveal Animations ============ */
+@keyframes atlasBlurTextReveal {
+  0% {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0px);
+    transform: translateY(0);
+  }
+}
+
+@keyframes atlasComponentReveal {
+  0% {
+    opacity: 0;
+    filter: blur(6px);
+    transform: translateY(10px) scale(0.992);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0px);
+    transform: translateY(0) scale(1);
+  }
+}
+
+.atlas-blur-text,
+h1,
+h2 {
+  animation: atlasBlurTextReveal 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.atlas-reveal,
+.atlas-settings-card {
+  animation: atlasComponentReveal 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .atlas-blur-text,
+  h1,
+  h2,
+  .atlas-reveal,
+  .atlas-settings-card {
+    animation: none !important;
+    filter: none !important;
+    transform: none !important;
+  }
 }

@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { 
-    BarChart3, AlertTriangle, CheckCircle2, Award, Users, MapPin, Cpu, 
-    BookOpen, Layers, ShieldCheck, HelpCircle, ArrowUpRight, Zap, TrendingDown, Activity
+    BarChart3, AlertTriangle, Award, Users, MapPin,
+    ShieldCheck, Zap, TrendingDown, Activity
 } from "lucide-react";
 
 export default function GenerationReport({
@@ -15,30 +15,12 @@ export default function GenerationReport({
     optimizationReport,
 }) {
     const [activeTab, setActiveTab] = useState("overview");
-    const [showZeroBacklogPopup, setShowZeroBacklogPopup] = useState(false);
-
-    // Derive missing session count from report props (before early return) for useEffect dependency
-    const missingCount = report
-        ? ((report.missingLectures || []).length + (report.missingTutorials || []).length + (report.missingPracticals || []).length)
-        : null;
-
-    // Show 2-second popup when unallocated backlog is 0 (must be before early return)
-    useEffect(() => {
-        if (missingCount !== 0) return undefined;
-        const showTimer = setTimeout(() => setShowZeroBacklogPopup(true), 0);
-        const hideTimer = setTimeout(() => setShowZeroBacklogPopup(false), 2000);
-        return () => {
-            clearTimeout(showTimer);
-            clearTimeout(hideTimer);
-        };
-    }, [missingCount]);
 
     if (!report) return null;
 
     const { 
         totalSessions = 0, 
         allocatedSessions = 0, 
-        unallocatedSessions = 0,
         missingLectures = [],
         missingTutorials = [],
         missingPracticals = []
@@ -57,11 +39,25 @@ export default function GenerationReport({
     const allocationRate = effectiveTotal > 0 ? ((effectiveAlloc / effectiveTotal) * 100).toFixed(1) : 100;
     const scoreVal = validationScore?.totalScore || validationScore?.overallScore || 95;
 
-    // Calculate Total Department Location Occupancy
-    const roomEntries = Object.entries(resourceUtilizationReport || {});
-    const totalRooms = roomEntries.length || 1;
-    const totalPossibleSlots = totalRooms * 30; // 30 weekly slots (6 slots x 5 days)
-    const totalAllocatedRoomSlots = roomEntries.reduce((sum, [_, data]) => sum + (data.allocated || 0), 0);
+    // Normalize facultyWorkloadReport (supports both array from generateFacultyWorkloadReport and plain object)
+    const workloadEntries = Array.isArray(facultyWorkloadReport)
+        ? facultyWorkloadReport.map((entry) => [entry.faculty, entry])
+        : Object.entries(facultyWorkloadReport || {});
+
+    // Normalize resourceUtilizationReport (supports { resources: [...] } and plain object)
+    const roomList = Array.isArray(resourceUtilizationReport?.resources)
+        ? resourceUtilizationReport.resources
+        : Object.entries(resourceUtilizationReport || {})
+            .filter(([key]) => key !== "summary" && key !== "resources")
+            .map(([room, data]) => ({
+                location: room,
+                usedSlots: data?.usedSlots ?? data?.allocated ?? 0,
+                totalSlots: data?.totalSlots ?? 30,
+                utilizationPercent: data?.utilizationPercent ?? Math.min(100, Math.round(((data?.allocated || 0) / 30) * 100)),
+            }));
+    const totalRooms = roomList.length || 1;
+    const totalPossibleSlots = roomList.reduce((sum, r) => sum + (r.totalSlots || 30), 0) || totalRooms * 30;
+    const totalAllocatedRoomSlots = roomList.reduce((sum, r) => sum + (r.usedSlots || 0), 0);
     const overallLocationOccupancyRate = totalPossibleSlots > 0 
         ? Math.min(100, Math.round((totalAllocatedRoomSlots / totalPossibleSlots) * 100)) 
         : 0;
@@ -70,37 +66,13 @@ export default function GenerationReport({
 
     const tabs = [
         { id: "overview", label: "Overview Metrics", icon: BarChart3 },
-        { id: "unallocated", label: "Unallocated Backlog", icon: HelpCircle, badge: allMissingSessions.length },
-        { id: "workload", label: "Faculty Workload", icon: Users },
+        { id: "workload", label: "Faculty Workload", icon: Users, badge: workloadEntries.length },
         { id: "resources", label: "Location Occupancy", icon: MapPin, badge: `${overallLocationOccupancyRate}%` },
-        { id: "conflicts", label: "Conflict Inspector", icon: AlertTriangle, badge: conflictsCount },
         { id: "score", label: "Validation Score", icon: Award, badge: `${scoreVal}%` },
         ...(optimizationReport ? [{ id: "optimizer", label: "Optimizer", icon: Zap, badge: `${optimizationReport.resolvedConflicts ?? 0} fixed` }] : []),
     ];
 
     return (
-        <>
-        {/* 2-Second Zero Backlog Success Popup */}
-        {showZeroBacklogPopup && (
-            <div
-                style={{
-                    position: "fixed",
-                    bottom: "2rem",
-                    right: "2rem",
-                    zIndex: 9999,
-                    animation: "fadeInUp 0.3s ease-out",
-                }}
-                className="flex items-center gap-3 px-5 py-4 rounded-2xl bg-[#4338ca] text-white shadow-2xl border border-[#3730a3] max-w-sm"
-            >
-                <div className="flex-shrink-0 w-9 h-9 rounded-full bg-white/20 flex items-center justify-center">
-                    <CheckCircle2 className="w-5 h-5 text-white" />
-                </div>
-                <div>
-                    <div className="text-sm font-extrabold">🎉 Perfect Allocation!</div>
-                    <div className="text-[11px] font-medium text-white/80">Unallocated Backlog is 0 — All sessions fully fitted.</div>
-                </div>
-            </div>
-        )}
         <div className="rounded-[22px] bg-white border border-[#e1e9e6] shadow-[0_12px_40px_-32px_rgba(20,57,51,0.3)] overflow-hidden space-y-6">
             {/* Header Bar */}
             <div className="px-5 sm:px-6 pt-5 bg-white border-b border-[#edf1ef] flex items-center justify-between flex-wrap gap-3">
@@ -243,70 +215,7 @@ export default function GenerationReport({
                     </div>
                 )}
 
-                {/* 2. UNALLOCATED SESSIONS BREAKDOWN TAB */}
-                {activeTab === "unallocated" && (
-                    <div className="space-y-4">
-                        <div className="flex items-center justify-between">
-                            <h4 className="text-xs font-extrabold text-[#0f172a] uppercase tracking-wider">
-                                Unallocated Sessions Inspection ({allMissingSessions.length})
-                            </h4>
-                            <span className="text-[11px] text-[#64748b]">
-                                Sessions that could not fit into the timetable grid
-                            </span>
-                        </div>
-
-                        {allMissingSessions.length === 0 ? (
-                            <div className="p-6 rounded-xl bg-[#eef2ff] border border-[#c7d2fe] text-center text-[#3730a3] text-xs font-extrabold">
-                                ✓ Perfect Allocation! Every single lecture, practical, and tutorial session was 100% fitted into the timetable.
-                            </div>
-                        ) : (
-                            <div className="overflow-x-auto overscroll-x-contain touch-pan-x rounded-xl border border-[#b8ccc8]" tabIndex={0} aria-label="Scrollable validation report table">
-                                <table className="w-full border-collapse min-w-[700px] text-xs">
-                                    <thead>
-                                        <tr className="bg-[#ebf4f2] text-[#64748b] border-b border-[#b8ccc8]">
-                                            <th className="p-3 font-bold text-left">Division</th>
-                                            <th className="p-3 font-bold text-left">Course Code / Subject</th>
-                                            <th className="p-3 font-bold text-center">Type</th>
-                                            <th className="p-3 font-bold text-left">Faculty</th>
-                                            <th className="p-3 font-bold text-left">Diagnostic Cause & Fix Recommendation</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-[#b8ccc8]">
-                                        {allMissingSessions.map((session, idx) => (
-                                            <tr key={idx} className="hover:bg-amber-50/50 transition-colors">
-                                                <td className="p-3 font-extrabold text-[#0f172a]">
-                                                    {session.year}-{session.division} {session.batch ? `(${session.batch})` : ""}
-                                                </td>
-                                                <td className="p-3 font-bold text-[#3730a3]">
-                                                    {session.subject} {session.subjectName ? `— ${session.subjectName}` : ""}
-                                                </td>
-                                                <td className="p-3 text-center">
-                                                    <span className={`px-2 py-0.5 text-[10px] font-extrabold uppercase rounded ${
-                                                        session.category === "PRACTICAL"
-                                                            ? "bg-teal-100 text-teal-800 border border-teal-200"
-                                                            : session.category === "TUTORIAL"
-                                                            ? "bg-purple-100 text-purple-800 border border-purple-200"
-                                                            : "bg-blue-100 text-blue-800 border border-blue-200"
-                                                    }`}>
-                                                        {session.category}
-                                                    </span>
-                                                </td>
-                                                <td className="p-3 font-bold text-[#334155]">
-                                                    {session.faculty || "Prof. Assigned"}
-                                                </td>
-                                                <td className="p-3 text-[#64748b] font-medium leading-tight">
-                                                    {session.diagnosticReason || session.rejectionReasons?.[0] || "Faculty schedule tight or classroom capacity reached in slot. Try relaxing global constraints or adding an alternate room."}
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
-                        )}
-                    </div>
-                )}
-
-                {/* 3. FACULTY WORKLOAD TAB */}
+                {/* 2. FACULTY WORKLOAD TAB */}
                 {activeTab === "workload" && (
                     <div className="space-y-4">
                         <div className="flex items-center justify-between">
@@ -327,8 +236,9 @@ export default function GenerationReport({
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-[#b8ccc8]">
-                                    {Object.entries(facultyWorkloadReport || {}).map(([facultyName, data], idx) => {
-                                        const total = (data.lectures || 0) + (data.tutorials || 0) + (data.practicals || 0);
+                                    {workloadEntries.map(([facultyName, data], idx) => {
+                                        const total = data.totalHours ?? ((data.lectures || 0) + (data.tutorials || 0) + (data.practicals || 0));
+                                        const status = data.status || (total > 18 ? "HEAVY LOAD" : "OPTIMAL");
                                         return (
                                             <tr key={idx} className="hover:bg-[#ebf4f2]/50 transition-colors">
                                                 <td className="p-3 font-extrabold text-[#0f172a]">{facultyName}</td>
@@ -338,11 +248,11 @@ export default function GenerationReport({
                                                 <td className="p-3 text-center font-extrabold text-[#0f172a]">{total} hrs</td>
                                                 <td className="p-3 text-center">
                                                     <span className={`px-2.5 py-0.5 text-[10px] font-extrabold rounded ${
-                                                        total > 18
+                                                        status === "HEAVY LOAD" || status === "OVERLOADED" || total > 18
                                                             ? "bg-amber-100 text-amber-900 border border-amber-300"
                                                             : "bg-[#eef2ff] text-[#3730a3] border border-[#c7d2fe]"
                                                     }`}>
-                                                        {total > 18 ? "HEAVY LOAD" : "OPTIMAL"}
+                                                        {status}
                                                     </span>
                                                 </td>
                                             </tr>
@@ -354,7 +264,7 @@ export default function GenerationReport({
                     </div>
                 )}
 
-                {/* 4. LOCATION OCCUPANCY & UTILIZATION TAB */}
+                {/* 3. LOCATION OCCUPANCY & UTILIZATION TAB */}
                 {activeTab === "resources" && (
                     <div className="space-y-6">
                         {/* Overall Location Summary Bar */}
@@ -388,15 +298,16 @@ export default function GenerationReport({
 
                         {/* Individual Room Occupancy Cards Grid */}
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                            {roomEntries.map(([room, data], idx) => {
-                                const allocated = data.allocated || 0;
-                                const freeSlots = Math.max(0, 30 - allocated);
-                                const rate = Math.min(100, Math.round((allocated / 30) * 100));
+                            {roomList.map((roomData, idx) => {
+                                const allocated = roomData.usedSlots || 0;
+                                const cap = roomData.totalSlots || 30;
+                                const freeSlots = Math.max(0, cap - allocated);
+                                const rate = roomData.utilizationPercent ?? Math.min(100, Math.round((allocated / cap) * 100));
 
                                 return (
                                     <div key={idx} className="p-4 rounded-xl bg-white border border-[#b8ccc8] shadow-2xs space-y-3">
                                         <div className="flex items-center justify-between">
-                                            <span className="font-extrabold text-sm text-[#0f172a]">{room}</span>
+                                            <span className="font-extrabold text-sm text-[#0f172a]">{roomData.location}</span>
                                             <span className={`px-2 py-0.5 text-[10px] font-extrabold rounded ${
                                                 rate >= 80
                                                     ? "bg-teal-100 text-teal-800 border border-teal-200"
@@ -416,7 +327,7 @@ export default function GenerationReport({
                                         </div>
 
                                         <div className="flex items-center justify-between text-[11px] font-bold text-[#64748b]">
-                                            <span>{allocated} / 30 Slots Used</span>
+                                            <span>{allocated} / {cap} Slots Used</span>
                                             <span className="text-[#3730a3]">{freeSlots} Free Slots</span>
                                         </div>
                                     </div>
@@ -426,34 +337,7 @@ export default function GenerationReport({
                     </div>
                 )}
 
-                {/* 5. CONFLICT INSPECTOR TAB */}
-                {activeTab === "conflicts" && (
-                    <div className="space-y-4">
-                        {(!conflictReport?.conflicts || conflictReport.conflicts.length === 0) ? (
-                            <div className="p-6 rounded-xl bg-[#eef2ff] border border-[#c7d2fe] text-center text-[#3730a3] text-xs font-extrabold">
-                                ✓ Zero Schedule Conflicts Detected! Timetable matrix is 100% error-free and overlap-free.
-                            </div>
-                        ) : (
-                            <div className="space-y-3">
-                                {conflictReport.conflicts.map((conf, idx) => (
-                                    <div key={idx} className="p-4 rounded-xl bg-amber-50 border border-amber-200 space-y-1">
-                                        <div className="flex items-center justify-between text-xs font-bold text-amber-900">
-                                            <span>{conf.type || "WARNING"}</span>
-                                            <span className="px-2 py-0.5 rounded bg-amber-200 text-[10px] font-extrabold">
-                                                {conf.severity || "MINOR"}
-                                            </span>
-                                        </div>
-                                        <div className="text-xs text-[#334155]">
-                                            {conf.description || conf.msg}
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
-                    </div>
-                )}
-
-                {/* 6. VALIDATION SCORE TAB */}
+                {/* 4. VALIDATION SCORE TAB */}
                 {activeTab === "score" && (
                     <div className="max-w-md mx-auto py-6 text-center space-y-4">
                         <div className="w-32 h-32 mx-auto rounded-full bg-[#eef2ff] border-4 border-[#4338ca] flex flex-col items-center justify-center text-[#3730a3] shadow-md">
@@ -595,7 +479,6 @@ export default function GenerationReport({
                 )}
             </div>
         </div>
-        </>
     );
 }
 

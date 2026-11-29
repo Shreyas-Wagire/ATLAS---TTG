@@ -5,11 +5,20 @@ import { createPortal } from "react-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import { 
     Sparkles, Cpu, ShieldCheck, Zap, Layers, ArrowRight, Download,
-    CheckCircle2, Users, FileSpreadsheet, BarChart3, Database, Code, Calendar, Building2, Search,
+    CheckCircle2, Users, FileSpreadsheet, BarChart3, Database, Calendar, Building2, Search,
     BookOpen, Beaker, X, ChevronRight,
-    Activity, Clock, Sliders, Check
+    Activity, Clock, Sliders
 } from "lucide-react";
 import ShimmerButton from "./ui/ShimmerButton";
+
+const V78_RELEASE_NOTES = [
+    { icon: Cpu, title: "PE Shared Electives, Global PR-Batch & Whole-Div Tutorials", detail: "Added simultaneous Professional Elective (PE) scheduling across divisions, Global sheet L-T-P + 12-batch faculty + PR-Batch lab reservations, and whole-division Classroom tutorials." },
+    { icon: Layers, title: "Interactive Drag-and-Drop Grid & Auto Location Reassignment", detail: "Drag lectures, tutorials, or 2-hour lab blocks to move or swap with live overlap detection, automatic fallback lab/classroom reassignment, and instant sync across all views." },
+    { icon: Sliders, title: "Stage 2 Fixes & Stage 5/6 Consolidation", detail: "Fixed Global Constraints, PE Sync Rules, External Courses, and Course Load L=0 display; moved all Analytics into Stage 5 and made Stage 6 a dedicated Export Station." },
+    { icon: FileSpreadsheet, title: "Per-Entity & Department-Scoped Exports", detail: "Added individual formatted sheets for every Faculty, Location, and Batch alongside Master Timetable, Analytics, and Department Scope filtering in XLSX and PDF." },
+    { icon: ShieldCheck, title: "5s Bottom-Right Toasts, Delete Guards & Sound Control Panel", detail: "Added global 5-second bottom-right notifications, confirmation modals for every deletion, /sfx audio cues (click, success, danger, generation), and a floating Sound Control Panel." },
+    { icon: Sparkles, title: "Smooth Blur-Text & Reveal Animations", detail: "Added smooth blur-in reveal animations across the Home Page hero, scroll sections, and Studio stage transitions with reduced-motion accessibility support." },
+];
 
 const V67_RELEASE_NOTES = [
     { icon: Layers, title: "Workspace navigation and department context", detail: "Added clear view switching, semester context, stage navigation, and department tabs so users can move through college-wide workflows without losing their place." },
@@ -101,11 +110,16 @@ export default function HomePage({ onLaunchStudio }) {
                     1. HERO SECTION — Modern, Minimal & High-End
                 ═══════════════════════════════════════════════════════ */}
                 <section className="grid items-center gap-10 pb-2 pt-10 sm:pt-14 lg:grid-cols-[0.92fr_1.08fr] lg:gap-14">
-                    <div className="max-w-xl">
+                    <motion.div
+                        className="max-w-xl"
+                        initial={reduceMotion ? false : { opacity: 0, y: 14, filter: "blur(8px)" }}
+                        animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                        transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+                    >
                         <div className="mb-6 flex flex-wrap items-center gap-2">
                             <span className="inline-flex items-center gap-2 border-l-2 border-[#4338ca] pl-2.5 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#55736a]">Academic scheduling, made workable</span>
                             <button type="button" onClick={() => setShowChangelog(true)} className="inline-flex items-center gap-1.5 rounded-full border border-[#dce8e2] bg-white/80 px-2.5 py-1 text-[10px] font-bold text-[#55736a] transition-all hover:border-[#9cc5b6] hover:text-[#3730a3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4338ca]/40">
-                                <Sparkles className="h-3 w-3" /> What&apos;s new <span className="text-[#3730a3]">v6.7</span>
+                                <Sparkles className="h-3 w-3" /> What&apos;s new <span className="text-[#3730a3]">v7.8</span>
                             </button>
                         </div>
                         <h1 className="max-w-[650px] text-[2.8rem] font-extrabold leading-[1.02] tracking-[0.01em] text-[#1e1b4b] sm:text-6xl lg:text-[4.25rem]">
@@ -129,9 +143,9 @@ export default function HomePage({ onLaunchStudio }) {
                             <span className="inline-flex items-center gap-1.5"><CheckCircle2 className="h-3.5 w-3.5 text-[#4338ca]" /> Department workspaces</span>
                             <span className="inline-flex items-center gap-1.5"><CheckCircle2 className="h-3.5 w-3.5 text-[#4338ca]" /> Export-ready schedules</span>
                         </div>
-                    </div>
+                    </motion.div>
 
-                    <motion.div initial={reduceMotion ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduceMotion ? 0 : 0.45, ease: "easeOut" }} className="relative mx-auto w-full max-w-[620px]">
+                    <motion.div initial={reduceMotion ? false : { opacity: 0, y: 14, filter: "blur(8px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} transition={{ duration: reduceMotion ? 0 : 0.55, delay: 0.08, ease: [0.22, 1, 0.36, 1] }} className="relative mx-auto w-full max-w-[620px]">
                         <div className="absolute -inset-4 -z-10 rounded-[34px] border border-[#dfe9e4]" />
                         <div className="overflow-hidden rounded-[24px] border border-[#dce7e2] bg-white shadow-[0_28px_70px_-48px_rgba(20,57,51,0.45)]">
                             <div className="flex items-center justify-between border-b border-[#e9efec] bg-[#fbfcfb] px-4 py-3 sm:px-5">
@@ -650,7 +664,7 @@ export default function HomePage({ onLaunchStudio }) {
                                 <div className="min-w-0">
                                     <div className="mb-1 flex flex-wrap items-center gap-2">
                                         <span className="text-[9px] font-extrabold uppercase tracking-[0.18em] text-[#0d8b7e]">Release notes</span>
-                                        <span className="rounded-full border border-[#d5ebe1] bg-[#f0f8f4] px-2 py-0.5 text-[9px] font-extrabold text-[#3730a3]">Latest · v6.7</span>
+                                        <span className="rounded-full border border-[#d5ebe1] bg-[#f0f8f4] px-2 py-0.5 text-[9px] font-extrabold text-[#3730a3]">Latest · v7.8</span>
                                     </div>
                                     <h3 id="changelog-dialog-title" className="text-lg font-extrabold tracking-[-0.035em] text-[#1e1b4b]">What&apos;s new in ATLAS</h3>
                                     <p className="mt-1 max-w-2xl text-xs leading-5 text-[#71817d]">Browse engine, workflow, and interface updates by release.</p>
@@ -673,6 +687,7 @@ export default function HomePage({ onLaunchStudio }) {
                         <div className="mx-5 mt-4 flex shrink-0 items-center gap-1 overflow-x-auto rounded-2xl border border-[#e5ece9] bg-[#f5f8f6] p-1.5 sm:mx-7">
                             {[
                                 { id: "all", label: "All Updates" },
+                                { id: "v7.8", label: "v7.8 • Engine & UX" },
                                 { id: "v6.7", label: "v6.7 • UI & UX" },
                                 { id: "v6.5", label: "v6.5 • College Engine" },
                                 { id: "v5.5", label: "v5.5 • Course Labs" },
@@ -696,6 +711,24 @@ export default function HomePage({ onLaunchStudio }) {
 
                         {/* Scrollable Changelog Content */}
                         <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4 text-xs sm:px-7 sm:py-5">
+                            {(changelogVersion === "all" || changelogVersion === "v7.8") && (
+                                <div className="space-y-3">
+                                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e2e8f0] pb-2">
+                                        <div className="flex items-center gap-2">
+                                            <span className="h-2.5 w-2.5 rounded-full bg-teal-500" />
+                                            <h4 className="text-sm font-extrabold text-[#0f172a]">Version 7.8 — Scheduling Engine, Drag-Drop & Interactive UX</h4>
+                                        </div>
+                                        <span className="rounded-md border border-teal-200 bg-teal-50 px-2 py-0.5 text-[10px] font-bold text-teal-800">Nov 2026 · Latest</span>
+                                    </div>
+                                    {V78_RELEASE_NOTES.map(({ icon: Icon, title, detail }, index) => (
+                                        <div key={title} className="space-y-1 rounded-2xl border border-teal-200/70 bg-teal-50/40 p-3.5">
+                                            <div className="flex items-center gap-1.5 font-extrabold text-teal-950"><Icon className="h-4 w-4 shrink-0 text-teal-600" />{index + 1}. {title}</div>
+                                            <p className="font-medium leading-relaxed text-[#334155]">{detail}</p>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+
                             {(changelogVersion === "all" || changelogVersion === "v6.7") && (
                                 <div className="space-y-3">
                                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e2e8f0] pb-2">
@@ -951,7 +984,7 @@ export default function HomePage({ onLaunchStudio }) {
                         {/* Modal Footer */}
                         <div className="flex shrink-0 flex-col gap-3 border-t border-[#e7eeeb] bg-white/80 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-7">
                             <span className="text-[11px] font-medium text-[#879791]">
-                                Showing <strong className="text-[#3730a3]">{changelogVersion === "all" ? "all releases · v6.7, v6.5, v5.5, v4.5 & v4.4" : changelogVersion}</strong>
+                                Showing <strong className="text-[#3730a3]">{changelogVersion === "all" ? "all releases · v7.8, v6.7, v6.5, v5.5, v4.5 & v4.4" : changelogVersion}</strong>
                             </span>
                             <motion.button
                                 type="button"

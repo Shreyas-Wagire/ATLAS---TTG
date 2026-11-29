@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { Activity, ArrowDownRight, ArrowRightLeft, ArrowUpRight, AlertTriangle, Check, Clock3, GitCompareArrows, MoveRight, ShieldCheck, BookOpen } from "lucide-react";
+import { ArrowDownRight, ArrowRightLeft, ArrowUpRight, AlertTriangle, Check, Clock3, GitCompareArrows, MoveRight, ShieldCheck, BookOpen } from "lucide-react";
 import { compareScheduleDigests, createScheduleDigest } from "../utils/scheduleDiff.js";
 
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
@@ -127,15 +127,6 @@ export default function ScheduleWorkbench({
         }
     };
 
-    const facultyEntries = (Array.isArray(facultyWorkloadReport)
-        ? facultyWorkloadReport.map((entry) => [entry.faculty, entry])
-        : Object.entries(facultyWorkloadReport || {})).slice(0, 5);
-    const resources = resourceUtilizationReport?.resources || [];
-    const overloadedFaculty = (Array.isArray(facultyWorkloadReport) ? facultyWorkloadReport : Object.values(facultyWorkloadReport || {})).filter((entry) => ["HEAVY LOAD", "OVERLOADED"].includes(entry.status)).length;
-    const averageRoomUse = resources.length
-        ? Math.round(resources.reduce((sum, resource) => sum + (Number(resource.utilizationPercent ?? resource.utilizationRate) || 0), 0) / resources.length)
-        : 0;
-
     return (
         <section className="space-y-4" aria-label="Schedule review and editing tools">
             <article className={`overflow-hidden rounded-2xl border bg-white shadow-sm ${unallocatedSessions.length ? "border-amber-200" : "border-emerald-200"}`} aria-label="Unallocated timetable sessions">
@@ -211,18 +202,10 @@ export default function ScheduleWorkbench({
                 </article>
             </div>
 
-            <div className="grid gap-4 lg:grid-cols-3">
+            <div className="grid gap-4 lg:grid-cols-2">
                 <article className="rounded-2xl border border-[#e0e4ef] bg-white p-4 shadow-sm">
                     <div className="flex items-center gap-2 text-xs font-extrabold text-slate-800"><GitCompareArrows className="h-4 w-4 text-indigo-700" /> Version comparison</div>
                     {versionDiff ? <><p className="mt-2 text-[11px] text-slate-500">Current schedule compared with the previous generated version.</p><div className="mt-3 grid grid-cols-3 gap-2">{[["Changed", versionDiff.changed, ArrowRightLeft], ["Added", versionDiff.added, ArrowUpRight], ["Removed", versionDiff.removed, ArrowDownRight]].map(([label, value, Icon]) => <div key={label} className="rounded-xl bg-slate-50 p-2.5"><div className="flex items-center gap-1 text-[9px] font-bold uppercase text-slate-500"><Icon className="h-3 w-3" />{label}</div><p className="mt-1 text-lg font-extrabold text-slate-900">{value}</p></div>)}</div><p className="mt-2 text-[10px] text-slate-400">Previous version: {new Date(previousVersion.createdAt).toLocaleString()}</p></> : <p className="mt-2 text-[11px] leading-5 text-slate-500">Generate a revised schedule to compare it with the current version.</p>}
-                </article>
-
-                <article className="rounded-2xl border border-[#e0e4ef] bg-white p-4 shadow-sm">
-                    <div className="flex items-center gap-2 text-xs font-extrabold text-slate-800"><Activity className="h-4 w-4 text-indigo-700" /> Resource balance</div>
-                    <div className="mt-3 flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2"><span className="text-[11px] font-semibold text-slate-600">Average room use</span><span className="text-sm font-extrabold text-indigo-800">{averageRoomUse}%</span></div>
-                    <div className="mt-2 flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2"><span className="text-[11px] font-semibold text-slate-600">Faculty above target load</span><span className="text-sm font-extrabold text-amber-700">{overloadedFaculty}</span></div>
-                    {facultyEntries.length > 0 && <p className="mt-2 truncate text-[10px] text-slate-400">Faculty reviewed: {facultyEntries.map(([key, value]) => value.faculty || key).join(", ")}</p>}
-                    {resources.length === 0 && <p className="mt-2 flex items-center gap-1 text-[10px] text-slate-400"><Clock3 className="h-3 w-3" /> Room data is not available for this schedule.</p>}
                 </article>
 
                 <article className="rounded-2xl border border-[#e0e4ef] bg-white p-4 shadow-sm">

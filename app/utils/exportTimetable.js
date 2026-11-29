@@ -1,4 +1,7 @@
 import * as XLSX from "xlsx";
+import { generateBatchTimetable } from "./generateBatchTimetable.js";
+import { generateFacultyTimetable } from "./generateFacultyTimetable.js";
+import { generateLocationTimetable } from "./generateLocationTimetable.js";
 
 const SLOT_TIMES = [
     "9.15 - 10.15 AM",
@@ -37,6 +40,15 @@ export function exportTimetable(timetable, report = null, extraReports = {}) {
         } = extraReports;
 
         const effectiveMultiDept = isMultiDept || Object.keys(timetable).some((k) => k.includes(":"));
+        const effectiveTimetable = exportDepartment && effectiveMultiDept
+            ? Object.fromEntries(Object.entries(timetable).filter(([k]) => k.startsWith(`${exportDepartment}:`)))
+            : timetable;
+        const effectiveFacultyTimetable = exportDepartment && effectiveMultiDept
+            ? generateFacultyTimetable(effectiveTimetable)
+            : (facultyTimetable && Object.keys(facultyTimetable).length > 0 ? facultyTimetable : generateFacultyTimetable(effectiveTimetable));
+        const effectiveLocationTimetable = exportDepartment && effectiveMultiDept
+            ? generateLocationTimetable(effectiveTimetable)
+            : (locationTimetable && Object.keys(locationTimetable).length > 0 ? locationTimetable : generateLocationTimetable(effectiveTimetable));
 
         // Helper: Ensure worksheet names comply with Excel constraints (<= 31 chars, no invalid chars : \ / ? * [ ])
         const usedSheetNames = new Set();
@@ -57,6 +69,8 @@ export function exportTimetable(timetable, report = null, extraReports = {}) {
             usedSheetNames.add(name.toLowerCase());
             return name;
         }
+
+        const analyticsSheetNames = new Set();
 
         // ─── 0. Department Summary Sheet (for multi-department workbooks) ───
         if (effectiveMultiDept && (departmentOrder.length > 0 || Object.keys(departmentResults).length > 0)) {
@@ -131,7 +145,9 @@ export function exportTimetable(timetable, report = null, extraReports = {}) {
             ws["!cols"] = [
                 { wch: 18 }, { wch: 12 }, { wch: 16 }, { wch: 14 }, { wch: 14 }, { wch: 20 }, { wch: 25 }, { wch: 45 }
             ];
-            XLSX.utils.book_append_sheet(workbook, ws, getValidSheetName("Department Summary"));
+            const summaryName = getValidSheetName("Department Summary");
+            analyticsSheetNames.add(summaryName);
+            XLSX.utils.book_append_sheet(workbook, ws, summaryName);
         }
 
         // ─── Helper: build a grid sheet matching official department format ───────
@@ -211,10 +227,67 @@ export function exportTimetable(timetable, report = null, extraReports = {}) {
             return ws;
         }
 
+        // 0.5. Master Timetable Sheet (all divisions combined in one sheet)
+        let masterSheetName = null;
+        {
+            const masterRows = [["MASTER TIMETABLE — ALL DIVISIONS"], [], ["Time Slot", "Division", ...DAYS]];
+            const masterMerges = [];
+            let mRowIdx = 3;
+
+            Object.entries(effectiveTimetable).forEach(([classKey, classData]) => {
+                const startDivRow = mRowIdx;
+                SLOT_TIMES.forEach((timeStr, slotIdx) => {
+                    const row = [timeStr, classKey];
+                    DAYS.forEach((day) => {
+                        const cell = classData[day]?.[slotIdx];
+                        if (!cell) { row.push("-"); return; }
+                        if (cell.span === 0) { row.push(""); return; }
+                        const isLab = cell.type === "PRACTICAL" || cell.type === "LAB" || cell.span === 2;
+                        if (isLab) {
+                            const dayColIdx = DAYS.indexOf(day) + 2;
+                            masterMerges.push({ s: { r: mRowIdx, c: dayColIdx }, e: { r: mRowIdx + 1, c: dayColIdx } });
+                        }
+                        if ((cell.type === "PRACTICAL" || cell.type === "LAB") && cell.batchAllocations?.length > 0) {
+                            const lines = cell.batchAllocations.map(
+                                (a) => `${a.batch || ""} ${a.subject || cell.subject || ""} ${a.faculty || ""} ${a.location || a.labAssignedInitial || ""}`.trim()
+                            );
+                            row.push(lines.join("\n"));
+                        } else {
+                            row.push(`${cell.subject || ""}/${cell.faculty || ""}/${cell.location || ""}`.trim());
+                        }
+                    });
+                    masterRows.push(row);
+                    mRowIdx++;
+
+                    if (slotIdx === 1) {
+                        masterRows.push(["SHORT RECESS (11.15 - 11.30 AM)", "", "", "", "", "", ""]);
+                        masterMerges.push({ s: { r: mRowIdx, c: 0 }, e: { r: mRowIdx, c: 6 } });
+                        mRowIdx++;
+                    }
+                    if (slotIdx === 3) {
+                        masterRows.push(["LONG RECESS (1.30 - 2.15 PM)", "", "", "", "", "", ""]);
+                        masterMerges.push({ s: { r: mRowIdx, c: 0 }, e: { r: mRowIdx, c: 6 } });
+                        mRowIdx++;
+                    }
+                });
+                masterMerges.push({ s: { r: startDivRow, c: 1 }, e: { r: mRowIdx - 1, c: 1 } });
+                masterRows.push([]);
+                mRowIdx++;
+            });
+
+            const masterWs = XLSX.utils.aoa_to_sheet(masterRows);
+            masterWs["!merges"] = masterMerges;
+            masterWs["!cols"] = [
+                { wch: 20 }, { wch: 16 }, { wch: 25 }, { wch: 25 }, { wch: 25 }, { wch: 25 }, { wch: 25 },
+            ];
+            masterSheetName = getValidSheetName("Master Timetable");
+            XLSX.utils.book_append_sheet(workbook, masterWs, masterSheetName);
+        }
+
         // 1. Division Timetable Sheets (SY-A, SY-B, ..., BTECH-C, or CSE-SY-A in multi-dept)
         const divisionSheetNames = new Set();
         const departmentDivisionSheetNames = new Map();
-        Object.entries(timetable).forEach(([classKey, daysMap]) => {
+        Object.entries(effectiveTimetable).forEach(([classKey, daysMap]) => {
             const ws = buildGridSheet(classKey, daysMap);
             const sheetName = getValidSheetName(classKey);
             divisionSheetNames.add(sheetName);
@@ -226,48 +299,134 @@ export function exportTimetable(timetable, report = null, extraReports = {}) {
             XLSX.utils.book_append_sheet(workbook, ws, sheetName);
         });
 
-        // 2. Faculty Timetables Sheet
-        let facultySheetName = null;
-        if (facultyTimetable && Object.keys(facultyTimetable).length > 0) {
-            const sheetData = [["Faculty", "Time Slot", ...DAYS]];
-            Object.keys(facultyTimetable).sort().forEach((facKey) => {
-                const facData = facultyTimetable[facKey];
-                SLOT_TIMES.forEach((timeStr, slotIdx) => {
-                    const row = [facKey, timeStr];
-                    DAYS.forEach((day) => {
-                        const cell = facData[day]?.[slotIdx];
-                        if (!cell || cell.span === 0) { row.push(cell?.span === 0 ? "↑" : "-"); return; }
-                        row.push(`${cell.batch || cell.classKey} ${cell.subject} ${cell.location || ""}`.trim());
-                    });
-                    sheetData.push(row);
+        // Helper: build an individual formatted grid sheet for Faculty, Location, or Batch
+        // Matches the UI matrix layout: Header row + Slot | Monday..Friday + Short/Long Recess + 2-slot merges
+        function buildEntityGridSheet(headerTitle, entityData, formatCell) {
+            const rows = [[headerTitle], ["Slot", ...DAYS]];
+            const merges = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 5 } }];
+            let currentRowIdx = 2;
+
+            SLOT_TIMES.forEach((timeStr, slotIdx) => {
+                const row = [timeStr];
+                DAYS.forEach((day) => {
+                    const cell = entityData?.[day]?.[slotIdx];
+                    if (!cell) {
+                        row.push("-");
+                        return;
+                    }
+                    if (cell.span === 0) {
+                        row.push("");
+                        return;
+                    }
+                    const isLab = cell.type === "PRACTICAL" || cell.type === "LAB" || cell.span === 2;
+                    if (isLab) {
+                        const dayColIdx = DAYS.indexOf(day) + 1; // Col 0: Slot, Col 1..5: Days
+                        merges.push({ s: { r: currentRowIdx, c: dayColIdx }, e: { r: currentRowIdx + 1, c: dayColIdx } });
+                    }
+                    row.push(formatCell(cell));
                 });
-                sheetData.push([]);
+
+                rows.push(row);
+                currentRowIdx++;
+
+                if (slotIdx === 1) {
+                    rows.push(["SHORT RECESS (11.15 - 11.30 AM)", "", "", "", "", ""]);
+                    merges.push({ s: { r: currentRowIdx, c: 0 }, e: { r: currentRowIdx, c: 5 } });
+                    currentRowIdx++;
+                }
+                if (slotIdx === 3) {
+                    rows.push(["LONG RECESS (1.30 - 2.15 PM)", "", "", "", "", ""]);
+                    merges.push({ s: { r: currentRowIdx, c: 0 }, e: { r: currentRowIdx, c: 5 } });
+                    currentRowIdx++;
+                }
             });
-            const ws = XLSX.utils.aoa_to_sheet(sheetData);
-            facultySheetName = getValidSheetName("Faculty Timetables");
-            XLSX.utils.book_append_sheet(workbook, ws, facultySheetName);
+
+            const ws = XLSX.utils.aoa_to_sheet(rows);
+            ws["!merges"] = merges;
+            ws["!cols"] = [
+                { wch: 20 },
+                { wch: 26 },
+                { wch: 26 },
+                { wch: 26 },
+                { wch: 26 },
+                { wch: 26 },
+            ];
+            return ws;
         }
 
-        // 3. Location Timetables Sheet
-        let locationSheetName = null;
-        if (locationTimetable && Object.keys(locationTimetable).length > 0) {
-            const sheetData = [["Location", "Time Slot", ...DAYS]];
-            Object.keys(locationTimetable).sort().forEach((locKey) => {
-                const locData = locationTimetable[locKey];
-                SLOT_TIMES.forEach((timeStr, slotIdx) => {
-                    const row = [locKey, timeStr];
-                    DAYS.forEach((day) => {
-                        const cell = locData[day]?.[slotIdx];
-                        if (!cell || cell.span === 0) { row.push(cell?.span === 0 ? "↑" : "-"); return; }
-                        row.push(`${cell.batch || cell.classKey} ${cell.subject} (${cell.faculty || ""})`.trim());
-                    });
-                    sheetData.push(row);
-                });
-                sheetData.push([]);
+        // 2. Individual Faculty Timetable Sheets (one sheet per faculty)
+        const facultySheetNames = new Set();
+        if (effectiveFacultyTimetable && Object.keys(effectiveFacultyTimetable).length > 0) {
+            Object.keys(effectiveFacultyTimetable).sort().forEach((facKey) => {
+                const facData = effectiveFacultyTimetable[facKey];
+                const ws = buildEntityGridSheet(
+                    `Faculty Workload Matrix · ${facKey}`,
+                    facData,
+                    (cell) => {
+                        const cls = cell.batch ? `${cell.classKey} (${cell.batch})` : cell.classKey;
+                        return `${cls || ""} / ${cell.subject || ""} / ${cell.location || ""}`.replace(/\s*\/\s*$/g, "").trim();
+                    }
+                );
+                const sName = getValidSheetName(`FAC - ${facKey}`);
+                facultySheetNames.add(sName);
+                XLSX.utils.book_append_sheet(workbook, ws, sName);
             });
-            const ws = XLSX.utils.aoa_to_sheet(sheetData);
-            locationSheetName = getValidSheetName("Location Timetables");
-            XLSX.utils.book_append_sheet(workbook, ws, locationSheetName);
+        }
+
+        // 3. Individual Location Timetable Sheets (one sheet per room/lab)
+        const locationSheetNames = new Set();
+        if (effectiveLocationTimetable && Object.keys(effectiveLocationTimetable).length > 0) {
+            Object.keys(effectiveLocationTimetable).sort().forEach((locKey) => {
+                const locData = effectiveLocationTimetable[locKey];
+                const ws = buildEntityGridSheet(
+                    `Location Occupancy Matrix · ${locKey}`,
+                    locData,
+                    (cell) => `${cell.batch || cell.classKey || ""} / ${cell.subject || ""} / ${cell.faculty || ""}`.replace(/\s*\/\s*$/g, "").trim()
+                );
+                const sName = getValidSheetName(`LOC - ${locKey}`);
+                locationSheetNames.add(sName);
+                XLSX.utils.book_append_sheet(workbook, ws, sName);
+            });
+        }
+
+        // 3.5. Individual Batch Timetable Sheets (one sheet per batch)
+        const batchSheetNames = new Set();
+        {
+            const batchEntries = [];
+            if (effectiveMultiDept && !exportDepartment) {
+                const depts = [...new Set(Object.keys(effectiveTimetable).filter((k) => k.includes(":")).map((k) => k.split(":", 1)[0]))];
+                depts.forEach((dept) => {
+                    const deptSubset = Object.fromEntries(
+                        Object.entries(effectiveTimetable).filter(([k]) => k.startsWith(`${dept}:`))
+                    );
+                    const deptBatches = generateBatchTimetable(deptSubset);
+                    Object.keys(deptBatches).sort().forEach((bKey) => {
+                        batchEntries.push([`${dept} ${bKey}`, deptBatches[bKey]]);
+                    });
+                });
+            } else {
+                const allBatches = generateBatchTimetable(effectiveTimetable);
+                Object.keys(allBatches).sort().forEach((bKey) => {
+                    batchEntries.push([exportDepartment ? `${exportDepartment} ${bKey}` : bKey, allBatches[bKey]]);
+                });
+            }
+
+            batchEntries.forEach(([batchLabel, bData]) => {
+                const ws = buildEntityGridSheet(
+                    `Batch Timetable Matrix · ${batchLabel}`,
+                    bData,
+                    (cell) => {
+                        const mainTxt = `${cell.subject || ""} / ${cell.faculty || ""} / ${cell.location || ""}`.replace(/\s*\/\s*$/g, "").trim();
+                        const tutTxt = cell.embeddedTutorial
+                            ? `\n[TUT] ${cell.embeddedTutorial.subject || ""} / ${cell.embeddedTutorial.faculty || ""} / ${cell.embeddedTutorial.location || ""}`.trim()
+                            : "";
+                        return `${mainTxt}${tutTxt}`;
+                    }
+                );
+                const sName = getValidSheetName(`BATCH - ${batchLabel}`);
+                batchSheetNames.add(sName);
+                XLSX.utils.book_append_sheet(workbook, ws, sName);
+            });
         }
 
         // 4. Faculty Registry Sheet (v6.5 College-wide identity reporting)
@@ -296,7 +455,9 @@ export function exportTimetable(timetable, report = null, extraReports = {}) {
 
             const ws = XLSX.utils.aoa_to_sheet(regRows);
             ws["!cols"] = [{ wch: 20 }, { wch: 18 }, { wch: 25 }, { wch: 24 }, { wch: 20 }];
-            XLSX.utils.book_append_sheet(workbook, ws, getValidSheetName("Faculty Registry"));
+            const regName = getValidSheetName("Faculty Registry");
+            analyticsSheetNames.add(regName);
+            XLSX.utils.book_append_sheet(workbook, ws, regName);
         }
 
         // 5. Faculty Workload Report Sheet
@@ -309,7 +470,9 @@ export function exportTimetable(timetable, report = null, extraReports = {}) {
                     f.faculty, f.lectures, f.tutorials, f.practicals, f.totalHours, f.expectedHours, f.activeDays, f.status,
                 ]),
             ];
-            XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(rows), getValidSheetName("Faculty Workload"));
+            const wlName = getValidSheetName("Faculty Workload");
+            analyticsSheetNames.add(wlName);
+            XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(rows), wlName);
         }
 
         // 6. Resource Utilization Report Sheet
@@ -322,7 +485,9 @@ export function exportTimetable(timetable, report = null, extraReports = {}) {
                     r.location, r.type, r.usedSlots, r.totalSlots, `${r.utilizationPercent}%`, r.status,
                 ]),
             ];
-            XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(rows), getValidSheetName("Resource Utilization"));
+            const ruName = getValidSheetName("Resource Utilization");
+            analyticsSheetNames.add(ruName);
+            XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(rows), ruName);
         }
 
         // 7. Conflict Report Sheet
@@ -340,7 +505,9 @@ export function exportTimetable(timetable, report = null, extraReports = {}) {
                     c.description, c.suggestion,
                 ]),
             ];
-            XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(rows), getValidSheetName("Conflict Report"));
+            const crName = getValidSheetName("Conflict Report");
+            analyticsSheetNames.add(crName);
+            XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(rows), crName);
         }
 
         // 8. Validation Score Sheet
@@ -358,7 +525,9 @@ export function exportTimetable(timetable, report = null, extraReports = {}) {
                 ["Resource Clash Free", breakdown?.resourceClash?.score || 10, 10, `${breakdown?.resourceClash?.clashes || 0} clash(es)`],
                 ["Break Violation Free", breakdown?.breakViolation?.score || 10, 10, `${breakdown?.breakViolation?.violations || 0} violation(s)`],
             ];
-            XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(rows), getValidSheetName("Validation Score"));
+            const vsName = getValidSheetName("Validation Score");
+            analyticsSheetNames.add(vsName);
+            XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(rows), vsName);
         }
 
         // Keep the requested workbook section when a focused export was selected.
@@ -370,13 +539,19 @@ export function exportTimetable(timetable, report = null, extraReports = {}) {
             });
             if (workbook.SheetNames.length === 0) return null;
         } else if (exportType !== "full") {
-            const allowedNames = exportType === "division"
-                ? divisionSheetNames
-                : exportType === "department"
-                    ? departmentDivisionSheetNames.get(exportDepartment) || new Set()
-                    : new Set([
-                    exportType === "faculty" ? facultySheetName : locationSheetName,
-                ]);
+            const allowedNames = exportType === "master"
+                ? new Set([masterSheetName].filter(Boolean))
+                : exportType === "division"
+                    ? divisionSheetNames
+                    : exportType === "batch"
+                        ? batchSheetNames
+                        : exportType === "department"
+                            ? departmentDivisionSheetNames.get(exportDepartment) || divisionSheetNames
+                            : exportType === "analytics"
+                                ? analyticsSheetNames
+                                : exportType === "faculty"
+                                    ? facultySheetNames
+                                    : locationSheetNames;
             workbook.SheetNames = workbook.SheetNames.filter((name) => allowedNames.has(name));
             Object.keys(workbook.Sheets).forEach((name) => {
                 if (!allowedNames.has(name)) delete workbook.Sheets[name];
@@ -387,12 +562,15 @@ export function exportTimetable(timetable, report = null, extraReports = {}) {
         if (previewOnly) return workbook;
 
         const safeDepartment = String(exportDepartment).replace(/[<>:"/\\|?*]/g, "_").trim();
-        const defaultBaseName = exportType === "department" && safeDepartment
-            ? `${safeDepartment}_Timetables`
-            : exportType === "division" ? "Division_Timetables"
-                : exportType === "faculty" ? "Faculty_Timetables"
-                    : exportType === "location" ? "Location_Timetables"
-                        : effectiveMultiDept ? "College_Timetable_Master_Report" : "Timetable_Master_Report";
+        const typeBaseName = exportType === "master" ? "Master_Timetable"
+            : exportType === "division" ? "Class_Division_Timetables"
+                : exportType === "batch" ? "Batch_Timetables"
+                    : exportType === "faculty" ? "Faculty_Timetables"
+                        : exportType === "location" ? "Location_Timetables"
+                            : exportType === "analytics" ? "Timetable_Analytics_Report"
+                                : exportType === "department" ? "Timetables"
+                                    : effectiveMultiDept ? "College_Timetable_Master_Report" : "Timetable_Master_Report";
+        const defaultBaseName = safeDepartment ? `${safeDepartment}_${typeBaseName}` : typeBaseName;
         const baseName = String(fileName || defaultBaseName)
             .replace(/\.(xlsx|pdf)$/i, "")
             .replace(/[<>:"/\\|?*]/g, "_")

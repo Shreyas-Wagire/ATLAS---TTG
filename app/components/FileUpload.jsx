@@ -38,7 +38,8 @@ import GenerationReport from "./GenerationReport";
 import FacultyTimetableGrid from "./FacultyTimetableGrid";
 import LocationTimetableGrid from "./LocationTimetableGrid";
 import BatchTimetableGrid from "./BatchTimetableGrid";
-import ExportButton from "./ExportButton";
+import ExportStation from "./ExportStation";
+import { useAppFeedback } from "./AppFeedbackProvider";
 
 import ShimmerButton from "./ui/ShimmerButton";
 import AnimatedTabs from "./ui/AnimatedTabs";
@@ -106,6 +107,7 @@ function AtlasLoadingScreen({ onComplete, isBusy }) {
 }
 
 export default function FileUpload() {
+    const { notifySuccess, notifyError } = useAppFeedback();
     const [activeView, setActiveView] = useState("home"); // 'semesters' | 'home' | 'studio'
     const [activeSemester, setActiveSemester] = useState(null); // current semester object
     const [sheets, setSheets] = useState({});
@@ -415,10 +417,17 @@ export default function FileUpload() {
                     configuredDepartments,
                 });
             }
+            notifySuccess("Timetable generated successfully!", [
+                `${result.report?.allocatedSessions || 0} sessions allocated · ${result.conflictReport?.conflicts?.length || 0} conflict(s)`,
+            ], { sound: "generation" });
             setActiveStep(returnToDepartmentChooser ? 1 : 4);
             setActiveView("studio");
         } catch (error) {
-            if (error?.name !== "GenerationCancelled") setGenerationError(error?.message || "Generation failed. Check the workbook and try again.");
+            if (error?.name !== "GenerationCancelled") {
+                const msg = error?.message || "Generation failed. Check the workbook and try again.";
+                setGenerationError(msg);
+                notifyError("Generation failed", [msg]);
+            }
         } finally {
             setIsGenerating(false);
             generationWorkerRef.current = null;
@@ -484,10 +493,17 @@ export default function FileUpload() {
                         configuredDepartments,
                     });
                 }
+                notifySuccess("College timetable generated successfully!", [
+                    `${result.departmentOrder?.length || 0} department(s) · ${result.conflictReport?.conflicts?.length || 0} conflict(s)`,
+                ], { sound: "generation" });
                 setActiveStep(returnToDepartmentChooser ? 1 : 4);
                 setActiveView("studio");
         } catch (error) {
-            if (error?.name !== "GenerationCancelled") setGenerationError(error?.message || "College generation failed. Review the workbook diagnostics and try again.");
+            if (error?.name !== "GenerationCancelled") {
+                const msg = error?.message || "College generation failed. Review the workbook diagnostics and try again.";
+                setGenerationError(msg);
+                notifyError("College generation failed", [msg]);
+            }
         } finally {
             setIsGenerating(false);
             generationWorkerRef.current = null;
@@ -566,6 +582,10 @@ export default function FileUpload() {
                 setCollegeData(parsedCollege);
                 setDepartmentOrder(parsedCollege.departmentOrder);
                 setGlobalConstraints(parsedCollege.globalConstraints || []);
+                const initialSyncRules = parsedCollege.departmentOrder.flatMap(
+                    (d) => parsedCollege.departments[d]?.syncRules || []
+                );
+                setSyncRules(initialSyncRules);
 
                 // Aggregate subjects and yearWiseData for display purposes
                 setSubjects(parsedCollege.allSubjects);
@@ -590,7 +610,7 @@ export default function FileUpload() {
                     resourcesSheet: parsedCollege.departmentOrder.some(
                         (d) => (parsedCollege.departments[d]?.resources?.labs?.length || 0) > 0
                     ),
-                    syncSheet: false,
+                    syncSheet: initialSyncRules.length > 0,
                 });
                 const validation = validateWorkbook({
                     fileName: file.name,
@@ -743,21 +763,6 @@ export default function FileUpload() {
         ]).map((resource) => String(resource?.name || resource || "").trim()).filter(Boolean)).size
         : (resources.classrooms?.length || 0) + (resources.labs?.length || 0) + (resources.tutorialRooms?.length || 0);
 
-    const stats = {
-        totalCourses: subjects.length,
-        facultyCount,
-        roomCount,
-        syncRuleCount: syncRules.length,
-    };
-
-    const configSubTabs = [
-        { id: "courses", label: "Course Load", icon: <BookOpen className="w-3.5 h-3.5" />, badge: stats.totalCourses },
-        { id: "constraints", label: "Global Constraints", icon: <Zap className="w-3.5 h-3.5" />, badge: globalConstraints.length },
-        { id: "external", label: "External Courses", icon: <Globe className="w-3.5 h-3.5" /> },
-        { id: "sync", label: "Sync Rules", icon: <Link2 className="w-3.5 h-3.5" />, badge: stats.syncRuleCount },
-        { id: "faculty_avail", label: "Faculty Availability", icon: <UserCheck className="w-3.5 h-3.5" />, badge: facultyConstraints.length },
-    ];
-
     const workspaceDepartments = isMultiDept
         ? departmentOrder
         : hasData
@@ -771,6 +776,107 @@ export default function FileUpload() {
         : null;
     const activeDepartmentYearWiseData = activeDepartmentData?.yearWiseData || yearWiseData;
     const activeDepartmentSubjects = activeDepartmentData?.subjects || subjects;
+    const activeDepartmentFixedConstraints = activeDepartmentData?.fixedConstraints || [];
+    const activeDepartmentSyncRules = isMultiDept && activeDepartmentData
+        ? (activeDepartmentData.syncRules || [])
+        : syncRules;
+    const activeDepartmentExternalCount = Object.values(activeDepartmentYearWiseData || {})
+        .flat()
+        .filter((c) => c?.isExternal).length;
+    const activeDepartmentFacultyList = useMemo(() => {
+        const set = new Set();
+        (activeDepartmentSubjects || []).forEach((s) => {
+            Object.values(s.divisions || {}).forEach((f) => { if (f) set.add(String(f).trim()); });
+            Object.values(s.batches || {}).forEach((f) => { if (f) set.add(String(f).trim()); });
+        });
+        return [...set].sort();
+    }, [activeDepartmentSubjects]);
+
+    const handleUpdateGlobalConstraints = (nextGlobal) => {
+        setGlobalConstraints(nextGlobal);
+        if (isMultiDept && collegeData) {
+            setCollegeData((prev) => prev ? { ...prev, globalConstraints: nextGlobal } : prev);
+        }
+    };
+
+    const handleUpdateDepartmentFixedConstraints = (nextFixed) => {
+        if (!isMultiDept || !activeDepartment) return;
+        setCollegeData((prev) => {
+            if (!prev?.departments?.[activeDepartment]) return prev;
+            return {
+                ...prev,
+                departments: {
+                    ...prev.departments,
+                    [activeDepartment]: {
+                        ...prev.departments[activeDepartment],
+                        fixedConstraints: nextFixed,
+                    },
+                },
+            };
+        });
+    };
+
+    const handleUpdateSyncRules = (nextRules) => {
+        if (isMultiDept && activeDepartment && collegeData?.departments?.[activeDepartment]) {
+            setCollegeData((prev) => {
+                if (!prev?.departments?.[activeDepartment]) return prev;
+                const nextDepartments = {
+                    ...prev.departments,
+                    [activeDepartment]: {
+                        ...prev.departments[activeDepartment],
+                        syncRules: nextRules,
+                    },
+                };
+                setSyncRules(Object.values(nextDepartments).flatMap((d) => d.syncRules || []));
+                return { ...prev, departments: nextDepartments };
+            });
+        } else {
+            setSyncRules(nextRules);
+        }
+    };
+
+    const handleUpdateExternalYearWiseData = (nextDeptYWD) => {
+        const nextDeptSubjects = Object.values(nextDeptYWD || {}).flat();
+        if (isMultiDept && activeDepartment && collegeData?.departments?.[activeDepartment]) {
+            const nextDepartments = {
+                ...collegeData.departments,
+                [activeDepartment]: {
+                    ...collegeData.departments[activeDepartment],
+                    yearWiseData: nextDeptYWD,
+                    subjects: nextDeptSubjects,
+                },
+            };
+            const nextAllSubjects = Object.values(nextDepartments).flatMap((d) => d.subjects || []);
+            const nextAggregatedYWD = {};
+            Object.values(nextDepartments).forEach((dept) => {
+                Object.entries(dept.yearWiseData || {}).forEach(([yr, courses]) => {
+                    if (!nextAggregatedYWD[yr]) nextAggregatedYWD[yr] = [];
+                    nextAggregatedYWD[yr].push(...courses);
+                });
+            });
+            setCollegeData({ ...collegeData, departments: nextDepartments, allSubjects: nextAllSubjects });
+            setSubjects(nextAllSubjects);
+            setYearWiseData(nextAggregatedYWD);
+        } else {
+            setYearWiseData(nextDeptYWD);
+            setSubjects(nextDeptSubjects);
+        }
+    };
+
+    const stats = {
+        totalCourses: activeDepartmentSubjects.length,
+        facultyCount,
+        roomCount,
+        syncRuleCount: activeDepartmentSyncRules.length,
+    };
+
+    const configSubTabs = [
+        { id: "courses", label: "Course Load", icon: <BookOpen className="w-3.5 h-3.5" />, badge: stats.totalCourses },
+        { id: "constraints", label: "Global Constraints", icon: <Zap className="w-3.5 h-3.5" />, badge: globalConstraints.length + activeDepartmentFixedConstraints.length },
+        { id: "external", label: "External Courses", icon: <Globe className="w-3.5 h-3.5" />, badge: activeDepartmentExternalCount || undefined },
+        { id: "sync", label: "Sync Rules", icon: <Link2 className="w-3.5 h-3.5" />, badge: stats.syncRuleCount },
+        { id: "faculty_avail", label: "Faculty Availability", icon: <UserCheck className="w-3.5 h-3.5" />, badge: facultyConstraints.length },
+    ];
     const studioDepartment = isMultiDept
         ? (selectedDeptFilter === "ALL" ? activeDepartment : selectedDeptFilter)
         : "";
@@ -934,10 +1040,10 @@ export default function FileUpload() {
                     {activeView === "studio" && (
                         <motion.div
                             key="studioView"
-                            initial={{ opacity: 0, y: 10 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0, y: -10 }}
-                            transition={{ duration: 0.2 }}
+                            initial={{ opacity: 0, y: 12, filter: "blur(8px)" }}
+                            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                            exit={{ opacity: 0, y: -8, filter: "blur(6px)" }}
+                            transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
                             className="space-y-6"
                         >
                             {/* Screen-level Back to Semesters Action */}
@@ -1156,26 +1262,33 @@ export default function FileUpload() {
                                     {configTab === "constraints" && (
                                         <GlobalConstraints
                                             globalConstraints={globalConstraints}
-                                            setGlobalConstraints={setGlobalConstraints}
+                                            setGlobalConstraints={handleUpdateGlobalConstraints}
+                                            fixedConstraints={activeDepartmentFixedConstraints}
+                                            setFixedConstraints={isMultiDept ? handleUpdateDepartmentFixedConstraints : undefined}
+                                            activeDepartment={activeDepartment}
                                         />
                                     )}
                                     {configTab === "external" && (
                                         <ExternalCourses
-                                            yearWiseData={yearWiseData}
-                                            setYearWiseData={setYearWiseData}
+                                            key={activeDepartment}
+                                            yearWiseData={activeDepartmentYearWiseData}
+                                            onUpdateYearWiseData={handleUpdateExternalYearWiseData}
+                                            activeDepartment={activeDepartment}
                                         />
                                     )}
                                     {configTab === "sync" && (
                                         <SyncRuleBuilder
+                                            key={activeDepartment}
                                             subjects={activeDepartmentSubjects}
-                                            syncRules={syncRules}
-                                            setSyncRules={setSyncRules}
+                                            syncRules={activeDepartmentSyncRules}
+                                            setSyncRules={handleUpdateSyncRules}
                                         />
                                     )}
                                     {configTab === "faculty_avail" && (
                                         <FacultyConstraints
                                             facultyConstraints={facultyConstraints}
                                             setFacultyConstraints={setFacultyConstraints}
+                                            facultyOptions={activeDepartmentFacultyList}
                                         />
                                     )}
 
@@ -1191,7 +1304,7 @@ export default function FileUpload() {
                                         <ShimmerButton onClick={() => {
                                             const nextConfigured = [...new Set([...configuredDepartments, activeDepartment])];
                                             setConfiguredDepartments(nextConfigured);
-                                            if (activeSemester?.id) saveSemester(activeSemester.id, { configuredDepartments: nextConfigured, yearWiseData, globalConstraints, syncRules, resources, facultyConstraints });
+                                            if (activeSemester?.id) saveSemester(activeSemester.id, { configuredDepartments: nextConfigured, yearWiseData, subjects, collegeData, globalConstraints, syncRules, resources, facultyConstraints });
                                             setActiveStep(3);
                                         }} variant="primary" className="py-2 px-4 text-xs font-bold">
                                             <span>Proceed to Engine Diagnostics</span>
@@ -1339,7 +1452,12 @@ export default function FileUpload() {
 
                                     {/* Each scheduler view is derived from the active department's divisions. */}
                                     {studioTab === "division" && (
-                                        <TimetableGrid timetableObj={studioTimetable} />
+                                        <TimetableGrid
+                                            timetableObj={studioTimetable}
+                                            fullTimetable={timetable}
+                                            resources={isMultiDept ? (activeDepartmentData?.resources || collegeResources) : resources}
+                                            onApplyTimetable={handleApplyScheduleEdit}
+                                        />
                                     )}
                                     {studioTab === "faculty" && (
                                         <FacultyTimetableGrid facultyTimetable={studioFacultyTimetable} />
@@ -1370,14 +1488,14 @@ export default function FileUpload() {
                                 </div>
                             )}
 
-                            {/* STAGE 5: REVIEW AND REFINE */}
+                            {/* STAGE 5: REVIEW, REFINE & ANALYTICS */}
                             {activeStep === 5 && hasTimetable && (
                                 <div className="space-y-5">
                                     <div className="flex flex-wrap items-end justify-between gap-3">
                                         <div>
-                                            <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#4338ca]">Stage 5 · Schedule quality</p>
-                                            <h2 className="mt-1 text-lg font-extrabold text-[#0f172a]">Review & Refine</h2>
-                                            <p className="mt-1 text-xs font-medium text-[#64748b]">Resolve conflicts, adjust sessions, compare versions, and check department coordination.</p>
+                                            <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#4338ca]">Stage 5 · Schedule quality & analytics</p>
+                                            <h2 className="mt-1 text-lg font-extrabold text-[#0f172a]">Review, Refine & Analytics</h2>
+                                            <p className="mt-1 text-xs font-medium text-[#64748b]">Resolve conflicts, inspect workload & room occupancy, compare versions, and review validation scores.</p>
                                         </div>
                                         {isMultiDept && <span className="rounded-full border border-[#d5eae2] bg-white px-3 py-1.5 text-[11px] font-bold text-[#294943]">{studioDepartment} workspace</span>}
                                     </div>
@@ -1397,6 +1515,17 @@ export default function FileUpload() {
                                         coordinationItems={coordinationItems}
                                     />
 
+                                    {hasReport && (
+                                        <GenerationReport
+                                            report={generationReport}
+                                            conflictReport={conflictReport}
+                                            facultyWorkloadReport={isMultiDept ? generateFacultyWorkloadReport(studioTimetable, []) : facultyWorkloadReport}
+                                            resourceUtilizationReport={resourceUtilizationReport}
+                                            validationScore={validationScore}
+                                            optimizationReport={optimizationReport}
+                                        />
+                                    )}
+
                                     <div className="flex items-center justify-between border-t border-[#b8ccc8] pt-3.5">
                                         <button onClick={() => setActiveStep(4)} className="flex items-center gap-1 text-xs font-extrabold text-[#64748b] hover:text-[#0f172a]">
                                             <ChevronLeft className="w-4 h-4" />
@@ -1409,50 +1538,52 @@ export default function FileUpload() {
                                             recordAuditEvent({ type: "review", title: `${activeDepartment || "Department"} schedule reviewed`, detail: `${conflictReport?.conflicts?.length || 0} detected conflicts in the current workspace.` });
                                             setActiveStep(6);
                                         }} variant="primary" className="py-2 px-4 text-xs font-bold">
-                                            <span>Proceed to Analytics & Export</span>
+                                            <span>Proceed to Export Station</span>
                                             <ChevronRight className="w-4 h-4" />
                                         </ShimmerButton>
                                     </div>
                                 </div>
                             )}
 
-                            {/* STAGE 6: ANALYTICS & EXPORT */}
-                            {activeStep === 6 && hasReport && (
+                            {/* STAGE 6: EXPORT STATION */}
+                            {activeStep === 6 && hasTimetable && (
                                 <div className="space-y-5">
                                     <div className="flex flex-wrap items-center justify-between gap-3">
                                         <div>
-                                            <h2 className="text-lg font-extrabold text-[#0f172a]">
-                                                Analytics & Excel Export Station
+                                            <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#0d9488]">Stage 6 · Export station</p>
+                                            <h2 className="mt-1 text-lg font-extrabold text-[#0f172a]">
+                                                Timetable & Report Export Station
                                             </h2>
-                                            <p className="text-xs text-[#64748b] font-medium">
-                                                System validation score, faculty workload breakdown, conflict matrix & Excel export.
+                                            <p className="mt-1 text-xs text-[#64748b] font-medium">
+                                                Download Master, Class/Division, Batch, Faculty, Location, Department, or Analytics exports in XLSX or PDF.
                                             </p>
                                         </div>
-
-                                        <ExportButton
-                                            timetable={timetable}
-                                            report={generationReport}
-                                            conflictReport={conflictReport}
-                                            facultyWorkloadReport={facultyWorkloadReport}
-                                            resourceUtilizationReport={resourceUtilizationReport}
-                                            facultyTimetable={facultyTimetable}
-                                            locationTimetable={locationTimetable}
-                                            validationScore={validationScore}
-                                            isMultiDept={isMultiDept}
-                                            departmentOrder={departmentOrder}
-                                            departmentResults={departmentResults}
-                                            facultyRegistryReport={facultyRegistryReport}
-                                        />
                                     </div>
 
-                                    <GenerationReport
+                                    <ExportStation
+                                        timetable={timetable}
                                         report={generationReport}
                                         conflictReport={conflictReport}
                                         facultyWorkloadReport={facultyWorkloadReport}
                                         resourceUtilizationReport={resourceUtilizationReport}
+                                        facultyTimetable={facultyTimetable}
+                                        locationTimetable={locationTimetable}
                                         validationScore={validationScore}
-                                        optimizationReport={optimizationReport}
+                                        isMultiDept={isMultiDept}
+                                        departmentOrder={departmentOrder}
+                                        departmentResults={departmentResults}
+                                        facultyRegistryReport={facultyRegistryReport}
                                     />
+
+                                    <div className="flex items-center justify-between border-t border-[#b8ccc8] pt-3.5">
+                                        <button
+                                            onClick={() => setActiveStep(5)}
+                                            className="flex items-center gap-1 text-xs font-extrabold text-[#64748b] hover:text-[#0f172a]"
+                                        >
+                                            <ChevronLeft className="w-4 h-4" />
+                                            <span>Back to Review & Analytics</span>
+                                        </button>
+                                    </div>
                                 </div>
                             )}
                         </motion.div>

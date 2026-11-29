@@ -15,6 +15,7 @@ import {
 } from "../utils/semesterStore";
 
 import CreateSemesterModal from "./CreateSemesterModal";
+import { useAppFeedback } from "./AppFeedbackProvider";
 
 const STATUS_CONFIG = {
     active: {
@@ -234,6 +235,7 @@ function SemesterCard({ semester, onEnter, onDelete, onStatusChange }) {
 }
 
 export default function SemesterDashboard({ onEnterSemester }) {
+    const { notifySuccess, confirmDelete } = useAppFeedback();
     const [semesters, setSemesters] = useState(() => getAllSemesters());
     const [showModal, setShowModal] = useState(false);
     const [filter, setFilter] = useState("all"); // 'all' | 'active' | 'draft' | 'archived'
@@ -249,10 +251,17 @@ export default function SemesterDashboard({ onEnterSemester }) {
     };
 
     const handleDelete = (id) => {
-        if (confirm("Permanently delete this workspace? This action cannot be undone.")) {
-            deleteSemester(id);
-            refresh();
-        }
+        const target = semesters.find((s) => s.id === id);
+        confirmDelete({
+            title: "Delete Semester Workspace",
+            message: `Permanently delete "${target?.name || "this workspace"}"? All saved timetables and settings for this workspace will be lost.`,
+            confirmLabel: "Delete Workspace",
+            onConfirm: () => {
+                deleteSemester(id);
+                refresh();
+                notifySuccess(`Deleted workspace "${target?.name || "Semester"}"`);
+            },
+        });
     };
 
     const handleStatusChange = (id, newStatus) => {

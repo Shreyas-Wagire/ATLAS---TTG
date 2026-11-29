@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Bricolage_Grotesque } from "next/font/google";
 import "./globals.css";
+import { AppFeedbackProvider } from "./components/AppFeedbackProvider";
 
 const bricolageGrotesque = Bricolage_Grotesque({
   subsets: ["latin"],
@@ -11,7 +12,7 @@ const bricolageGrotesque = Bricolage_Grotesque({
 });
 
 export const metadata: Metadata = {
-  title: "ATLAS Engine v6.7 — Automated Academic Timetable Generator",
+  title: "ATLAS Engine v7.8 — Automated Academic Timetable Generator",
   description: "College-wide academic timetable generation with coordinated department, faculty, and resource scheduling.",
   keywords: [
     "ATLAS Engine",
@@ -38,7 +39,7 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: "ATLAS Engine v6.7 — Automated Academic Timetable Generator",
+    title: "ATLAS Engine v7.8 — Automated Academic Timetable Generator",
     description: "College-wide academic timetable generation with coordinated department, faculty, and resource scheduling.",
     siteName: "ATLAS Timetable System",
     locale: "en_US",
@@ -46,7 +47,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "ATLAS Engine v6.7",
+    title: "ATLAS Engine v7.8",
     description: "College-wide academic timetable generation with coordinated department, faculty, and resource scheduling.",
   },
 
@@ -62,7 +63,9 @@ export default function RootLayout({
       <head>
         <meta name="google-site-verification" content="-g570JiBMyW295Vj2vZBaC_0VumdQlx63AjrJPpJFK0" />
       </head>
-      <body className="min-h-screen">{children}</body>
+      <body className="min-h-screen">
+        <AppFeedbackProvider>{children}</AppFeedbackProvider>
+      </body>
     </html>
   );
 }

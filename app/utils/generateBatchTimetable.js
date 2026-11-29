@@ -133,14 +133,16 @@ function initBatchGrid() {
 }
 
 function getBatchPrefix(divisionKey) {
+    const clean = divisionKey.includes(":") ? divisionKey.split(":", 2)[1] : divisionKey;
     // SY-A → S, TY-A → T, BTECH-A → B
-    if (divisionKey.startsWith("SY")) return "S";
-    if (divisionKey.startsWith("TY")) return "T";
-    if (divisionKey.startsWith("BTECH")) return "B";
+    if (clean.startsWith("SY")) return "S";
+    if (clean.startsWith("TY")) return "T";
+    if (clean.startsWith("BTECH")) return "B";
     return "X";
 }
 
 function getBatchCount(divisionKey) {
-    if (divisionKey.startsWith("BTECH")) return 8;
+    const clean = divisionKey.includes(":") ? divisionKey.split(":", 2)[1] : divisionKey;
+    if (clean.startsWith("BTECH")) return 8;
     return 12;
 }

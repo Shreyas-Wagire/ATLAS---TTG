@@ -1,13 +1,19 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import { Search, ChevronDown, Coffee, Utensils, Info } from "lucide-react";
+import { Search, ChevronDown, Coffee, Utensils, Info, GripVertical, Lock, AlertTriangle, CheckCircle2 } from "lucide-react";
+import { evaluateSessionMove, isSessionImmovable, getImmovableReason } from "../utils/validateSessionMove";
+import { useAppFeedback } from "./AppFeedbackProvider";
 
-export default function TimetableGrid({ timetable, timetableObj }) {
+export default function TimetableGrid({ timetable, timetableObj, fullTimetable, resources, onApplyTimetable }) {
+    const { notifySuccess, notifyError } = useAppFeedback();
     const activeTimetable = timetable || timetableObj;
+    const isInteractive = typeof onApplyTimetable === "function";
     const [selectedClass, setSelectedClass] = useState("ALL");
     const [searchQuery, setSearchQuery] = useState("");
     const [tooltip, setTooltip] = useState(null); // { x, y, content }
+    const [dragSource, setDragSource] = useState(null); // { divKey, day, slotIndex, session }
+    const [dragPreview, setDragPreview] = useState(null); // { divKey, day, slotIndex, valid, isNoOp, action, overlaps }
 
     const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
     const slots = [
@@ -118,8 +124,193 @@ export default function TimetableGrid({ timetable, timetableObj }) {
 
     const activeHighlightQuery = searchQuery.trim() || (selectedClass !== "ALL" ? selectedClass : "");
 
+    const handleDragStart = (e, divKey, day, slotIndex, session) => {
+        if (!isInteractive || !session || isSessionImmovable(session)) {
+            e.preventDefault();
+            return;
+        }
+        setTooltip(null);
+        setDragSource({ divKey, day, slotIndex, session });
+        setDragPreview(null);
+        e.dataTransfer.effectAllowed = "move";
+        try {
+            e.dataTransfer.setData("text/plain", `${divKey}|${day}|${slotIndex}`);
+        } catch {
+            // Some browsers restrict setData in synthetic tests
+        }
+    };
+
+    const handleDragEnd = () => {
+        setDragSource(null);
+        setDragPreview(null);
+    };
+
+    const formatSlotWindow = (startIdx, span = 1) => {
+        if (span === 2 && startIdx + 1 < slots.length) {
+            const startPart = slots[startIdx].split("-")[0].trim();
+            const endPart = slots[startIdx + 1].split("-")[1]?.trim() || slots[startIdx + 1];
+            return `${startPart} - ${endPart}`;
+        }
+        return slots[startIdx] || `Slot ${startIdx + 1}`;
+    };
+
+    const handleDragOver = (e, divKey, day, slotIndex) => {
+        if (!isInteractive || !dragSource) return;
+        if (dragSource.divKey !== divKey) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = "move";
+
+        if (
+            dragPreview &&
+            dragPreview.divKey === divKey &&
+            dragPreview.day === day &&
+            dragPreview.slotIndex === slotIndex
+        ) {
+            return;
+        }
+
+        const evaluation = evaluateSessionMove({
+            departmentTimetable: activeTimetable,
+            fullTimetable: fullTimetable || activeTimetable,
+            resources,
+            divKey,
+            sourceDay: dragSource.day,
+            sourceSlot: dragSource.slotIndex,
+            targetDay: day,
+            targetSlot: slotIndex,
+        });
+
+        setDragPreview({
+            divKey,
+            day,
+            slotIndex,
+            effectiveSlotIndex: evaluation.effectiveTargetSlot ?? slotIndex,
+            targetSpan: evaluation.targetSpan ?? 1,
+            valid: evaluation.valid,
+            isNoOp: Boolean(evaluation.isNoOp),
+            action: evaluation.action,
+            overlaps: evaluation.overlaps || [],
+            reassignedLocations: evaluation.reassignedLocations || [],
+        });
+    };
+
+    const handleDrop = (e, divKey, day, slotIndex) => {
+        if (!isInteractive || !dragSource) return;
+        e.preventDefault();
+
+        const sourceSpan = dragSource.session?.type === "PRACTICAL" || dragSource.session?.type === "LAB" || dragSource.session?.span === 2 ? 2 : 1;
+
+        if (dragSource.divKey !== divKey) {
+            notifyError(
+                `Reverted to ${dragSource.day} (${formatSlotWindow(dragSource.slotIndex, sourceSpan)})`,
+                [`Sessions can only be moved within the same division (${dragSource.divKey}).`]
+            );
+            setDragSource(null);
+            setDragPreview(null);
+            return;
+        }
+
+        const evaluation = evaluateSessionMove({
+            departmentTimetable: activeTimetable,
+            fullTimetable: fullTimetable || activeTimetable,
+            resources,
+            divKey,
+            sourceDay: dragSource.day,
+            sourceSlot: dragSource.slotIndex,
+            targetDay: day,
+            targetSlot: slotIndex,
+        });
+
+        if (evaluation.isNoOp) {
+            setDragSource(null);
+            setDragPreview(null);
+            return;
+        }
+
+        if (!evaluation.valid) {
+            notifyError(
+                `Overlap detected — reverted to ${dragSource.day} (${formatSlotWindow(dragSource.slotIndex, sourceSpan)})`,
+                evaluation.overlaps
+            );
+            setDragSource(null);
+            setDragPreview(null);
+            return;
+        }
+
+        const targetStart = evaluation.effectiveTargetSlot ?? slotIndex;
+        const targetSpan = evaluation.targetSpan ?? 1;
+        const reassigned = evaluation.reassignedLocations || [];
+
+        onApplyTimetable(evaluation.updatedDepartmentTimetable);
+        notifySuccess(
+            evaluation.action === "swap"
+                ? `Swapped ${dragSource.day} (${formatSlotWindow(dragSource.slotIndex, sourceSpan)}) ↔ ${day} (${formatSlotWindow(targetStart, targetSpan)})`
+                : `Moved session to ${day} (${formatSlotWindow(targetStart, targetSpan)})`,
+            [
+                ...reassigned,
+                "All Division, Faculty, Location, and Batch grids are synced.",
+            ]
+        );
+        setDragSource(null);
+        setDragPreview(null);
+    };
+
     return (
         <div className="space-y-4" onClick={() => setTooltip(null)}>
+            {/* Interactive Drag & Drop Hint */}
+            {isInteractive && (
+                <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-teal-50/70 border border-teal-200 text-[11px] font-semibold text-teal-900">
+                    <div className="flex items-center gap-2">
+                        <GripVertical className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+                        <span>
+                            <strong>Drag & Drop Enabled:</strong> Drag any non-fixed session to another slot to move or swap. Overlaps are checked live and automatically revert if blocked.
+                        </span>
+                    </div>
+                </div>
+            )}
+
+            {/* Live Overlap Preview Floating Banner while dragging */}
+            {dragSource && dragPreview && !dragPreview.isNoOp && (
+                <div
+                    className={`fixed bottom-5 right-5 z-50 max-w-md rounded-xl border px-4 py-3 shadow-2xl pointer-events-none text-xs ${
+                        dragPreview.valid
+                            ? "bg-emerald-50 border-emerald-400 text-emerald-950"
+                            : "bg-rose-50 border-rose-400 text-rose-950"
+                    }`}
+                >
+                    <div className="flex items-center gap-2 font-extrabold">
+                        {dragPreview.valid ? (
+                            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                        ) : (
+                            <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+                        )}
+                        <span>
+                            {dragPreview.valid
+                                ? `Ready to ${dragPreview.action === "swap" ? "Swap" : "Move"} → ${dragPreview.day} (${formatSlotWindow(dragPreview.effectiveSlotIndex, dragPreview.targetSpan)})`
+                                : `Overlap at ${dragPreview.day} (${formatSlotWindow(dragPreview.effectiveSlotIndex, dragPreview.targetSpan)})`}
+                        </span>
+                    </div>
+                    {dragPreview.valid && dragPreview.reassignedLocations?.length > 0 && (
+                        <div className="mt-1.5 space-y-0.5 text-[11px] font-semibold text-emerald-900">
+                            <p className="font-bold">Auto-updating occupied locations:</p>
+                            {dragPreview.reassignedLocations.map((msg, i) => (
+                                <p key={i}>• {msg}</p>
+                            ))}
+                        </div>
+                    )}
+                    {!dragPreview.valid && dragPreview.overlaps.length > 0 && (
+                        <div className="mt-1.5 space-y-1 text-[11px] font-semibold">
+                            {dragPreview.overlaps.map((msg, i) => (
+                                <p key={i}>• {msg}</p>
+                            ))}
+                            <p className="text-[10.5px] font-bold text-rose-700 pt-0.5">
+                                Dropping here will revert to {dragSource.day} ({formatSlotWindow(dragSource.slotIndex, dragPreview.targetSpan)}).
+                            </p>
+                        </div>
+                    )}
+                </div>
+            )}
+
             {/* Searchable Dropdown & Color Legend */}
             <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl bg-[#EBF4F2] border border-[#D3E6E2]">
                 <div className="flex flex-wrap items-center gap-3">
@@ -286,13 +477,61 @@ export default function TimetableGrid({ timetable, timetableObj }) {
                                                     const isLab = session?.type === "PRACTICAL" || session?.type === "LAB";
                                                     const rowSpan = isLab || session?.span === 2 ? 2 : 1;
                                                     const cellStyle = getSessionCellStyle(session);
+                                                    const immovable = isSessionImmovable(session);
+                                                    const canDrag = Boolean(isInteractive && session && !immovable);
+                                                    const isDraggingThis = Boolean(
+                                                        dragSource &&
+                                                        dragSource.divKey === divisionKey &&
+                                                        dragSource.day === day &&
+                                                        dragSource.slotIndex === slotIndex
+                                                    );
+                                                    const previewStart = dragPreview?.effectiveSlotIndex ?? dragPreview?.slotIndex;
+                                                    const previewEnd = previewStart + ((dragPreview?.targetSpan ?? 1) - 1);
+                                                    const isPreviewTarget = Boolean(
+                                                        dragPreview &&
+                                                        !dragPreview.isNoOp &&
+                                                        dragPreview.divKey === divisionKey &&
+                                                        dragPreview.day === day &&
+                                                        slotIndex >= previewStart &&
+                                                        slotIndex <= previewEnd
+                                                    );
+                                                    const dragClass = isDraggingThis
+                                                        ? "opacity-45 ring-2 ring-dashed ring-[#0D9488]"
+                                                        : isPreviewTarget
+                                                            ? dragPreview.valid
+                                                                ? "ring-2 ring-inset ring-emerald-500 bg-emerald-50/70"
+                                                                : "ring-2 ring-inset ring-rose-500 bg-rose-50/80"
+                                                            : canDrag
+                                                                ? "cursor-grab active:cursor-grabbing hover:brightness-98 transition-all"
+                                                                : "";
 
                                                     return (
                                                         <td
                                                             key={day}
                                                             rowSpan={rowSpan}
-                                                            className={`p-2.5 border-r border-[#D3E6E2] last:border-r-0 align-middle text-center w-[16.5%] whitespace-normal break-words min-h-[56px] h-auto ${cellStyle}`}
+                                                            draggable={canDrag}
+                                                            onDragStart={(e) => handleDragStart(e, divisionKey, day, slotIndex, session)}
+                                                            onDragEnd={handleDragEnd}
+                                                            onDragOver={(e) => handleDragOver(e, divisionKey, day, slotIndex)}
+                                                            onDrop={(e) => handleDrop(e, divisionKey, day, slotIndex)}
+                                                            title={
+                                                                isInteractive && session
+                                                                    ? immovable
+                                                                        ? getImmovableReason(session)
+                                                                        : "Drag to move or swap this session"
+                                                                    : undefined
+                                                            }
+                                                            className={`relative group p-2.5 border-r border-[#D3E6E2] last:border-r-0 align-middle text-center w-[16.5%] whitespace-normal break-words min-h-[56px] h-auto ${cellStyle} ${dragClass}`}
                                                         >
+                                                            {isInteractive && session && (
+                                                                <span className="absolute top-1 right-1 opacity-0 group-hover:opacity-70 transition-opacity pointer-events-none">
+                                                                    {immovable ? (
+                                                                        <Lock className="w-3 h-3 text-current" />
+                                                                    ) : (
+                                                                        <GripVertical className="w-3 h-3 text-current" />
+                                                                    )}
+                                                                </span>
+                                                            )}
                                                             {session ? (
                                                                 isLab && session.batchAllocations && session.batchAllocations.length > 0 ? (
                                                                     <div className="space-y-1.5 text-center font-semibold">

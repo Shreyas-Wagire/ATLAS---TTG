@@ -3,7 +3,10 @@
  * Computes per-faculty session count and detects overload/underload.
  */
 export function generateFacultyWorkloadReport(timetable, sessionPool) {
-    const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
+    const hasSaturday = Object.values(timetable || {}).some((d) => Array.isArray(d?.Saturday));
+    const days = hasSaturday
+        ? ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+        : ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
     const facultyMap = {}; // faculty -> { lectures, tutorials, practicals, totalHours, days: Set }
 
     function initFaculty(faculty) {

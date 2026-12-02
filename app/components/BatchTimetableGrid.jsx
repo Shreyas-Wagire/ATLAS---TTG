@@ -9,7 +9,10 @@ export default function BatchTimetableGrid({ timetable, timetableObj }) {
     const [selectedBatch, setSelectedBatch] = useState("ALL");
     const [searchQuery, setSearchQuery] = useState("");
 
-    const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
+    const hasSaturday = Object.values(activeTimetable || {}).some((d) => Array.isArray(d?.Saturday));
+    const days = hasSaturday
+        ? ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+        : ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
     const slots = [
         "9:15 - 10:15",
         "10:15 - 11:15",

@@ -6,7 +6,10 @@
 export function generateBatchTimetable(timetable) {
     const batchTimetables = {};
 
-    const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
+    const hasSaturday = Object.values(timetable || {}).some((d) => Array.isArray(d?.Saturday));
+    const days = hasSaturday
+        ? ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+        : ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
     const SLOTS = 6;
 
     Object.entries(timetable || {}).forEach(([divisionKey, daysMap]) => {
@@ -28,7 +31,7 @@ export function generateBatchTimetable(timetable) {
                         uniqueBatches.add(batchLabel);
 
                         if (!batchTimetables[batchLabel]) {
-                            batchTimetables[batchLabel] = initBatchGrid();
+                            batchTimetables[batchLabel] = initBatchGrid(days);
                         }
 
                         // Don't duplicate span-0 (second slot of practical)
@@ -62,7 +65,7 @@ export function generateBatchTimetable(timetable) {
                             seenTutBatches.add(batchLabel);
 
                             if (!batchTimetables[batchLabel]) {
-                                batchTimetables[batchLabel] = initBatchGrid();
+                                batchTimetables[batchLabel] = initBatchGrid(days);
                             }
 
                             // Embed the tutorial info into the existing batch practical entry
@@ -87,7 +90,7 @@ export function generateBatchTimetable(timetable) {
                     for (let b = 1; b <= batchCount; b++) {
                         const batchLabel = `${prefix}${b}`;
                         if (!batchTimetables[batchLabel]) {
-                            batchTimetables[batchLabel] = initBatchGrid();
+                            batchTimetables[batchLabel] = initBatchGrid(days);
                         }
                         batchTimetables[batchLabel][day][slotIdx] = {
                             type: "LECTURE",
@@ -105,7 +108,7 @@ export function generateBatchTimetable(timetable) {
                     for (let b = 1; b <= batchCount; b++) {
                         const batchLabel = `${prefix}${b}`;
                         if (!batchTimetables[batchLabel]) {
-                            batchTimetables[batchLabel] = initBatchGrid();
+                            batchTimetables[batchLabel] = initBatchGrid(days);
                         }
                         batchTimetables[batchLabel][day][slotIdx] = {
                             type: "LECTURE",
@@ -123,8 +126,7 @@ export function generateBatchTimetable(timetable) {
     return batchTimetables;
 }
 
-function initBatchGrid() {
-    const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
+function initBatchGrid(days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]) {
     const grid = {};
     days.forEach((day) => {
         grid[day] = Array(6).fill(null);

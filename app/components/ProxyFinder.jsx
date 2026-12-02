@@ -3,7 +3,8 @@
 import React, { useMemo, useState } from "react";
 import { UserCheck, MapPin, Search, Clock, Users } from "lucide-react";
 
-const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
+const BASE_DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
+const ALL_DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const SLOTS = [
     "9.15 - 10.15 AM",
     "10.15 - 11.15 AM",
@@ -19,6 +20,11 @@ export default function ProxyFinder({
     locationTimetable = {},
     resources = {},
 }) {
+    const hasSaturday = useMemo(
+        () => Object.values(fullTimetable || {}).some((d) => Array.isArray(d?.Saturday)),
+        [fullTimetable]
+    );
+    const DAYS = hasSaturday ? ALL_DAYS : BASE_DAYS;
     const [day, setDay] = useState("Monday");
     const [slotIdx, setSlotIdx] = useState(0);
     const [query, setQuery] = useState("");

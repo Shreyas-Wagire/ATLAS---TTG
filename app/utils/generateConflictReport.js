@@ -14,7 +14,10 @@ function isRealFaculty(faculty) {
 }
 
 export function generateConflictReport(timetable, sessionPool, globalConstraints = []) {
-    const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
+    const hasSaturday = Object.values(timetable || {}).some((d) => Array.isArray(d?.Saturday));
+    const days = hasSaturday
+        ? ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+        : ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
     const conflicts = [];
 
     // Build lookup maps

@@ -36,7 +36,10 @@ export default function TimetableGrid({
     const [dragPreview, setDragPreview] = useState(null); // { divKey, day, slotIndex, valid, isNoOp, action, overlaps }
     const [inspector, setInspector] = useState(null); // { divKey, day, slotIndex, session, fixed, location, batchLabs }
 
-    const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
+    const hasSaturday = Object.values(timetableObj || {}).some((d) => Array.isArray(d?.Saturday));
+    const days = hasSaturday
+        ? ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+        : ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
     const slots = [
         "9.15 - 10.15 AM",
         "10.15 - 11.15 AM",

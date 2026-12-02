@@ -5,13 +5,14 @@
  * edit rooms/labs, run analytics, and re-export.
  */
 
-const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
+const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const DAY_MAP = {
     MON: "Monday", MONDAY: "Monday",
     TUE: "Tuesday", TUES: "Tuesday", TUESDAY: "Tuesday",
     WED: "Wednesday", WEDNESDAY: "Wednesday",
     THU: "Thursday", THUR: "Thursday", THURS: "Thursday", THUS: "Thursday", THURSDAY: "Thursday",
     FRI: "Friday", FRIDAY: "Friday",
+    SAT: "Saturday", SATURDAY: "Saturday",
 };
 
 const SKIP_SHEETS_RE = /^(DEPARTMENT SUMMARY|MASTER TIMETABLE|FACULTY TIMETABLES|LOCATION TIMETABLES|BATCH TIMETABLES|FACULTY REGISTRY|FACULTY WORKLOAD|RESOURCE UTILIZATION|CONFLICT REPORT|VALIDATION SCORE|FAC -|LOC -|BATCH -)/i;
@@ -260,10 +261,21 @@ export function parseManualTimetableWorkbook(allSheets = {}, sheetNames = []) {
         ? [...new Set(divKeys.filter((k) => k.includes(":")).map((k) => k.split(":", 1)[0]))]
         : [];
 
+    let hasSaturday = false;
+    Object.values(timetable).forEach((daysMap) => {
+        if (daysMap.Saturday?.some(Boolean)) hasSaturday = true;
+    });
+    if (!hasSaturday) {
+        Object.values(timetable).forEach((daysMap) => {
+            delete daysMap.Saturday;
+        });
+    }
+
+    const activeDays = hasSaturday ? DAYS : DAYS.slice(0, 5);
     let sessionCount = 0;
     Object.values(timetable).forEach((daysMap) => {
-        DAYS.forEach((d) => {
-            daysMap[d].forEach((c) => {
+        activeDays.forEach((d) => {
+            (daysMap[d] || []).forEach((c) => {
                 if (c && c.span !== 0) sessionCount++;
             });
         });

@@ -4,7 +4,8 @@ import React, { useMemo, useState } from "react";
 import { ArrowDownRight, ArrowRightLeft, ArrowUpRight, AlertTriangle, Check, Clock3, GitCompareArrows, MoveRight, ShieldCheck, BookOpen } from "lucide-react";
 import { compareScheduleDigests, createScheduleDigest } from "../utils/scheduleDiff.js";
 
-const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
+const BASE_DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
+const ALL_DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const TIMES = ["9:15–10:15", "10:15–11:15", "11:30–12:30", "12:30–1:30", "2:15–3:15", "3:15–4:15"];
 const PRACTICAL_STARTS = [0, 2, 4];
 
@@ -27,6 +28,10 @@ export default function ScheduleWorkbench({
     department = "",
     onFindFreeSlots = null,
 }) {
+    const DAYS = useMemo(
+        () => (Object.values(timetable || {}).some((d) => Array.isArray(d?.Saturday)) ? ALL_DAYS : BASE_DAYS),
+        [timetable]
+    );
     const [selectedSessionKey, setSelectedSessionKey] = useState("");
     const [targetDay, setTargetDay] = useState("Monday");
     const [targetSlot, setTargetSlot] = useState(0);

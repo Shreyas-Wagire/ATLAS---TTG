@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import Link from "next/link";
 import { createPortal } from "react-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import { 
@@ -152,9 +153,22 @@ export default function HomePage({ onLaunchStudio }) {
                             <ShimmerButton onClick={onLaunchStudio} variant="primary" className="h-12 rounded-xl px-5 text-sm font-bold shadow-[0_8px_22px_-14px_rgba(30,27,75,0.7)] transition-transform hover:-translate-y-0.5">
                                 <span>Open timetable workspaces</span><ArrowRight className="h-4 w-4" />
                             </ShimmerButton>
-                            <a href="#studio-preview" className="inline-flex h-12 items-center gap-2 rounded-xl px-4 text-xs font-bold text-[#55736a] transition-colors hover:bg-white hover:text-[#3730a3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4338ca]/40">
-                                See the workflow <ChevronRight className="h-3.5 w-3.5" />
+                            <a
+                                href="/Atlas-template-file.xlsx"
+                                download="Atlas-template-file.xlsx"
+                                className="inline-flex h-12 items-center gap-2 rounded-xl border border-[#dce8e2] bg-white px-4 text-xs font-bold text-[#294943] shadow-sm transition-all hover:border-[#9cc5b6] hover:text-[#3730a3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4338ca]/40"
+                            >
+                                <Download className="h-3.5 w-3.5 text-[#4338ca]" />
+                                <span>Download Template (.xlsx)</span>
                             </a>
+                            <Link
+                                href="/how-to-use"
+                                className="inline-flex h-12 items-center gap-2 rounded-xl px-4 text-xs font-bold text-[#55736a] transition-colors hover:bg-white hover:text-[#3730a3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4338ca]/40"
+                            >
+                                <BookOpen className="h-3.5 w-3.5 text-[#4338ca]" />
+                                <span>How to use ATLAS</span>
+                                <ChevronRight className="h-3.5 w-3.5" />
+                            </Link>
                         </div>
 
                         <div className="mt-9 flex flex-wrap gap-x-6 gap-y-2 border-t border-[#dfe9e4] pt-4 text-[10px] font-semibold text-[#71817d]">
@@ -643,9 +657,26 @@ export default function HomePage({ onLaunchStudio }) {
                             <h3 className="text-2xl font-extrabold tracking-[-0.045em] text-white sm:text-3xl">Plan the whole academic year.</h3>
                             <p className="mt-2 text-xs leading-6 text-white/70 sm:text-sm">Create one workspace, add your course data, and build timetables across every year level.</p>
                         </div>
-                        <ShimmerButton onClick={onLaunchStudio} variant="secondary" className="h-12 shrink-0 px-5 text-sm font-bold">
-                            <span>Open workspaces</span><ArrowRight className="h-4 w-4" />
-                        </ShimmerButton>
+                        <div className="flex flex-wrap items-center gap-3">
+                            <a
+                                href="/Atlas-template-file.xlsx"
+                                download="Atlas-template-file.xlsx"
+                                className="inline-flex h-12 shrink-0 items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 text-xs font-bold text-white transition-colors hover:bg-white/20"
+                            >
+                                <Download className="h-4 w-4" />
+                                <span>Atlas-template-file.xlsx</span>
+                            </a>
+                            <Link
+                                href="/how-to-use"
+                                className="inline-flex h-12 shrink-0 items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 text-xs font-bold text-white transition-colors hover:bg-white/20"
+                            >
+                                <BookOpen className="h-4 w-4" />
+                                <span>How to use ATLAS</span>
+                            </Link>
+                            <ShimmerButton onClick={onLaunchStudio} variant="secondary" className="h-12 shrink-0 px-5 text-sm font-bold">
+                                <span>Open workspaces</span><ArrowRight className="h-4 w-4" />
+                            </ShimmerButton>
+                        </div>
                     </div>
                 </RevealSection>
             </div>

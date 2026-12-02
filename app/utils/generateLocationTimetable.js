@@ -5,7 +5,10 @@
  */
 export function generateLocationTimetable(timetable) {
     const locationTimetables = {};
-    const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
+    const hasSaturday = Object.values(timetable || {}).some((d) => Array.isArray(d?.Saturday));
+    const DAYS = hasSaturday
+        ? ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+        : ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
     const SLOTS = 6;
 
     function initLocationGrid(location) {

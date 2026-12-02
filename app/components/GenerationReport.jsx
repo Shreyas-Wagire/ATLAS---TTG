@@ -231,7 +231,10 @@ export default function GenerationReport({
                                         <thead>
                                             <tr className="bg-[#f7f9f8] text-[#64748b] border-b border-[#e5ece9]">
                                                 <th className="p-2 text-left font-bold">Division</th>
-                                                {["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"].map((d) => (
+                                                {(Object.values(timetable || {}).some((x) => Array.isArray(x?.Saturday))
+                                                    ? ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+                                                    : ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
+                                                ).map((d) => (
                                                     <th key={d} className="p-2 text-center font-bold">{d.slice(0, 3)}</th>
                                                 ))}
                                                 <th className="p-2 text-center font-bold">Weekly</th>
@@ -243,7 +246,10 @@ export default function GenerationReport({
                                                 return (
                                                     <tr key={divKey}>
                                                         <td className="p-2 font-extrabold text-[#0f172a]">{divKey}</td>
-                                                        {["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"].map((d) => {
+                                                        {(Object.values(timetable || {}).some((x) => Array.isArray(x?.Saturday))
+                                                            ? ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+                                                            : ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
+                                                        ).map((d) => {
                                                             const filled = (daysMap?.[d] || []).filter(Boolean).length;
                                                             weeklyTotal += filled;
                                                             const pillClass = filled >= 6

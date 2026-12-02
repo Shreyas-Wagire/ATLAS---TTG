@@ -3,9 +3,12 @@
  * Computes classroom, lab, and tutorial room utilization across all slots.
  */
 export function generateResourceUtilizationReport(timetable, resources = {}) {
-    const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
+    const hasSaturday = Object.values(timetable || {}).some((d) => Array.isArray(d?.Saturday));
+    const days = hasSaturday
+        ? ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+        : ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
     const TOTAL_SLOTS = 6;
-    const TOTAL_POSSIBLE = days.length * TOTAL_SLOTS; // 30 slots/week
+    const TOTAL_POSSIBLE = days.length * TOTAL_SLOTS; // 30 or 36 slots/week
 
     // Track usage per resource
     const resourceUsage = {}; // locationId -> { used: 0, total: 30, type, sessions: [] }

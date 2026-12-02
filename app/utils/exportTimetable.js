@@ -14,13 +14,14 @@ const SLOT_TIMES = [
     "3.15 - 4.15 PM",
 ];
 
-const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
+const BASE_DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
+const ALL_DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 const CELL_BORDER = {
-    top: { style: "thin", color: { rgb: "CBD5E1" } },
-    bottom: { style: "thin", color: { rgb: "CBD5E1" } },
-    left: { style: "thin", color: { rgb: "CBD5E1" } },
-    right: { style: "thin", color: { rgb: "CBD5E1" } },
+    top: { style: "thin", color: { rgb: "475569" } },
+    bottom: { style: "thin", color: { rgb: "475569" } },
+    left: { style: "thin", color: { rgb: "475569" } },
+    right: { style: "thin", color: { rgb: "475569" } },
 };
 
 /**
@@ -32,6 +33,11 @@ function applyTimetableSheetFormatting(ws, rows, merges = [], options = {}) {
         colWidths = [20, 16, 28, 28, 28, 28, 28],
         titleRowIndices = [],
         headerRowIndices = [0],
+        instHeaderRows = [],
+        bannerRows = [],
+        legendHeaderRows = [],
+        plainRowIndices = [],
+        signatureRowIndices = [],
         divisionColIdx = -1,
     } = options;
 
@@ -39,6 +45,11 @@ function applyTimetableSheetFormatting(ws, rows, merges = [], options = {}) {
     const rowCount = rows.length;
     const titleSet = new Set(titleRowIndices);
     const headerSet = new Set(headerRowIndices);
+    const instSet = new Set(instHeaderRows);
+    const bannerSet = new Set(bannerRows);
+    const legendHeaderSet = new Set(legendHeaderRows);
+    const plainSet = new Set(plainRowIndices);
+    const signSet = new Set(signatureRowIndices);
 
     // Sanitize & deduplicate merges: Excel rejects workbooks if ANY two merges overlap
     // or if a merge extends out of bounds.
@@ -74,19 +85,27 @@ function applyTimetableSheetFormatting(ws, rows, merges = [], options = {}) {
     // Track 2-row merged practical cells so they get subtle teal fill
     const practicalMergeCoords = new Set();
     validMerges.forEach((m) => {
-        if (m.s.c === m.e.c && m.e.r === m.s.r + 1 && m.s.c > divisionColIdx) {
-            practicalMergeCoords.add(`${m.s.r},${m.s.c}`);
-            practicalMergeCoords.add(`${m.e.r},${m.e.c}`);
+        if (m.e.r === m.s.r + 1 && m.s.c > divisionColIdx && !signSet.has(m.s.r) && !instSet.has(m.s.r)) {
+            for (let c = m.s.c; c <= m.e.c; c++) {
+                practicalMergeCoords.add(`${m.s.r},${c}`);
+                practicalMergeCoords.add(`${m.e.r},${c}`);
+            }
         }
     });
 
     const rowHeights = rows.map((row, rIdx) => {
-        const firstVal = String(row?.[0] || "");
-        const thirdVal = String(row?.[2] || "");
+        const firstVal = String(row?.[0] || "").toUpperCase();
+        const secondVal = String(row?.[1] || "").toUpperCase();
+        const thirdVal = String(row?.[2] || "").toUpperCase();
         const isBlank = !row || row.every((c) => c === "" || c === null || c === undefined);
-        const isRecess = firstVal.includes("SHORT RECESS") || firstVal.includes("LONG RECESS") || thirdVal.includes("SHORT RECESS") || thirdVal.includes("LONG RECESS");
+        const isRecess = firstVal.includes("SHORT RECESS") || firstVal.includes("LONG RECESS") || secondVal.includes("SHORT RECESS") || secondVal.includes("LONG RECESS") || thirdVal.includes("SHORT RECESS") || thirdVal.includes("LONG RECESS");
         const isTitle = titleSet.has(rIdx);
         const isHeader = headerSet.has(rIdx);
+        const isInst = instSet.has(rIdx);
+        const isBanner = bannerSet.has(rIdx);
+        const isLegendHdr = legendHeaderSet.has(rIdx);
+        const isPlain = plainSet.has(rIdx);
+        const isSign = signSet.has(rIdx);
 
         if (!isBlank) {
             for (let cIdx = 0; cIdx < colCount; cIdx++) {
@@ -97,9 +116,37 @@ function applyTimetableSheetFormatting(ws, rows, merges = [], options = {}) {
 
                 const baseAlign = { wrapText: true, horizontal: "center", vertical: "center" };
 
-                if (isTitle) {
+                if (isInst) {
                     ws[ref].s = {
-                        font: { name: "Calibri", sz: 12, bold: true, color: { rgb: "FFFFFF" } },
+                        font: { name: "Times New Roman", sz: rIdx === 2 ? 13 : 11, bold: true, color: { rgb: "0F172A" } },
+                        fill: { fgColor: { rgb: "FFFFFF" } },
+                        alignment: baseAlign,
+                        border: CELL_BORDER,
+                    };
+                } else if (isBanner) {
+                    ws[ref].s = {
+                        font: { name: "Calibri", sz: 12, bold: true, color: { rgb: "0F172A" } },
+                        fill: { fgColor: { rgb: "F8FAFC" } },
+                        alignment: baseAlign,
+                        border: CELL_BORDER,
+                    };
+                } else if (isLegendHdr) {
+                    ws[ref].s = {
+                        font: { name: "Calibri", sz: 9.5, bold: true, color: { rgb: "0F172A" } },
+                        fill: { fgColor: { rgb: "E2E8F0" } },
+                        alignment: baseAlign,
+                        border: CELL_BORDER,
+                    };
+                } else if (isSign) {
+                    ws[ref].s = {
+                        font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "0F172A" } },
+                        fill: { fgColor: { rgb: "FFFFFF" } },
+                        alignment: { wrapText: true, horizontal: "center", vertical: "bottom" },
+                        border: CELL_BORDER,
+                    };
+                } else if (isTitle) {
+                    ws[ref].s = {
+                        font: { name: "Calibri", sz: 11, bold: true, color: { rgb: "FFFFFF" } },
                         fill: { fgColor: { rgb: "3730A3" } },
                         alignment: baseAlign,
                         border: CELL_BORDER,
@@ -107,7 +154,7 @@ function applyTimetableSheetFormatting(ws, rows, merges = [], options = {}) {
                 } else if (isHeader) {
                     ws[ref].s = {
                         font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "0F172A" } },
-                        fill: { fgColor: { rgb: "EBF4F2" } },
+                        fill: { fgColor: { rgb: "F1F5F9" } },
                         alignment: baseAlign,
                         border: CELL_BORDER,
                     };
@@ -118,10 +165,17 @@ function applyTimetableSheetFormatting(ws, rows, merges = [], options = {}) {
                         alignment: baseAlign,
                         border: CELL_BORDER,
                     };
-                } else if (cIdx === 0 || cIdx === divisionColIdx) {
+                } else if (isPlain) {
+                    ws[ref].s = {
+                        font: { name: "Calibri", sz: 9.5, bold: false, color: { rgb: "1E293B" } },
+                        fill: { fgColor: { rgb: "FFFFFF" } },
+                        alignment: baseAlign,
+                        border: CELL_BORDER,
+                    };
+                } else if (cIdx <= divisionColIdx || (divisionColIdx === -1 && cIdx === 0)) {
                     ws[ref].s = {
                         font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "0F172A" } },
-                        fill: { fgColor: { rgb: "F1F5F9" } },
+                        fill: { fgColor: { rgb: "F8FAFC" } },
                         alignment: baseAlign,
                         border: CELL_BORDER,
                     };
@@ -142,10 +196,15 @@ function applyTimetableSheetFormatting(ws, rows, merges = [], options = {}) {
             }
         }
 
-        if (isBlank) return { hpt: 14 };
+        if (isBlank) return { hpt: 10 };
+        if (isInst) return { hpt: 22 };
+        if (isBanner) return { hpt: 24 };
+        if (isLegendHdr) return { hpt: 22 };
+        if (isPlain) return { hpt: 24 };
+        if (isSign) return { hpt: 26 };
         if (isTitle) return { hpt: 28 };
-        if (isHeader) return { hpt: 26 };
-        if (isRecess) return { hpt: 24 };
+        if (isHeader) return { hpt: 24 };
+        if (isRecess) return { hpt: 22 };
 
         let maxLines = 1;
         row.forEach((cellVal, cIdx) => {
@@ -166,6 +225,20 @@ function applyTimetableSheetFormatting(ws, rows, merges = [], options = {}) {
     ws["!margins"] = { left: 0.4, right: 0.4, top: 0.5, bottom: 0.5, header: 0.2, footer: 0.2 };
     ws["!pageSetup"] = { orientation: "landscape", fitToWidth: 1, fitToHeight: 0 };
     return ws;
+}
+
+function formatFacultyCellLabel(cell) {
+    const classKey = String(cell?.classKey || "").trim();
+    const batch = String(cell?.batch || "").trim();
+    let cls = classKey;
+    if (batch) {
+        if (!classKey || batch === classKey || batch.startsWith(`${classKey} (`)) {
+            cls = batch;
+        } else {
+            cls = `${classKey} (${batch})`;
+        }
+    }
+    return `${cls} / ${cell?.subject || ""} / ${cell?.location || ""}`.replace(/\s*\/\s*$/g, "").trim();
 }
 
 export function exportTimetable(timetable, report = null, extraReports = {}) {
@@ -204,10 +277,130 @@ export function exportTimetable(timetable, report = null, extraReports = {}) {
             branding?.principalSign ? `Principal: ${branding.principalSign}` : "",
         ].filter(Boolean).join("     |     ");
 
+        const instTopLine = branding?.collegeName || "Sant Dnyaneshwar Shikshan Sanstha's · Annasaheb Dange College of Engineering and Technology, Ashta";
+        const instAffiliation = "(An Empowered Autonomous Institute, Affiliated to Shivaji University, Kolhapur)";
+        const instDept = branding?.departmentHeader || (exportDepartment ? `Department of ${exportDepartment}` : "Department of Computer Science & Engineering");
+        const instAy = branding?.academicYear || "2025 - 2026";
+        const instWef = new Date().toLocaleDateString("en-GB");
+        const hodSignText = branding?.hodSign ? `Head of Department (${branding.hodSign})` : "Head of Department";
+        const principalSignText = branding?.principalSign ? `Director (${branding.principalSign})` : "Director";
+
+        // 14-column institutional 6-day grid (2 columns per Time/Day so 10-col side-by-side legend aligns cleanly)
+        const INST_COL_WIDTHS = [7, 11, 13, 13, 13, 13, 13, 7, 11, 13, 13, 13, 13, 13];
+        const GRID_DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+        const GRID_TIMES = [
+            "9.15 to 10.15",
+            "10.15 to 11.15",
+            "11.30 to 12.30",
+            "12.30 to 13.30",
+            "14.15 to 15.15",
+            "15.15 to 16.15",
+        ];
+
+        function appendInstitutionalHeader(rows, merges, tableTitle) {
+            rows.push(["", "", instTopLine, "", "", "", "", "", "", "", "", "", "", ""]);
+            rows.push(["", "", instAffiliation, "", "", "", "", "", "", "", "", "", "", ""]);
+            rows.push(["", "", instDept, "", "", "", "", "", "", "", "", "", "", ""]);
+            rows.push([]);
+            rows.push([tableTitle, "", "", "", "", "", "", "", "", "", "", "", "", ""]);
+            merges.push(
+                { s: { r: 0, c: 0 }, e: { r: 2, c: 1 } },   // Left logo box
+                { s: { r: 0, c: 2 }, e: { r: 0, c: 11 } },  // College line
+                { s: { r: 1, c: 2 }, e: { r: 1, c: 11 } },  // Affiliation line
+                { s: { r: 2, c: 2 }, e: { r: 2, c: 11 } },  // Department line
+                { s: { r: 0, c: 12 }, e: { r: 2, c: 13 } }, // Right logo box
+                { s: { r: 4, c: 0 }, e: { r: 4, c: 13 } }   // Banner title ("Class Time Table", etc.)
+            );
+        }
+
+        function appendSideBySideLegend(rows, merges, subjectEntries, facultyEntries, legendHeaderRows, plainRowIndices) {
+            const items = [];
+            const maxItems = Math.max(subjectEntries.length, facultyEntries.length);
+            for (let i = 0; i < maxItems; i++) {
+                const [cAbbr, cName] = subjectEntries[i] || ["", ""];
+                const fAbbr = facultyEntries[i] || "";
+                items.push({
+                    sr: i + 1,
+                    cAbbr,
+                    cName,
+                    fAbbr,
+                    fName: fAbbr ? `Prof. ${fAbbr}` : "",
+                });
+            }
+            if (items.length === 0) return;
+
+            rows.push([]);
+            const hdrIdx = rows.length;
+            legendHeaderRows.push(hdrIdx);
+            rows.push([
+                "Sr. No.", "Course Abbr.", "Course Name", "", "Fac. Abbr.", "Faculty Name", "",
+                "Sr. No.", "Course Abbr.", "Course Name", "", "Fac. Abbr.", "Faculty Name", "",
+            ]);
+            merges.push(
+                { s: { r: hdrIdx, c: 2 }, e: { r: hdrIdx, c: 3 } },
+                { s: { r: hdrIdx, c: 5 }, e: { r: hdrIdx, c: 6 } },
+                { s: { r: hdrIdx, c: 9 }, e: { r: hdrIdx, c: 10 } },
+                { s: { r: hdrIdx, c: 12 }, e: { r: hdrIdx, c: 13 } }
+            );
+
+            const half = Math.ceil(items.length / 2);
+            for (let i = 0; i < half; i++) {
+                const left = items[i];
+                const right = items[i + half];
+                const rIdx = rows.length;
+                plainRowIndices.push(rIdx);
+                rows.push([
+                    left.sr, left.cAbbr, left.cName, "", left.fAbbr, left.fName, "",
+                    right ? right.sr : "", right ? right.cAbbr : "", right ? right.cName : "", "",
+                    right ? right.fAbbr : "", right ? right.fName : "", "",
+                ]);
+                merges.push(
+                    { s: { r: rIdx, c: 2 }, e: { r: rIdx, c: 3 } },
+                    { s: { r: rIdx, c: 5 }, e: { r: rIdx, c: 6 } },
+                    { s: { r: rIdx, c: 9 }, e: { r: rIdx, c: 10 } },
+                    { s: { r: rIdx, c: 12 }, e: { r: rIdx, c: 13 } }
+                );
+            }
+        }
+
+        function appendSignatureBox(rows, merges, signatureRowIndices, isFourCol = false) {
+            rows.push([]);
+            const r1 = rows.length;
+            const r2 = r1 + 1;
+            signatureRowIndices.push(r1, r2);
+            if (isFourCol) {
+                rows.push(["Time Table Coordinator", "", "", hodSignText, "", "", "", "Dean Academics", "", "", "", principalSignText, "", ""]);
+                rows.push(["", "", "", "", "", "", "", "", "", "", "", "", "", ""]);
+                merges.push(
+                    { s: { r: r1, c: 0 }, e: { r: r2, c: 2 } },
+                    { s: { r: r1, c: 3 }, e: { r: r2, c: 6 } },
+                    { s: { r: r1, c: 7 }, e: { r: r2, c: 10 } },
+                    { s: { r: r1, c: 11 }, e: { r: r2, c: 13 } }
+                );
+            } else {
+                rows.push(["Time Table Coordinator", "", "", "", "", "", "", hodSignText, "", "", "", "", "", ""]);
+                rows.push(["", "", "", "", "", "", "", "", "", "", "", "", "", ""]);
+                merges.push(
+                    { s: { r: r1, c: 0 }, e: { r: r2, c: 6 } },
+                    { s: { r: r1, c: 7 }, e: { r: r2, c: 13 } }
+                );
+            }
+        }
+
+        function inferYearBucket(divKey) {
+            const clean = String(divKey || "").toUpperCase();
+            if (clean.includes("FY")) return "FY";
+            if (clean.includes("SY")) return "SY";
+            if (clean.includes("TY")) return "TY";
+            if (clean.includes("BTECH") || clean.includes("B.TECH") || clean.includes("BE")) return "BTech";
+            return "SY";
+        }
+
         const effectiveMultiDept = isMultiDept || Object.keys(timetable).some((k) => k.includes(":"));
         const effectiveTimetable = exportDepartment && effectiveMultiDept
             ? Object.fromEntries(Object.entries(timetable).filter(([k]) => k.startsWith(`${exportDepartment}:`)))
             : timetable;
+        const DAYS = Object.values(effectiveTimetable || {}).some((d) => Array.isArray(d?.Saturday)) ? ALL_DAYS : BASE_DAYS;
         const effectiveFacultyTimetable = exportDepartment && effectiveMultiDept
             ? generateFacultyTimetable(effectiveTimetable)
             : (facultyTimetable && Object.keys(facultyTimetable).length > 0 ? facultyTimetable : generateFacultyTimetable(effectiveTimetable));
@@ -315,79 +508,143 @@ export function exportTimetable(timetable, report = null, extraReports = {}) {
             XLSX.utils.book_append_sheet(workbook, ws, summaryName);
         }
 
-        // ─── Helper: build a grid sheet matching official department format ───────
+        // ─── Helper: build Division sheet matching Sample-div-tt.xlsx (14-col) ───
         function buildGridSheet(classKey, classData) {
-            const titleText = brandPrefix ? `${brandPrefix} — ${classKey}` : `Class Timetable · ${classKey}`;
-            const rows = [[titleText], ["Time Slot", "Division", ...DAYS]];
-            const merges = [
-                { s: { r: 0, c: 0 }, e: { r: 0, c: 6 } },
-                // Merged Division Column (Spans rows 2 to 9 in Excel)
-                { s: { r: 2, c: 1 }, e: { r: 9, c: 1 } },
-            ];
+            const rows = [];
+            const merges = [];
+            appendInstitutionalHeader(rows, merges, "Class Time Table");
 
-            let currentRowIdx = 2; // 0: title, 1: header
+            let lecHrs = 0;
+            let tutHrs = 0;
+            let pracHrs = 0;
+            const subjectSet = new Map();
+            const facultySet = new Set();
 
-            SLOT_TIMES.forEach((timeStr, slotIdx) => {
-                const row = [timeStr, classKey];
+            GRID_DAYS.forEach((day) => {
+                (classData?.[day] || []).forEach((cell) => {
+                    if (!cell || cell.span === 0) return;
+                    const t = String(cell.type || "").toUpperCase();
+                    if (t === "PRACTICAL" || t === "LAB" || cell.span === 2) {
+                        pracHrs += 2;
+                        (cell.batchAllocations || []).forEach((a) => {
+                            if (a.subject) subjectSet.set(a.subject, `${a.subject} (Lab)`);
+                            if (a.faculty && a.faculty !== "TBD") facultySet.add(a.faculty);
+                        });
+                    } else if (t === "TUTORIAL") {
+                        tutHrs += 1;
+                    } else {
+                        lecHrs += 1;
+                    }
+                    if (cell.subject) subjectSet.set(cell.subject, t === "TUTORIAL" ? `${cell.subject} (Tutorial)` : (t === "PRACTICAL" || t === "LAB") ? `${cell.subject} (Lab)` : cell.subject);
+                    if (cell.faculty && cell.faculty !== "TBD") facultySet.add(cell.faculty);
+                });
+            });
 
-                DAYS.forEach((day) => {
-                    const cell = classData[day]?.[slotIdx];
-                    if (!cell) { row.push("-"); return; }
+            const totalHrs = lecHrs + tutHrs + pracHrs;
+            const cleanDiv = classKey.includes(":") ? classKey.split(":", 2)[1] : classKey;
+            const [yrPart, divPart] = cleanDiv.split("-");
 
+            // Row 5: Metadata bar (14 cols)
+            rows.push([
+                `Academic Year: ${instAy}`, "",
+                `Class: ${yrPart || cleanDiv}`, "",
+                `Sem: Odd / Even`, "",
+                `Div: ${divPart || cleanDiv}`, "",
+                `Lecture: ${String(lecHrs).padStart(2, "0")}`, "",
+                `Tutorial: ${String(tutHrs).padStart(2, "0")}`,
+                `Practical: ${String(pracHrs).padStart(2, "0")}`,
+                `Total: ${String(totalHrs).padStart(2, "0")}`, "",
+            ]);
+            merges.push(
+                { s: { r: 5, c: 0 }, e: { r: 5, c: 1 } },
+                { s: { r: 5, c: 2 }, e: { r: 5, c: 3 } },
+                { s: { r: 5, c: 4 }, e: { r: 5, c: 5 } },
+                { s: { r: 5, c: 6 }, e: { r: 5, c: 7 } },
+                { s: { r: 5, c: 8 }, e: { r: 5, c: 9 } },
+                { s: { r: 5, c: 12 }, e: { r: 5, c: 13 } }
+            );
+            // Row 6: With Effect From + Row 7 spacer
+            rows.push(["", "", "", "", "", "", "", "", "", "", `With Effect From: ${instWef}`, "", "", ""]);
+            merges.push({ s: { r: 6, c: 10 }, e: { r: 6, c: 13 } });
+            rows.push([]);
+
+            const gridHeaderRow = rows.length;
+            rows.push(["Time", "", ...GRID_DAYS.flatMap((d) => [d, ""])]);
+            for (let c = 0; c < 14; c += 2) {
+                merges.push({ s: { r: gridHeaderRow, c }, e: { r: gridHeaderRow, c: c + 1 } });
+            }
+            let currentRowIdx = rows.length;
+
+            GRID_TIMES.forEach((timeStr, slotIdx) => {
+                const row = [timeStr, ""];
+                merges.push({ s: { r: currentRowIdx, c: 0 }, e: { r: currentRowIdx, c: 1 } });
+
+                GRID_DAYS.forEach((day, dIdx) => {
+                    const colStart = 2 + dIdx * 2;
+                    const cell = classData?.[day]?.[slotIdx];
+                    if (!cell) {
+                        row.push("-", "");
+                        merges.push({ s: { r: currentRowIdx, c: colStart }, e: { r: currentRowIdx, c: colStart + 1 } });
+                        return;
+                    }
                     if (cell.span === 0) {
-                        row.push(""); // Spanned cell content handled in top cell merge
+                        row.push("", "");
                         return;
                     }
 
                     const isLab = (cell.type === "PRACTICAL" || cell.type === "LAB" || cell.span === 2) && slotIdx % 2 === 0;
-
                     if (isLab) {
-                        // Merge 2 consecutive rows in Excel
-                        const dayColIdx = DAYS.indexOf(day) + 2; // Col 0: Time, Col 1: Division, Col 2..6: Days
-                        const startR = currentRowIdx;
-                        const endR = currentRowIdx + 1;
-                        merges.push({ s: { r: startR, c: dayColIdx }, e: { r: endR, c: dayColIdx } });
+                        merges.push({ s: { r: currentRowIdx, c: colStart }, e: { r: currentRowIdx + 1, c: colStart + 1 } });
+                    } else {
+                        merges.push({ s: { r: currentRowIdx, c: colStart }, e: { r: currentRowIdx, c: colStart + 1 } });
                     }
 
                     if ((cell.type === "PRACTICAL" || cell.type === "LAB") && cell.batchAllocations?.length > 0) {
                         const lines = cell.batchAllocations.map(
                             (a) => `${a.batch || ""} ${a.subject || cell.subject || ""} ${a.faculty || ""} ${a.labAssignedInitial || a.location || ""}`.trim()
                         );
-                        row.push(lines.join("\n"));
+                        row.push(lines.join("\n"), "");
                     } else {
-                        row.push(`${cell.subject || ""}/${cell.faculty || ""}/${cell.location || ""}`.trim());
+                        row.push(`${cell.subject || ""}/${cell.faculty || ""}/${cell.location || ""}`.trim(), "");
                     }
                 });
-
                 rows.push(row);
                 currentRowIdx++;
 
-                // Full-Row SHORT RECESS Merge across Monday..Friday (Col 2 to Col 6, avoiding Col 1 Division merge)
                 if (slotIdx === 1) {
-                    rows.push(["11.15 - 11.30 AM", "", "SHORT RECESS (11.15 - 11.30 AM)", "", "", "", ""]);
-                    merges.push({ s: { r: currentRowIdx, c: 2 }, e: { r: currentRowIdx, c: 6 } });
+                    rows.push(["11.15 to 11.30", "", "Short Recess", ...Array(11).fill("")]);
+                    merges.push(
+                        { s: { r: currentRowIdx, c: 0 }, e: { r: currentRowIdx, c: 1 } },
+                        { s: { r: currentRowIdx, c: 2 }, e: { r: currentRowIdx, c: 13 } }
+                    );
                     currentRowIdx++;
                 }
-
-                // Full-Row LONG RECESS Merge across Monday..Friday (Col 2 to Col 6, avoiding Col 1 Division merge)
                 if (slotIdx === 3) {
-                    rows.push(["1.30 - 2.15 PM", "", "LONG RECESS (1.30 - 2.15 PM)", "", "", "", ""]);
-                    merges.push({ s: { r: currentRowIdx, c: 2 }, e: { r: currentRowIdx, c: 6 } });
+                    rows.push(["13.30 to 14.15", "", "Long Recess", ...Array(11).fill("")]);
+                    merges.push(
+                        { s: { r: currentRowIdx, c: 0 }, e: { r: currentRowIdx, c: 1 } },
+                        { s: { r: currentRowIdx, c: 2 }, e: { r: currentRowIdx, c: 13 } }
+                    );
                     currentRowIdx++;
                 }
             });
 
-            if (brandSignLine) {
-                rows.push([]);
-                rows.push([brandSignLine, "", "", "", "", "", ""]);
-                merges.push({ s: { r: rows.length - 1, c: 0 }, e: { r: rows.length - 1, c: 6 } });
-            }
+            const legendHeaderRows = [];
+            const plainRowIndices = [5, 6];
+            appendSideBySideLegend(rows, merges, [...subjectSet.entries()], [...facultySet], legendHeaderRows, plainRowIndices);
+
+            const signatureRowIndices = [];
+            appendSignatureBox(rows, merges, signatureRowIndices, true);
 
             const ws = XLSX.utils.aoa_to_sheet(rows);
             return applyTimetableSheetFormatting(ws, rows, merges, {
-                colWidths: [20, 16, 28, 28, 28, 28, 28],
-                titleRowIndices: [0],
-                headerRowIndices: [1],
+                colWidths: INST_COL_WIDTHS,
+                instHeaderRows: [0, 1, 2],
+                bannerRows: [4],
+                headerRowIndices: [gridHeaderRow],
+                legendHeaderRows,
+                plainRowIndices,
+                signatureRowIndices,
                 divisionColIdx: 1,
             });
         }
@@ -425,13 +682,13 @@ export function exportTimetable(timetable, report = null, extraReports = {}) {
                     mRowIdx++;
 
                     if (slotIdx === 1) {
-                        masterRows.push(["11.15 - 11.30 AM", "", "SHORT RECESS (11.15 - 11.30 AM)", "", "", "", ""]);
-                        masterMerges.push({ s: { r: mRowIdx, c: 2 }, e: { r: mRowIdx, c: 6 } });
+                        masterRows.push(["11.15 - 11.30 AM", "", "SHORT RECESS (11.15 - 11.30 AM)", ...Array(DAYS.length - 1).fill("")]);
+                        masterMerges.push({ s: { r: mRowIdx, c: 2 }, e: { r: mRowIdx, c: DAYS.length + 1 } });
                         mRowIdx++;
                     }
                     if (slotIdx === 3) {
-                        masterRows.push(["1.30 - 2.15 PM", "", "LONG RECESS (1.30 - 2.15 PM)", "", "", "", ""]);
-                        masterMerges.push({ s: { r: mRowIdx, c: 2 }, e: { r: mRowIdx, c: 6 } });
+                        masterRows.push(["1.30 - 2.15 PM", "", "LONG RECESS (1.30 - 2.15 PM)", ...Array(DAYS.length - 1).fill("")]);
+                        masterMerges.push({ s: { r: mRowIdx, c: 2 }, e: { r: mRowIdx, c: DAYS.length + 1 } });
                         mRowIdx++;
                     }
                 });
@@ -497,13 +754,13 @@ export function exportTimetable(timetable, report = null, extraReports = {}) {
                 currentRowIdx++;
 
                 if (slotIdx === 1) {
-                    rows.push(["SHORT RECESS (11.15 - 11.30 AM)", "", "", "", "", ""]);
-                    merges.push({ s: { r: currentRowIdx, c: 0 }, e: { r: currentRowIdx, c: 5 } });
+                    rows.push(["SHORT RECESS (11.15 - 11.30 AM)", ...Array(DAYS.length).fill("")]);
+                    merges.push({ s: { r: currentRowIdx, c: 0 }, e: { r: currentRowIdx, c: DAYS.length } });
                     currentRowIdx++;
                 }
                 if (slotIdx === 3) {
-                    rows.push(["LONG RECESS (1.30 - 2.15 PM)", "", "", "", "", ""]);
-                    merges.push({ s: { r: currentRowIdx, c: 0 }, e: { r: currentRowIdx, c: 5 } });
+                    rows.push(["LONG RECESS (1.30 - 2.15 PM)", ...Array(DAYS.length).fill("")]);
+                    merges.push({ s: { r: currentRowIdx, c: 0 }, e: { r: currentRowIdx, c: DAYS.length } });
                     currentRowIdx++;
                 }
             });
@@ -523,35 +780,253 @@ export function exportTimetable(timetable, report = null, extraReports = {}) {
             });
         }
 
-        // 2. Individual Faculty Timetable Sheets (one sheet per faculty)
+        // 2. Individual Faculty Timetable Sheets (matching Faculty-wise-tt.docx, 14-col)
+        function buildFacultyGridSheet(facKey, facData) {
+            const rows = [];
+            const merges = [];
+            appendInstitutionalHeader(rows, merges, "Faculty Wise Time Table");
+
+            const years = ["FY", "SY", "TY", "BTech"];
+            const counts = {
+                LECTURE: { FY: 0, SY: 0, TY: 0, BTech: 0 },
+                TUTORIAL: { FY: 0, SY: 0, TY: 0, BTech: 0 },
+                PRACTICAL: { FY: 0, SY: 0, TY: 0, BTech: 0 },
+            };
+            GRID_DAYS.forEach((day) => {
+                (facData?.[day] || []).forEach((cell) => {
+                    if (!cell || cell.span === 0) return;
+                    const yr = inferYearBucket(cell.classKey);
+                    const t = String(cell.type || "").toUpperCase();
+                    if (t === "PRACTICAL" || t === "LAB" || cell.span === 2) counts.PRACTICAL[yr] += 2;
+                    else if (t === "TUTORIAL") counts.TUTORIAL[yr] += 1;
+                    else counts.LECTURE[yr] += 1;
+                });
+            });
+
+            // Metadata rows 5..9 (14 cols)
+            rows.push([`Academic Year: ${instAy}`, "", "", "Term: Odd / Even", "", "Teaching Load", "", "FY", "", "SY", "", "TY", "BTech", ""]);
+            rows.push([`Name of Faculty: ${facKey}`, "", "", "", "", "Lecture:", "", ...years.flatMap((y, i) => i < 2 ? [String(counts.LECTURE[y]).padStart(2, "0"), ""] : i === 2 ? [String(counts.LECTURE[y]).padStart(2, "0")] : [String(counts.LECTURE[y]).padStart(2, "0"), ""])]);
+            rows.push(["", "", "", "", "", "Tutorial:", "", ...years.flatMap((y, i) => i < 2 ? [String(counts.TUTORIAL[y]).padStart(2, "0"), ""] : i === 2 ? [String(counts.TUTORIAL[y]).padStart(2, "0")] : [String(counts.TUTORIAL[y]).padStart(2, "0"), ""])]);
+            rows.push([`With Effect From: ${instWef}`, "", "", "", "", "Practical:", "", ...years.flatMap((y, i) => i < 2 ? [String(counts.PRACTICAL[y]).padStart(2, "0"), ""] : i === 2 ? [String(counts.PRACTICAL[y]).padStart(2, "0")] : [String(counts.PRACTICAL[y]).padStart(2, "0"), ""])]);
+            rows.push(["", "", "", "", "", "Total:", "", ...years.flatMap((y, i) => {
+                const tot = String(counts.LECTURE[y] + counts.TUTORIAL[y] + counts.PRACTICAL[y]).padStart(2, "0");
+                return i < 2 ? [tot, ""] : i === 2 ? [tot] : [tot, ""];
+            })]);
+            merges.push(
+                { s: { r: 5, c: 0 }, e: { r: 5, c: 2 } },
+                { s: { r: 5, c: 3 }, e: { r: 5, c: 4 } },
+                { s: { r: 5, c: 5 }, e: { r: 5, c: 6 } },
+                { s: { r: 5, c: 7 }, e: { r: 5, c: 8 } },
+                { s: { r: 5, c: 9 }, e: { r: 5, c: 10 } },
+                { s: { r: 5, c: 12 }, e: { r: 5, c: 13 } },
+                { s: { r: 6, c: 0 }, e: { r: 7, c: 4 } },
+                { s: { r: 8, c: 0 }, e: { r: 9, c: 4 } }
+            );
+            for (let r = 6; r <= 9; r++) {
+                merges.push(
+                    { s: { r, c: 5 }, e: { r, c: 6 } },
+                    { s: { r, c: 7 }, e: { r, c: 8 } },
+                    { s: { r, c: 9 }, e: { r, c: 10 } },
+                    { s: { r, c: 12 }, e: { r, c: 13 } }
+                );
+            }
+            rows.push([]); // Row 10 spacer
+
+            const gridHeaderRow = rows.length;
+            rows.push(["Time", "", ...GRID_DAYS.flatMap((d) => [d, ""])]);
+            for (let c = 0; c < 14; c += 2) {
+                merges.push({ s: { r: gridHeaderRow, c }, e: { r: gridHeaderRow, c: c + 1 } });
+            }
+            let currentRowIdx = rows.length;
+
+            GRID_TIMES.forEach((timeStr, slotIdx) => {
+                const row = [timeStr, ""];
+                merges.push({ s: { r: currentRowIdx, c: 0 }, e: { r: currentRowIdx, c: 1 } });
+
+                GRID_DAYS.forEach((day, dIdx) => {
+                    const colStart = 2 + dIdx * 2;
+                    const cell = facData?.[day]?.[slotIdx];
+                    if (!cell) {
+                        row.push("-", "");
+                        merges.push({ s: { r: currentRowIdx, c: colStart }, e: { r: currentRowIdx, c: colStart + 1 } });
+                        return;
+                    }
+                    if (cell.span === 0) {
+                        row.push("", "");
+                        return;
+                    }
+                    const isLab = (cell.type === "PRACTICAL" || cell.type === "LAB" || cell.span === 2) && slotIdx % 2 === 0;
+                    if (isLab) {
+                        merges.push({ s: { r: currentRowIdx, c: colStart }, e: { r: currentRowIdx + 1, c: colStart + 1 } });
+                    } else {
+                        merges.push({ s: { r: currentRowIdx, c: colStart }, e: { r: currentRowIdx, c: colStart + 1 } });
+                    }
+                    row.push(formatFacultyCellLabel(cell), "");
+                });
+                rows.push(row);
+                currentRowIdx++;
+
+                if (slotIdx === 1) {
+                    rows.push(["11.15 to 11.30", "", "Short Recess", ...Array(11).fill("")]);
+                    merges.push(
+                        { s: { r: currentRowIdx, c: 0 }, e: { r: currentRowIdx, c: 1 } },
+                        { s: { r: currentRowIdx, c: 2 }, e: { r: currentRowIdx, c: 13 } }
+                    );
+                    currentRowIdx++;
+                }
+                if (slotIdx === 3) {
+                    rows.push(["13.30 to 14.15", "", "Long Recess", ...Array(11).fill("")]);
+                    merges.push(
+                        { s: { r: currentRowIdx, c: 0 }, e: { r: currentRowIdx, c: 1 } },
+                        { s: { r: currentRowIdx, c: 2 }, e: { r: currentRowIdx, c: 13 } }
+                    );
+                    currentRowIdx++;
+                }
+            });
+
+            const signatureRowIndices = [];
+            appendSignatureBox(rows, merges, signatureRowIndices, false);
+
+            const ws = XLSX.utils.aoa_to_sheet(rows);
+            return applyTimetableSheetFormatting(ws, rows, merges, {
+                colWidths: INST_COL_WIDTHS,
+                instHeaderRows: [0, 1, 2],
+                bannerRows: [4],
+                headerRowIndices: [5, gridHeaderRow],
+                plainRowIndices: [6, 7, 8, 9],
+                signatureRowIndices,
+                divisionColIdx: 1,
+            });
+        }
+
         const facultySheetNames = new Set();
         if (effectiveFacultyTimetable && Object.keys(effectiveFacultyTimetable).length > 0) {
             Object.keys(effectiveFacultyTimetable).sort().forEach((facKey) => {
                 const facData = effectiveFacultyTimetable[facKey];
-                const ws = buildEntityGridSheet(
-                    `Faculty Workload Matrix · ${facKey}`,
-                    facData,
-                    (cell) => {
-                        const cls = cell.batch ? `${cell.classKey} (${cell.batch})` : cell.classKey;
-                        return `${cls || ""} / ${cell.subject || ""} / ${cell.location || ""}`.replace(/\s*\/\s*$/g, "").trim();
-                    }
-                );
+                const ws = buildFacultyGridSheet(facKey, facData);
                 const sName = getValidSheetName(`FAC - ${facKey}`);
                 facultySheetNames.add(sName);
                 XLSX.utils.book_append_sheet(workbook, ws, sName);
             });
         }
 
-        // 3. Individual Location Timetable Sheets (one sheet per room/lab)
+        // 3. Individual Location / Lab Timetable Sheets (matching Lab-tt-formate.docx, 14-col)
+        function buildLocationGridSheet(locKey, locData) {
+            const rows = [];
+            const merges = [];
+            appendInstitutionalHeader(rows, merges, "Laboratory Wise Time Table");
+
+            const years = ["FY", "SY", "TY", "BTech"];
+            const hrs = { FY: 0, SY: 0, TY: 0, BTech: 0 };
+            GRID_DAYS.forEach((day) => {
+                (locData?.[day] || []).forEach((cell) => {
+                    if (!cell || cell.span === 0) return;
+                    const yr = inferYearBucket(cell.classKey || cell.batch);
+                    const t = String(cell.type || "").toUpperCase();
+                    hrs[yr] += (t === "PRACTICAL" || t === "LAB" || cell.span === 2) ? 2 : 1;
+                });
+            });
+            const totalLabHrs = hrs.FY + hrs.SY + hrs.TY + hrs.BTech;
+
+            rows.push([`Academic Year: ${instAy}`, "", "", "Lab Utilization (Hrs/week)", "", "FY", "", "SY", "", "TY", "BTech", "", "Total", ""]);
+            rows.push([
+                `Name of Laboratory / Room: ${locKey}`, "", "", "", "",
+                String(hrs.FY).padStart(2, "0"), "",
+                String(hrs.SY).padStart(2, "0"), "",
+                String(hrs.TY).padStart(2, "0"),
+                String(hrs.BTech).padStart(2, "0"), "",
+                String(totalLabHrs).padStart(2, "0"), "",
+            ]);
+            rows.push([`Laboratory Location (Room No.): ${locKey}`, "", "", "", "", "", "", `With Effect From: ${instWef}`, "", "", "", "", "", ""]);
+            merges.push(
+                { s: { r: 5, c: 0 }, e: { r: 5, c: 2 } },
+                { s: { r: 5, c: 3 }, e: { r: 5, c: 4 } },
+                { s: { r: 5, c: 5 }, e: { r: 5, c: 6 } },
+                { s: { r: 5, c: 7 }, e: { r: 5, c: 8 } },
+                { s: { r: 5, c: 10 }, e: { r: 5, c: 11 } },
+                { s: { r: 5, c: 12 }, e: { r: 5, c: 13 } },
+                { s: { r: 6, c: 0 }, e: { r: 6, c: 4 } },
+                { s: { r: 6, c: 5 }, e: { r: 6, c: 6 } },
+                { s: { r: 6, c: 7 }, e: { r: 6, c: 8 } },
+                { s: { r: 6, c: 10 }, e: { r: 6, c: 11 } },
+                { s: { r: 6, c: 12 }, e: { r: 6, c: 13 } },
+                { s: { r: 7, c: 0 }, e: { r: 7, c: 6 } },
+                { s: { r: 7, c: 7 }, e: { r: 7, c: 13 } }
+            );
+            rows.push([]); // Row 8 spacer
+
+            const gridHeaderRow = rows.length;
+            rows.push(["Time", "", ...GRID_DAYS.flatMap((d) => [d, ""])]);
+            for (let c = 0; c < 14; c += 2) {
+                merges.push({ s: { r: gridHeaderRow, c }, e: { r: gridHeaderRow, c: c + 1 } });
+            }
+            let currentRowIdx = rows.length;
+
+            GRID_TIMES.forEach((timeStr, slotIdx) => {
+                const row = [timeStr, ""];
+                merges.push({ s: { r: currentRowIdx, c: 0 }, e: { r: currentRowIdx, c: 1 } });
+
+                GRID_DAYS.forEach((day, dIdx) => {
+                    const colStart = 2 + dIdx * 2;
+                    const cell = locData?.[day]?.[slotIdx];
+                    if (!cell) {
+                        row.push("-", "");
+                        merges.push({ s: { r: currentRowIdx, c: colStart }, e: { r: currentRowIdx, c: colStart + 1 } });
+                        return;
+                    }
+                    if (cell.span === 0) {
+                        row.push("", "");
+                        return;
+                    }
+                    const isLab = (cell.type === "PRACTICAL" || cell.type === "LAB" || cell.span === 2) && slotIdx % 2 === 0;
+                    if (isLab) {
+                        merges.push({ s: { r: currentRowIdx, c: colStart }, e: { r: currentRowIdx + 1, c: colStart + 1 } });
+                    } else {
+                        merges.push({ s: { r: currentRowIdx, c: colStart }, e: { r: currentRowIdx, c: colStart + 1 } });
+                    }
+                    row.push(`${cell.batch || cell.classKey || ""} / ${cell.subject || ""} / ${cell.faculty || ""}`.replace(/\s*\/\s*$/g, "").trim(), "");
+                });
+                rows.push(row);
+                currentRowIdx++;
+
+                if (slotIdx === 1) {
+                    rows.push(["11.15 to 11.30", "", "Short Recess", ...Array(11).fill("")]);
+                    merges.push(
+                        { s: { r: currentRowIdx, c: 0 }, e: { r: currentRowIdx, c: 1 } },
+                        { s: { r: currentRowIdx, c: 2 }, e: { r: currentRowIdx, c: 13 } }
+                    );
+                    currentRowIdx++;
+                }
+                if (slotIdx === 3) {
+                    rows.push(["13.30 to 14.15", "", "Long Recess", ...Array(11).fill("")]);
+                    merges.push(
+                        { s: { r: currentRowIdx, c: 0 }, e: { r: currentRowIdx, c: 1 } },
+                        { s: { r: currentRowIdx, c: 2 }, e: { r: currentRowIdx, c: 13 } }
+                    );
+                    currentRowIdx++;
+                }
+            });
+
+            const signatureRowIndices = [];
+            appendSignatureBox(rows, merges, signatureRowIndices, false);
+
+            const ws = XLSX.utils.aoa_to_sheet(rows);
+            return applyTimetableSheetFormatting(ws, rows, merges, {
+                colWidths: INST_COL_WIDTHS,
+                instHeaderRows: [0, 1, 2],
+                bannerRows: [4],
+                headerRowIndices: [5, gridHeaderRow],
+                plainRowIndices: [6, 7],
+                signatureRowIndices,
+                divisionColIdx: 1,
+            });
+        }
+
         const locationSheetNames = new Set();
         if (effectiveLocationTimetable && Object.keys(effectiveLocationTimetable).length > 0) {
             Object.keys(effectiveLocationTimetable).sort().forEach((locKey) => {
                 const locData = effectiveLocationTimetable[locKey];
-                const ws = buildEntityGridSheet(
-                    `Location Occupancy Matrix · ${locKey}`,
-                    locData,
-                    (cell) => `${cell.batch || cell.classKey || ""} / ${cell.subject || ""} / ${cell.faculty || ""}`.replace(/\s*\/\s*$/g, "").trim()
-                );
+                const ws = buildLocationGridSheet(locKey, locData);
                 const sName = getValidSheetName(`LOC - ${locKey}`);
                 locationSheetNames.add(sName);
                 XLSX.utils.book_append_sheet(workbook, ws, sName);
@@ -750,20 +1225,63 @@ export function exportTimetable(timetable, report = null, extraReports = {}) {
             const escapeHtml = (value) => String(value ?? "")
                 .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
                 .replace(/\"/g, "&quot;").replace(/'/g, "&#39;");
+            const origin = window.location.origin || "";
+            const leftLogoUrl = `${origin}/sample-files/adcet-logo.png`;
+            const rightLogoUrl = `${origin}/sample-files/adcet-text-logo.jpg`;
+
             const sections = workbook.SheetNames.map((name) => {
-                const rows = XLSX.utils.sheet_to_json(workbook.Sheets[name], { header: 1, defval: "" });
-                const tableRows = rows.map((row) => `<tr>${row.map((cell) => `<td>${escapeHtml(cell)}</td>`).join("")}</tr>`).join("");
-                return `<section><h1>${escapeHtml(name)}</h1><table>${tableRows}</table></section>`;
+                const ws = workbook.Sheets[name];
+                const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+                const merges = ws["!merges"] || [];
+                const mergeOrigins = new Map();
+                const covered = new Set();
+                merges.forEach((m) => {
+                    mergeOrigins.set(`${m.s.r},${m.s.c}`, {
+                        rowspan: m.e.r - m.s.r + 1,
+                        colspan: m.e.c - m.s.c + 1,
+                    });
+                    for (let r = m.s.r; r <= m.e.r; r++) {
+                        for (let c = m.s.c; c <= m.e.c; c++) {
+                            if (r !== m.s.r || c !== m.s.c) covered.add(`${r},${c}`);
+                        }
+                    }
+                });
+
+                const hasInstHeader = String(rows?.[0]?.[2] || "").trim().length > 0 && merges.some((m) => m.s.r === 0 && m.s.c === 0 && m.e.r === 2);
+                const maxCols = Math.max(...rows.map((r) => r.length), 1);
+
+                const tableRows = rows.map((row, rIdx) => {
+                    const cellsHtml = [];
+                    for (let cIdx = 0; cIdx < maxCols; cIdx++) {
+                        const key = `${rIdx},${cIdx}`;
+                        if (covered.has(key)) continue;
+                        const span = mergeOrigins.get(key);
+                        const attrs = [
+                            span && span.rowspan > 1 ? `rowspan="${span.rowspan}"` : "",
+                            span && span.colspan > 1 ? `colspan="${span.colspan}"` : "",
+                        ].filter(Boolean).join(" ");
+
+                        if (hasInstHeader && rIdx === 0 && cIdx === 0) {
+                            cellsHtml.push(`<td ${attrs} class="logo-cell"><img src="${leftLogoUrl}" alt="ADCET Logo" /></td>`);
+                        } else if (hasInstHeader && rIdx === 0 && cIdx === 12) {
+                            cellsHtml.push(`<td ${attrs} class="logo-cell"><img src="${rightLogoUrl}" alt="ADCET" /></td>`);
+                        } else {
+                            cellsHtml.push(`<td ${attrs}>${escapeHtml(row[cIdx] ?? "")}</td>`);
+                        }
+                    }
+                    return `<tr>${cellsHtml.join("")}</tr>`;
+                }).join("");
+                return `<section><table>${tableRows}</table></section>`;
             }).join("");
             const printWindow = window.open("", "_blank");
             if (!printWindow) return null;
             printWindow.document.open();
             printWindow.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtml(baseName)}.pdf</title><style>
-                @page{size:A4 landscape;margin:10mm}*{box-sizing:border-box}body{font:9px Arial,sans-serif;color:#172033}h1{font-size:16px;margin:0 0 10px;color:#123f36}section{page-break-after:always}section:last-child{page-break-after:auto}table{border-collapse:collapse;width:100%;table-layout:auto}td{border:1px solid #aab5c4;padding:4px;vertical-align:top;white-space:pre-wrap;overflow-wrap:anywhere}tr:first-child td{font-weight:bold;background:#e7f2ef}
+                @page{size:A4 landscape;margin:10mm}*{box-sizing:border-box}body{font:10px Arial,sans-serif;color:#111827}section{page-break-after:always}section:last-child{page-break-after:auto}table{border-collapse:collapse;width:100%;table-layout:fixed}td{border:1px solid #94a3b8;padding:4px 6px;vertical-align:middle;text-align:center;white-space:pre-wrap;overflow-wrap:anywhere}td.logo-cell img{max-height:46px;max-width:90px;object-fit:contain;display:block;margin:0 auto}tr:nth-child(-n+4) td{font-weight:bold;background:#f8fafc}
                 </style></head><body>${sections}</body></html>`);
             printWindow.document.close();
             printWindow.focus();
-            printWindow.setTimeout(() => printWindow.print(), 350);
+            printWindow.setTimeout(() => printWindow.print(), 450);
             return workbook;
         }
 
@@ -808,6 +1326,7 @@ export function exportBulkDistributionZip(timetable, extraReports = {}) {
         const scopedTimetable = exportDepartment && effectiveMultiDept
             ? Object.fromEntries(Object.entries(timetable).filter(([k]) => k.startsWith(`${exportDepartment}:`)))
             : timetable;
+        const DAYS = Object.values(scopedTimetable || {}).some((d) => Array.isArray(d?.Saturday)) ? ALL_DAYS : BASE_DAYS;
 
         const scopedFaculty = exportDepartment && effectiveMultiDept
             ? generateFacultyTimetable(scopedTimetable)
@@ -859,13 +1378,13 @@ export function exportBulkDistributionZip(timetable, extraReports = {}) {
                 rows.push(row);
                 rIdx++;
                 if (slotIdx === 1) {
-                    rows.push(["SHORT RECESS (11.15 - 11.30 AM)", "", "", "", "", ""]);
-                    merges.push({ s: { r: rIdx, c: 0 }, e: { r: rIdx, c: 5 } });
+                    rows.push(["SHORT RECESS (11.15 - 11.30 AM)", ...Array(DAYS.length).fill("")]);
+                    merges.push({ s: { r: rIdx, c: 0 }, e: { r: rIdx, c: DAYS.length } });
                     rIdx++;
                 }
                 if (slotIdx === 3) {
-                    rows.push(["LONG RECESS (1.30 - 2.15 PM)", "", "", "", "", ""]);
-                    merges.push({ s: { r: rIdx, c: 0 }, e: { r: rIdx, c: 5 } });
+                    rows.push(["LONG RECESS (1.30 - 2.15 PM)", ...Array(DAYS.length).fill("")]);
+                    merges.push({ s: { r: rIdx, c: 0 }, e: { r: rIdx, c: DAYS.length } });
                     rIdx++;
                 }
             });
@@ -891,19 +1410,18 @@ export function exportBulkDistributionZip(timetable, extraReports = {}) {
                     if (cell.type === "PRACTICAL" || cell.type === "LAB" || cell.span === 2) {
                         merges.push({ s: { r: rIdx, c: DAYS.indexOf(day) + 1 }, e: { r: rIdx + 1, c: DAYS.indexOf(day) + 1 } });
                     }
-                    const cls = cell.batch ? `${cell.classKey} (${cell.batch})` : cell.classKey;
-                    row.push(`${cls || ""} / ${cell.subject || ""} / ${cell.location || ""}`.replace(/\s*\/\s*$/g, "").trim());
+                    row.push(formatFacultyCellLabel(cell));
                 });
                 rows.push(row);
                 rIdx++;
                 if (slotIdx === 1) {
-                    rows.push(["SHORT RECESS (11.15 - 11.30 AM)", "", "", "", "", ""]);
-                    merges.push({ s: { r: rIdx, c: 0 }, e: { r: rIdx, c: 5 } });
+                    rows.push(["SHORT RECESS (11.15 - 11.30 AM)", ...Array(DAYS.length).fill("")]);
+                    merges.push({ s: { r: rIdx, c: 0 }, e: { r: rIdx, c: DAYS.length } });
                     rIdx++;
                 }
                 if (slotIdx === 3) {
-                    rows.push(["LONG RECESS (1.30 - 2.15 PM)", "", "", "", "", ""]);
-                    merges.push({ s: { r: rIdx, c: 0 }, e: { r: rIdx, c: 5 } });
+                    rows.push(["LONG RECESS (1.30 - 2.15 PM)", ...Array(DAYS.length).fill("")]);
+                    merges.push({ s: { r: rIdx, c: 0 }, e: { r: rIdx, c: DAYS.length } });
                     rIdx++;
                 }
             });

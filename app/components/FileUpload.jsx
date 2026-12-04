@@ -42,6 +42,7 @@ import BatchTimetableGrid from "./BatchTimetableGrid";
 import ProxyFinder from "./ProxyFinder";
 import ExportStation from "./ExportStation";
 import { useAppFeedback } from "./AppFeedbackProvider";
+import { useProductTour } from "./ProductTourProvider";
 import { autoFixSheetRows, downloadOfficialTemplateWorkbook } from "../utils/workbookTemplate";
 
 import ShimmerButton from "./ui/ShimmerButton";
@@ -111,6 +112,7 @@ function AtlasLoadingScreen({ onComplete, isBusy }) {
 
 export default function FileUpload() {
     const { notifySuccess, notifyError, notifyInfo } = useAppFeedback();
+    const { registerNavigator, registerCapabilities } = useProductTour();
     const [undoStack, setUndoStack] = useState([]);
     const [redoStack, setRedoStack] = useState([]);
     const [focusedPlacement, setFocusedPlacement] = useState(null);
@@ -762,6 +764,19 @@ export default function FileUpload() {
 
     const maxUnlockedStep = hasReport ? 6 : hasTimetable ? 5 : hasData ? 3 : 1;
 
+    useEffect(() => {
+        registerNavigator(({ view, step, configTab: nextConfigTab, studioTab: nextStudioTab }) => {
+            if (view) setActiveView(view);
+            if (typeof step === "number") setActiveStep(step);
+            if (nextConfigTab) setConfigTab(nextConfigTab);
+            if (nextStudioTab) setStudioTab(nextStudioTab);
+        });
+    }, [registerNavigator]);
+
+    useEffect(() => {
+        registerCapabilities({ hasData, hasTimetable, activeView });
+    }, [registerCapabilities, hasData, hasTimetable, activeView]);
+
     // Metric Statistics
     const totalSessionsCount = subjects.reduce((sum, subject) => sum + (Number(subject.L ?? subject.lectures ?? subject.lectureCount) || 0) + (Number(subject.T ?? subject.tutorials ?? subject.tutorialCount) || 0) + (Number(subject.P ?? subject.practicals ?? subject.practicalCount) || 0), 0);
     const allocatedSessionsCount = hasReport ? (generationReport?.allocatedSessions || 0) : 0;
@@ -1279,6 +1294,7 @@ export default function FileUpload() {
                                     </div>
 
                                     <div
+                                        data-tour="stage1-dropzone"
                                         onDragOver={(event) => { event.preventDefault(); setIsDraggingFile(true); }}
                                         onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setIsDraggingFile(false); }}
                                         onDrop={(event) => { event.preventDefault(); setIsDraggingFile(false); handleFile(event); }}
@@ -1309,7 +1325,7 @@ export default function FileUpload() {
                                         </button>
                                     </div>
 
-                                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#d2e0dc] bg-white/85 px-5 py-3.5 shadow-sm">
+                                    <div data-tour="stage1-manual-import" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#d2e0dc] bg-white/85 px-5 py-3.5 shadow-sm">
                                         <div className="min-w-0">
                                             <p className="text-xs font-extrabold text-[#142f2d]">Already have a manually created timetable (.xlsx)?</p>
                                             <p className="text-[11px] text-[#718581]">
@@ -1461,14 +1477,17 @@ export default function FileUpload() {
                                             </p>
                                         </div>
 
-                                        <AnimatedTabs
-                                            tabs={configSubTabs}
-                                            activeTab={configTab}
-                                            onChange={setConfigTab}
-                                        />
+                                        <div data-tour="stage2-tabs">
+                                            <AnimatedTabs
+                                                tabs={configSubTabs}
+                                                activeTab={configTab}
+                                                onChange={setConfigTab}
+                                            />
+                                        </div>
                                     </div>
 
                                     {/* Sub-Tab Views */}
+                                    <div data-tour="stage2-content">
                                     {configTab === "courses" && <YearWiseCourses key={activeDepartment} yearWiseData={activeDepartmentYearWiseData} />}
                                     {configTab === "constraints" && (
                                         <GlobalConstraints
@@ -1502,6 +1521,7 @@ export default function FileUpload() {
                                             facultyOptions={activeDepartmentFacultyList}
                                         />
                                     )}
+                                    </div>
 
                                     {/* Bottom Navigation Bar */}
                                     <div className="flex items-center justify-between border-t border-[#b8ccc8] pt-3.5">
@@ -1543,7 +1563,7 @@ export default function FileUpload() {
                                         </p>
                                     </div>
 
-                                    <section className="rounded-2xl border border-indigo-100 bg-indigo-50/40 p-4" aria-label="Pre-generation checklist">
+                                    <section data-tour="stage3-checklist" className="rounded-2xl border border-indigo-100 bg-indigo-50/40 p-4" aria-label="Pre-generation checklist">
                                         <div className="flex flex-wrap items-center justify-between gap-3">
                                             <div><p className="text-xs font-extrabold text-slate-900">Pre-generation checklist</p><p className="mt-1 text-[11px] text-slate-500">Resolve workbook errors before starting; warnings can be reviewed after generation.</p></div>
                                             <span className={`rounded-full px-2.5 py-1 text-[10px] font-extrabold ${blockingUploadIssues.length ? "bg-rose-100 text-rose-800" : "bg-indigo-100 text-indigo-800"}`}>{blockingUploadIssues.length ? `${blockingUploadIssues.length} blocking` : "Ready to run"}</span>
@@ -1654,14 +1674,17 @@ export default function FileUpload() {
                                             </p>
                                         </div>
 
-                                        <AnimatedTabs
-                                            tabs={studioSubTabs}
-                                            activeTab={studioTab}
-                                            onChange={setStudioTab}
-                                        />
+                                        <div data-tour="stage4-tabs">
+                                            <AnimatedTabs
+                                                tabs={studioSubTabs}
+                                                activeTab={studioTab}
+                                                onChange={setStudioTab}
+                                            />
+                                        </div>
                                     </div>
 
                                     {/* Each scheduler view is derived from the active department's divisions. */}
+                                    <div data-tour="stage4-content">
                                     {studioTab === "division" && (
                                         <TimetableGrid
                                             timetableObj={studioTimetable}
@@ -1694,6 +1717,7 @@ export default function FileUpload() {
                                             resources={isMultiDept ? (collegeResources || {}) : resources}
                                         />
                                     )}
+                                    </div>
 
                                     {/* Bottom Navigation */}
                                     <div className="flex items-center justify-between border-t border-[#b8ccc8] pt-3.5">
@@ -1789,6 +1813,7 @@ export default function FileUpload() {
                                         </div>
                                     </div>
 
+                                    <div data-tour="stage6-export-station">
                                     <ExportStation
                                         timetable={timetable}
                                         report={generationReport}
@@ -1803,6 +1828,7 @@ export default function FileUpload() {
                                         departmentResults={departmentResults}
                                         facultyRegistryReport={facultyRegistryReport}
                                     />
+                                    </div>
 
                                     <div className="flex items-center justify-between border-t border-[#b8ccc8] pt-3.5">
                                         <button

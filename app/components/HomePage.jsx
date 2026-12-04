@@ -8,9 +8,10 @@ import {
     Sparkles, Cpu, ShieldCheck, Zap, Layers, ArrowRight, Download,
     CheckCircle2, Users, FileSpreadsheet, BarChart3, Database, Calendar, Building2, Search,
     BookOpen, Beaker, X, ChevronRight,
-    Activity, Clock, Sliders
+    Activity, Clock, Sliders, Compass
 } from "lucide-react";
 import ShimmerButton from "./ui/ShimmerButton";
+import { useProductTour } from "./ProductTourProvider";
 
 const V90_RELEASE_NOTES = [
     { icon: FileSpreadsheet, title: "Import Manually Created Timetable (.xlsx)", detail: "Upload any existing division or Master Timetable Excel sheet directly in Stage 1 to inspect faculty/room clashes, compute workload & utilization, and edit slots interactively in Stage 4." },
@@ -105,6 +106,8 @@ export default function HomePage({ onLaunchStudio }) {
         () => false
     );
 
+    const { startTour } = useProductTour();
+
     useEffect(() => {
         if (!showChangelog) return;
         const handleKeyDown = (e) => {
@@ -169,6 +172,14 @@ export default function HomePage({ onLaunchStudio }) {
                                 <span>How to use ATLAS</span>
                                 <ChevronRight className="h-3.5 w-3.5" />
                             </Link>
+                            <button
+                                type="button"
+                                onClick={() => startTour()}
+                                className="inline-flex h-12 items-center gap-2 rounded-xl border border-[#c7d2fe] bg-[#eef2ff]/70 px-4 text-xs font-bold text-[#3730a3] transition-colors hover:bg-[#eef2ff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4338ca]/40"
+                            >
+                                <Compass className="h-3.5 w-3.5 text-[#4338ca]" />
+                                <span>Take a Tour</span>
+                            </button>
                         </div>
 
                         <div className="mt-9 flex flex-wrap gap-x-6 gap-y-2 border-t border-[#dfe9e4] pt-4 text-[10px] font-semibold text-[#71817d]">

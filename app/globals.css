@@ -371,3 +371,83 @@ h2 {
     transform: none !important;
   }
 }
+
+/* ================================================
+   DRIVER.JS PRODUCT TOUR THEME (ATLAS ROYAL LIGHT)
+   ================================================ */
+.driver-popover.atlas-driver-popover {
+  background-color: #ffffff;
+  color: #343751;
+  border: 1px solid #c7d2fe;
+  border-radius: 16px;
+  padding: 18px 20px;
+  max-width: min(360px, calc(100vw - 24px));
+  box-shadow: 0 24px 60px -20px rgba(30, 27, 75, 0.35);
+  font-family: inherit;
+}
+
+.driver-popover.atlas-driver-popover .driver-popover-title {
+  font-size: 14px;
+  font-weight: 800;
+  color: #1e1b4b;
+  letter-spacing: -0.02em;
+  margin-bottom: 6px;
+}
+
+.driver-popover.atlas-driver-popover .driver-popover-description {
+  font-size: 12px;
+  line-height: 1.55;
+  color: #565b73;
+  font-weight: 500;
+}
+
+.driver-popover.atlas-driver-popover .driver-popover-progress-text {
+  font-size: 11px;
+  font-weight: 700;
+  color: #4338ca;
+}
+
+.driver-popover.atlas-driver-popover .driver-popover-footer {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid #eceef5;
+  gap: 8px;
+}
+
+.driver-popover.atlas-driver-popover .driver-popover-prev-btn,
+.driver-popover.atlas-driver-popover .driver-popover-next-btn {
+  border-radius: 10px;
+  padding: 6px 12px;
+  font-size: 11px;
+  font-weight: 700;
+  text-shadow: none;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.driver-popover.atlas-driver-popover .driver-popover-prev-btn {
+  background-color: #f8f9fd;
+  color: #343751;
+  border: 1px solid #e0e4ef;
+}
+
+.driver-popover.atlas-driver-popover .driver-popover-prev-btn:hover {
+  background-color: #eef0fa;
+}
+
+.driver-popover.atlas-driver-popover .driver-popover-next-btn {
+  background-color: #4338ca;
+  color: #ffffff;
+  border: 1px solid #4338ca;
+}
+
+.driver-popover.atlas-driver-popover .driver-popover-next-btn:hover {
+  background-color: #3730a3;
+}
+
+.driver-popover.atlas-driver-popover .driver-popover-close-btn {
+  color: #777d96;
+}
+
+.driver-popover.atlas-driver-popover .driver-popover-close-btn:hover {
+  color: #1e1b4b;
+}

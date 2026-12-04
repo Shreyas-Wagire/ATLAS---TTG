@@ -45,14 +45,79 @@ export const metadata: Metadata = {
 };
 
 const QUICK_NAV = [
-  { id: "time-excel", label: "Time & Excel" },
+  { id: "tutorial", label: "Step-by-Step Tutorial" },
+  { id: "time-excel", label: "Time & Excel Examples" },
   { id: "stage-1", label: "Stage 1 · Import" },
   { id: "stage-2", label: "Stage 2 · Rules" },
   { id: "stage-3", label: "Stage 3 · Diagnostics" },
   { id: "stage-4", label: "Stage 4 · Studio" },
   { id: "stage-5", label: "Stage 5 · Analytics" },
   { id: "stage-6", label: "Stage 6 · Export" },
-  { id: "workspaces", label: "Workspaces & Shortcuts" },
+  { id: "workspaces", label: "Workspaces & FAQ" },
+];
+
+const TUTORIAL_STEPS = [
+  {
+    step: "Step 01",
+    title: "Create or Open a Semester Workspace",
+    detail:
+      "Click 'Open timetable workspaces' on the Home page to open the Semesters Dashboard. Create a new semester (e.g., Odd 2026–27), clone an earlier semester with 'Rollover Setup', or restore a '.atlas.json' backup.",
+  },
+  {
+    step: "Step 02",
+    title: "Prepare Your Excel Workbook (or Existing Manual TT)",
+    detail:
+      "Download 'Atlas-template-file.xlsx' and fill in your Load, Location, Fixed, and Global sheets (see worked examples below). If you already have a manually created timetable Excel file, you can skip the template and import it directly.",
+  },
+  {
+    step: "Step 03",
+    title: "Upload & Validate in Stage 1",
+    detail:
+      "Drop your '.xlsx' workbook in the Stage 1 upload box (or click 'Import Manual Timetable (.xlsx)' for an existing timetable). ATLAS automatically cleans formatting typos and flags any missing sheets or columns.",
+  },
+  {
+    step: "Step 04",
+    title: "Review Rules & Soft Preferences in Stage 2",
+    detail:
+      "Check Course Load, Global Constraints (toggle 'Avoid 9:15 & 3:15' or 'Max 2 Consecutive Hours'), External Courses, PE Sync Rules, and Faculty Availability blackouts.",
+  },
+  {
+    step: "Step 05",
+    title: "Run Pre-Flight Diagnostics & Generate in Stage 3",
+    detail:
+      "Verify zero blocking errors, check shared cross-department faculty alerts and Primary/Fallback lab mappings, then click 'Generate Engine' in the top bar.",
+  },
+  {
+    step: "Step 06",
+    title: "Refine, Pin & Find Proxies in Stage 4",
+    detail:
+      "Drag and drop sessions to move or swap, click any cell to open the Cell Inspector (to pin/lock or change rooms), use Ctrl+Z / Ctrl+Y to undo/redo, and use 'Proxy Finder' to find free substitute teachers.",
+  },
+  {
+    step: "Step 07",
+    title: "Verify Analytics, Place Gaps & Export in Stages 5–6",
+    detail:
+      "Check your Validation & Fairness Score and Daily Load Heatmap in Stage 5, click 'Find Free Slots' for any unallocated sessions, compare saved versions with Slot Diff, and export formatted Division/Faculty/Lab Excel, PDF, or ZIP packs in Stage 6.",
+  },
+];
+
+const FAQ_ITEMS = [
+  {
+    q: "Why did a 2-hour practical not merge in Excel?",
+    a: "Practicals must start on an even slot index (9:15, 11:30, or 14:15) so they span a valid 2-hour block (9:15–11:15, 11:30–13:30, or 14:15–16:15). They cannot cross Recess or Lunch.",
+  },
+  {
+    q: "How do I place an unallocated session manually?",
+    a: "Go to Stage 5 -> Unallocated Sessions and click 'Find Free Slots'. ATLAS jumps to Stage 4 and highlights every conflict-free slot in green—click any green slot to place it.",
+  },
+  {
+    q: "Can I check conflicts on an existing manual Excel timetable?",
+    a: "Yes. In Stage 1, click 'Import Manual Timetable (.xlsx)'. ATLAS parses division sheets or Master Timetable (including Saturday if present) and immediately runs the conflict detector.",
+  },
+  {
+    q: "How do I move my workspace to another computer?",
+    a: "Open Semesters -> card menu -> 'Export Backup (.json)' to save a .atlas.json file, then click 'Import Backup (.json)' on the target computer.",
+  },
 ];
 
 const TIME_SLOTS = [
@@ -196,6 +261,50 @@ export default function HowToUsePage() {
                 {item.label}
               </a>
             ))}
+          </div>
+        </section>
+
+        {/* SECTION: STEP-BY-STEP TUTORIAL */}
+        <section id="tutorial" className="scroll-mt-20 space-y-5 rounded-[26px] border border-[#dce7e2] bg-white p-6 sm:p-8">
+          <StageHeader
+            stage="Quick Start Tutorial"
+            title="Learn ATLAS in 7 Simple Steps"
+            subtitle="Follow these steps in order the first time you build or audit a timetable."
+            icon={BookOpen}
+          />
+
+          <div className="grid gap-3.5 md:grid-cols-2">
+            {TUTORIAL_STEPS.map((item) => (
+              <div key={item.step} className="flex items-start gap-3.5 rounded-2xl border border-[#e5ece9] bg-[#fafcfb] p-4">
+                <span className="shrink-0 rounded-lg bg-[#4338ca] px-2.5 py-1 text-[10px] font-extrabold text-white">
+                  {item.step}
+                </span>
+                <div>
+                  <h3 className="text-xs font-extrabold text-[#1e1b4b]">{item.title}</h3>
+                  <p className="mt-1 text-[11px] leading-5 text-[#475569]">{item.detail}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Worked Excel Row Examples */}
+          <div className="rounded-2xl border border-indigo-200 bg-indigo-50/40 p-5">
+            <h3 className="text-xs font-extrabold text-[#1e1b4b]">Worked Excel Cell &amp; Row Examples</h3>
+            <p className="mt-0.5 text-[11px] text-[#475569]">
+              Use these exact patterns when filling <code className="rounded bg-white px-1 py-0.5 font-mono text-[10px]">Atlas-template-file.xlsx</code> or importing a manual timetable:
+            </p>
+            <div className="mt-3 grid gap-3 md:grid-cols-2 text-[11px]">
+              <div className="rounded-xl border border-indigo-200/80 bg-white p-3">
+                <p className="font-extrabold text-[#1e1b4b]">Load Sheet (`CSE-Load`)</p>
+                <p className="mt-1 font-mono text-[10px] text-[#334155]">Database Engineering | 3 | 0 | 2 | SGS | PBM | BAJ | SGS ...</p>
+                <p className="mt-1 font-mono text-[10px] text-indigo-700">PE = Distributed System | 3 | 0 | 0 | SSP</p>
+              </div>
+              <div className="rounded-xl border border-indigo-200/80 bg-white p-3">
+                <p className="font-extrabold text-[#1e1b4b]">Manual Timetable Import Cell Syntax</p>
+                <p className="mt-1 font-mono text-[10px] text-[#334155]">Lecture: DM / SK / CR101</p>
+                <p className="mt-1 font-mono text-[10px] text-teal-700">Practical: S1 WP-I AMB PL (one batch per line)</p>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -761,6 +870,19 @@ export default function HowToUsePage() {
                 <li className="flex items-start gap-2"><ShieldCheck className="mt-0.5 h-3 w-3 shrink-0 text-indigo-600" /><span><strong>Delete Guards:</strong> Confirmation prompts before deletions</span></li>
                 <li className="flex items-start gap-2"><Zap className="mt-0.5 h-3 w-3 shrink-0 text-indigo-600" /><span><strong>Sound Control Panel:</strong> Mute or adjust UI audio cues</span></li>
               </ul>
+            </div>
+          </div>
+
+          {/* Troubleshooting FAQ */}
+          <div className="rounded-2xl border border-[#dce7e2] bg-white p-6">
+            <h3 className="text-sm font-extrabold text-[#1e1b4b]">Troubleshooting &amp; Common Questions</h3>
+            <div className="mt-4 grid gap-4 md:grid-cols-2">
+              {FAQ_ITEMS.map((item) => (
+                <div key={item.q} className="rounded-xl border border-[#e5ece9] bg-[#fafcfb] p-4">
+                  <p className="text-xs font-extrabold text-[#0f172a]">{item.q}</p>
+                  <p className="mt-1 text-[11px] leading-5 text-[#64748b]">{item.a}</p>
+                </div>
+              ))}
             </div>
           </div>
         </section>

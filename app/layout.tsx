@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Bricolage_Grotesque } from "next/font/google";
 import "./globals.css";
 import { AppFeedbackProvider } from "./components/AppFeedbackProvider";
+import { ProductTourProvider } from "./components/ProductTourProvider";
 
 const bricolageGrotesque = Bricolage_Grotesque({
   subsets: ["latin"],
@@ -69,7 +70,9 @@ export default function RootLayout({
         <meta name="google-site-verification" content="-g570JiBMyW295Vj2vZBaC_0VumdQlx63AjrJPpJFK0" />
       </head>
       <body className="min-h-screen">
-        <AppFeedbackProvider>{children}</AppFeedbackProvider>
+        <AppFeedbackProvider>
+          <ProductTourProvider>{children}</ProductTourProvider>
+        </AppFeedbackProvider>
       </body>
     </html>
   );

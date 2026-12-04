@@ -7,7 +7,7 @@ import {
     Eye, Archive, Sparkles, Clock, Building2,
     CheckCircle2, AlertTriangle, Circle, Layers,
     GraduationCap, Search, ArrowRight, X, MoreVertical,
-    FileSpreadsheet, Check, Download, Upload, Copy
+    FileSpreadsheet, Check, Download, Upload, Copy, Compass
 } from "lucide-react";
 import {
     getAllSemesters, deleteSemester, archiveSemester, setSemesterStatus,
@@ -16,6 +16,7 @@ import {
 
 import CreateSemesterModal from "./CreateSemesterModal";
 import { useAppFeedback } from "./AppFeedbackProvider";
+import { useProductTour } from "./ProductTourProvider";
 
 const STATUS_CONFIG = {
     active: {
@@ -251,6 +252,7 @@ function SemesterCard({ semester, onEnter, onDelete, onStatusChange, onExportBac
 
 export default function SemesterDashboard({ onEnterSemester }) {
     const { notifySuccess, notifyError, confirmDelete } = useAppFeedback();
+    const { startTour } = useProductTour();
     const [semesters, setSemesters] = useState(() => getAllSemesters());
     const [showModal, setShowModal] = useState(false);
     const [filter, setFilter] = useState("all"); // 'all' | 'active' | 'draft' | 'archived'
@@ -382,6 +384,15 @@ export default function SemesterDashboard({ onEnterSemester }) {
                     />
                     <button
                         type="button"
+                        onClick={() => startTour()}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-[#c7d2fe] bg-[#eef2ff] px-3.5 py-2.5 text-xs font-extrabold text-[#3730a3] hover:bg-[#e0e7ff] transition-colors cursor-pointer"
+                    >
+                        <Compass className="w-3.5 h-3.5" />
+                        <span>Take a Tour</span>
+                    </button>
+                    <button
+                        type="button"
+                        data-tour="semesters-import-backup"
                         onClick={() => backupInputRef.current?.click()}
                         className="inline-flex items-center gap-1.5 rounded-xl border border-[#b8ccc8] bg-white px-3.5 py-2.5 text-xs font-extrabold text-[#0f172a] hover:bg-[#ebf4f2] transition-colors cursor-pointer"
                     >
@@ -389,6 +400,7 @@ export default function SemesterDashboard({ onEnterSemester }) {
                         <span>Import Backup</span>
                     </button>
                     <motion.button
+                        data-tour="semesters-new-btn"
                         onClick={() => setShowModal(true)}
                         whileHover={{ y: -1 }}
                         whileTap={{ scale: 0.98 }}
@@ -403,7 +415,7 @@ export default function SemesterDashboard({ onEnterSemester }) {
             {/* ── Consolidated Filter Tabs & Search Bar (Merged from duplicate rows) ── */}
             <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
                 {/* Unified Segmented Filter Pills */}
-                <div className="flex items-center gap-1 p-1 rounded-xl bg-white border border-[#e1e9e6] overflow-x-auto no-scrollbar">
+                <div data-tour="semesters-filters" className="flex items-center gap-1 p-1 rounded-xl bg-white border border-[#e1e9e6] overflow-x-auto no-scrollbar">
                     {[
                         { key: "all", label: "All" },
                         { key: "active", label: "Active" },

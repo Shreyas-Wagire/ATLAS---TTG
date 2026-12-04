@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ArrowUpRight, Cpu, Users } from 'lucide-react';
+import Link from 'next/link';
+import { ArrowUpRight, BookOpen, Cpu, Users } from 'lucide-react';
 import TeamModal from './TeamModal';
 
 export default function AppFooter() {
@@ -26,16 +27,26 @@ export default function AppFooter() {
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setShowTeamModal(true)}
-            className="group inline-flex min-h-8 w-fit items-center gap-2 rounded-lg border border-[#e5e7f1] bg-white px-2.5 text-[11px] font-semibold text-[#343751] transition duration-200 hover:-translate-y-0.5 hover:border-[#c8c5ee] hover:bg-[#fafaff] hover:text-[#3730a3] hover:shadow-[0_5px_14px_rgba(49,46,129,0.08)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4338ca]/30"
-            title="Meet the development team"
-          >
-            <Users className="h-3.5 w-3.5 text-[#655cce] transition-transform duration-200 group-hover:scale-110" strokeWidth={1.8} />
-            Meet the team
-            <ArrowUpRight className="h-3.5 w-3.5 text-[#9294aa] transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[#4338ca]" />
-          </button>
+          <div className="flex items-center gap-2">
+            <Link
+              href="/how-to-use"
+              className="group inline-flex min-h-8 w-fit items-center gap-1.5 rounded-lg border border-[#e5e7f1] bg-white px-2.5 text-[11px] font-semibold text-[#343751] transition duration-200 hover:-translate-y-0.5 hover:border-[#c8c5ee] hover:bg-[#fafaff] hover:text-[#3730a3] hover:shadow-[0_5px_14px_rgba(49,46,129,0.08)]"
+              title="Open step-by-step user guide"
+            >
+              <BookOpen className="h-3.5 w-3.5 text-[#655cce]" strokeWidth={1.8} />
+              User Guide
+            </Link>
+            <button
+              type="button"
+              onClick={() => setShowTeamModal(true)}
+              className="group inline-flex min-h-8 w-fit items-center gap-2 rounded-lg border border-[#e5e7f1] bg-white px-2.5 text-[11px] font-semibold text-[#343751] transition duration-200 hover:-translate-y-0.5 hover:border-[#c8c5ee] hover:bg-[#fafaff] hover:text-[#3730a3] hover:shadow-[0_5px_14px_rgba(49,46,129,0.08)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4338ca]/30"
+              title="Meet the development team"
+            >
+              <Users className="h-3.5 w-3.5 text-[#655cce] transition-transform duration-200 group-hover:scale-110" strokeWidth={1.8} />
+              Meet the team
+              <ArrowUpRight className="h-3.5 w-3.5 text-[#9294aa] transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[#4338ca]" />
+            </button>
+          </div>
 
           <div className="col-span-2 flex items-center justify-between gap-4 border-t border-[#ececf4] pt-2.5 md:col-span-1 md:justify-self-end md:border-0 md:pt-0">
             <div className="flex items-center gap-2.5">

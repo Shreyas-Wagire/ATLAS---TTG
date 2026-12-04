@@ -8,6 +8,7 @@ import {
   BookOpen,
   Building2,
   Check,
+  Compass,
   Cpu,
   Download,
   Home,
@@ -20,6 +21,7 @@ import {
   Zap,
 } from 'lucide-react';
 import ShimmerButton from './ShimmerButton.jsx';
+import { useProductTour } from '../ProductTourProvider.jsx';
 
 const STAGES = [
   { id: 1, name: 'Stage 1', label: 'Import Data', icon: Upload },
@@ -38,7 +40,7 @@ const interaction = {
 
 function ViewSwitcher({ activeView, onViewChange, compact = false }) {
   return (
-    <nav aria-label="Main navigation" className={`flex items-center gap-1 rounded-2xl border border-[#e3ebe8] bg-[#f5f8f6] p-1 ${compact ? 'w-full' : ''}`}>
+    <nav data-tour="nav-view-switcher" aria-label="Main navigation" className={`flex items-center gap-1 rounded-2xl border border-[#e3ebe8] bg-[#f5f8f6] p-1 ${compact ? 'w-full' : ''}`}>
       {[
         { id: 'home', label: 'Home', icon: Home },
         { id: 'semesters', label: 'Semesters', icon: LayoutGrid },
@@ -83,6 +85,7 @@ export default function AppHeader({
   onDepartmentChange,
 }) {
   const [scrolled, setScrolled] = useState(false);
+  const { openTourMenu, isTourActive } = useProductTour();
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 8);
@@ -131,6 +134,19 @@ export default function AppHeader({
         </div>
 
         <div className="flex items-center justify-end gap-1.5 sm:gap-2 lg:justify-self-end">
+          <motion.button
+            type="button"
+            data-tour="nav-help-tour"
+            onClick={openTourMenu}
+            title="Help & Guided Tour"
+            aria-label="Help & Guided Tour"
+            whileHover={{ y: -1 }}
+            whileTap={{ scale: 0.96 }}
+            className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#dce4f5] bg-[#f6f8ff] px-3 text-xs font-bold text-[#3730a3] transition-colors hover:border-[#a5b4fc] hover:bg-[#eef2ff]"
+          >
+            <Compass className="h-3.5 w-3.5" />
+            <span className="hidden md:inline">Help &amp; Tour</span>
+          </motion.button>
           {activeView === 'studio' && (
             <>
               {hasData && (
@@ -148,7 +164,7 @@ export default function AppHeader({
                 </motion.button>
               )}
               {hasData && canGenerate && (
-                <ShimmerButton onClick={onGenerate} disabled={isGenerating} variant="primary" className="h-10 px-3.5 text-xs font-extrabold sm:px-4">
+                <ShimmerButton data-tour="header-generate-btn" onClick={onGenerate} disabled={isGenerating} variant="primary" className="h-10 px-3.5 text-xs font-extrabold sm:px-4">
                   <Sparkles className="h-3.5 w-3.5" />
                   <span className="hidden sm:inline">{isGenerating ? 'Generating…' : 'Generate Engine'}</span>
                   <span className="sm:hidden">Generate</span>
@@ -191,7 +207,7 @@ export default function AppHeader({
         </div>
       </div>
 
-      {activeView === 'studio' && activeStep > 1 && (
+      {activeView === 'studio' && (activeStep > 1 || isTourActive) && (
         <div className="border-t border-[#e9efec] bg-[#fbfcfb]/90">
           <div className="mx-auto flex max-w-[1520px] flex-col gap-2 px-4 py-2.5 sm:px-6 lg:flex-row lg:items-center lg:gap-5 lg:px-8">
             {departments.length > 0 && (
@@ -227,6 +243,7 @@ export default function AppHeader({
                   <React.Fragment key={stage.id}>
                     <motion.button
                       type="button"
+                      data-tour={`stage-step-${stage.id}`}
                       onClick={() => isUnlocked && onStepClick?.(stage.id)}
                       disabled={!isUnlocked}
                       aria-current={isActive ? 'step' : undefined}

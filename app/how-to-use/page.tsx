@@ -20,6 +20,7 @@ import {
   Keyboard,
   Layers,
   Link2,
+  type LucideIcon,
   MonitorPlay,
   Package,
   Printer,
@@ -38,9 +39,9 @@ import {
 } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "How to Use ATLAS — Stage-by-Stage Visual Guide | ATLAS Engine v9.0",
+  title: "How to Use ATLAS — Stage-by-Stage Visual Guide | ATLAS Engine v9",
   description:
-    "Complete stage-by-stage visual guide for ATLAS Engine v9.0 covering Stage 1–6, Excel input format, Manual TT Import, Soft Rules, Cell Inspector, Proxy Finder, Heatmap, Slot Diff, and Branded Exports.",
+    "Complete stage-by-stage visual guide for ATLAS Engine v9 covering Stage 1–6, Excel input format, Manual TT Import, Soft Rules, Cell Inspector, Proxy Finder, Heatmap, Slot Diff, and Branded Exports.",
 };
 
 const QUICK_NAV = [
@@ -88,7 +89,17 @@ const WORKBOOK_SHEETS = [
   },
 ];
 
-function StageHeader({ stage, title, subtitle, icon: Icon }) {
+function StageHeader({
+  stage,
+  title,
+  subtitle,
+  icon: Icon,
+}: {
+  stage: string;
+  title: string;
+  subtitle: string;
+  icon: LucideIcon;
+}) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e4ece8] pb-4">
       <div className="flex items-center gap-3.5">
@@ -123,7 +134,7 @@ export default function HowToUsePage() {
               Back to Home
             </Link>
             <div className="hidden sm:block">
-              <p className="text-xs font-extrabold tracking-tight text-[#1e1b4b]">ATLAS Engine v9.0</p>
+              <p className="text-xs font-extrabold tracking-tight text-[#1e1b4b]">ATLAS Engine v9</p>
               <p className="text-[10px] font-medium text-[#71817d]">Stage-by-Stage Visual Manual</p>
             </div>
           </div>

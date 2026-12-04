@@ -139,7 +139,7 @@ export default function HomePage({ onLaunchStudio }) {
                         <div className="mb-6 flex flex-wrap items-center gap-2">
                             <span className="inline-flex items-center gap-2 border-l-2 border-[#4338ca] pl-2.5 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#55736a]">Academic scheduling, made workable</span>
                             <button type="button" onClick={() => setShowChangelog(true)} className="inline-flex items-center gap-1.5 rounded-full border border-[#dce8e2] bg-white/80 px-2.5 py-1 text-[10px] font-bold text-[#55736a] transition-all hover:border-[#9cc5b6] hover:text-[#3730a3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4338ca]/40">
-                                <Sparkles className="h-3 w-3" /> What&apos;s new <span className="text-[#3730a3]">v9.0</span>
+                                <Sparkles className="h-3 w-3" /> What&apos;s new <span className="text-[#3730a3]">v9</span>
                             </button>
                         </div>
                         <h1 className="max-w-[650px] text-[2.8rem] font-extrabold leading-[1.02] tracking-[0.01em] text-[#1e1b4b] sm:text-6xl lg:text-[4.25rem]">
@@ -714,7 +714,7 @@ export default function HomePage({ onLaunchStudio }) {
                                 <div className="min-w-0">
                                     <div className="mb-1 flex flex-wrap items-center gap-2">
                                         <span className="text-[9px] font-extrabold uppercase tracking-[0.18em] text-[#0d8b7e]">Release notes</span>
-                                        <span className="rounded-full border border-[#d5ebe1] bg-[#f0f8f4] px-2 py-0.5 text-[9px] font-extrabold text-[#3730a3]">Latest · v9.0</span>
+                                        <span className="rounded-full border border-[#d5ebe1] bg-[#f0f8f4] px-2 py-0.5 text-[9px] font-extrabold text-[#3730a3]">Latest · v9</span>
                                     </div>
                                     <h3 id="changelog-dialog-title" className="text-lg font-extrabold tracking-[-0.035em] text-[#1e1b4b]">What&apos;s new in ATLAS</h3>
                                     <p className="mt-1 max-w-2xl text-xs leading-5 text-[#71817d]">Browse engine, workflow, and interface updates by release.</p>
@@ -737,7 +737,7 @@ export default function HomePage({ onLaunchStudio }) {
                         <div className="mx-5 mt-4 flex shrink-0 items-center gap-1 overflow-x-auto rounded-2xl border border-[#e5ece9] bg-[#f5f8f6] p-1.5 sm:mx-7">
                             {[
                                 { id: "all", label: "All Updates" },
-                                { id: "v9.0", label: "v9.0 • Suite & Import" },
+                                { id: "v9", label: "v9 • Suite & Import" },
                                 { id: "v8.9", label: "v8.9 • Power Tools" },
                                 { id: "v7.8", label: "v7.8 • Engine & UX" },
                                 { id: "v6.7", label: "v6.7 • UI & UX" },
@@ -763,12 +763,12 @@ export default function HomePage({ onLaunchStudio }) {
 
                         {/* Scrollable Changelog Content */}
                         <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4 text-xs sm:px-7 sm:py-5">
-                            {(changelogVersion === "all" || changelogVersion === "v9.0") && (
+                            {(changelogVersion === "all" || changelogVersion === "v9") && (
                                 <div className="space-y-3">
                                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e2e8f0] pb-2">
                                         <div className="flex items-center gap-2">
                                             <span className="h-2.5 w-2.5 rounded-full bg-[#4338ca]" />
-                                            <h4 className="text-sm font-extrabold text-[#0f172a]">Version 9.0 — Manual Import, Proxy Finder &amp; Institutional Suite</h4>
+                                            <h4 className="text-sm font-extrabold text-[#0f172a]">Version 9 — Manual Import, Proxy Finder &amp; Institutional Suite</h4>
                                         </div>
                                         <span className="rounded-md border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-800">Nov 2026 · Latest</span>
                                     </div>
@@ -1072,7 +1072,7 @@ export default function HomePage({ onLaunchStudio }) {
                         {/* Modal Footer */}
                         <div className="flex shrink-0 flex-col gap-3 border-t border-[#e7eeeb] bg-white/80 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-7">
                             <span className="text-[11px] font-medium text-[#879791]">
-                                Showing <strong className="text-[#3730a3]">{changelogVersion === "all" ? "all releases · v9.0, v8.9, v7.8, v6.7, v6.5, v5.5, v4.5 & v4.4" : changelogVersion}</strong>
+                                Showing <strong className="text-[#3730a3]">{changelogVersion === "all" ? "all releases · v9, v8.9, v7.8, v6.7, v6.5, v5.5, v4.5 & v4.4" : changelogVersion}</strong>
                             </span>
                             <motion.button
                                 type="button"

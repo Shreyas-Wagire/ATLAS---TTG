@@ -107,7 +107,7 @@ export default function AppHeader({
           >
             <span className="flex items-baseline gap-1.5">
               <span className="whitespace-nowrap text-[13px] font-extrabold tracking-[-0.04em] text-[#1e1b4b] sm:text-[15px]">ATLAS <span className="hidden font-medium tracking-[-0.02em] text-[#71817d] sm:inline">Engine</span></span>
-              <span className="hidden rounded-md border border-[#e0e9e5] bg-[#f5f8f6] px-1.5 py-0.5 text-[9px] font-bold text-[#667873] sm:inline">v9.0</span>
+              <span className="hidden rounded-md border border-[#e0e9e5] bg-[#f5f8f6] px-1.5 py-0.5 text-[9px] font-bold text-[#667873] sm:inline">v9</span>
             </span>
           </motion.button>
 

@@ -6,6 +6,8 @@
  * and 2-slot practical continuity across the full college timetable.
  */
 
+import { isFallbackLabAllowedForBranch } from "./courseLabResolver.js";
+
 const SLOTS_PER_DAY = 6;
 const PRACTICAL_VALID_STARTS = [0, 2, 4];
 const GHOST_FACULTIES = new Set(["", "TBD", "FIXED", "TBD-FACULTY", "DEPT-FACULTY", "PROF"]);
@@ -212,6 +214,10 @@ function resolveCellLocations({
     // 1. Handle Practical batchAllocations
     if (isPractical && Array.isArray(cell.batchAllocations) && cell.batchAllocations.length > 0) {
         const usedLabsInCell = new Set();
+        const allowFallback = isFallbackLabAllowedForBranch({
+            department: cell.department,
+            _deptDivKey: divKey,
+        });
 
         cell.batchAllocations.forEach((alloc, idx) => {
             const currentLab = normalizeToken(alloc.labAssignedInitial || alloc.location);
@@ -228,8 +234,8 @@ function resolveCellLocations({
                 chosenReason = "";
             } else if (isRealLocation(currentLab) && isLabFreeBothSlots(currentLab) && !usedLabsInCell.has(currentLab)) {
                 chosenLab = currentLab;
-            } else {
-                // Auto-pick any free lab from pool
+            } else if (allowFallback) {
+                // Auto-pick any free lab from pool (IT branch only)
                 const fallback = pools.labs.find((l) => isLabFreeBothSlots(l) && !usedLabsInCell.has(l));
                 if (fallback) {
                     chosenLab = fallback;
@@ -247,9 +253,12 @@ function resolveCellLocations({
                 alloc.location = chosenLab;
                 alloc.labAssignedStatus = chosenStatus;
                 alloc.labAssignedReason = chosenReason;
-            } else if (isRealLocation(currentLab)) {
+            } else if (isRealLocation(primaryLab || currentLab)) {
+                const requiredLab = primaryLab || currentLab;
                 overlaps.push(
-                    `Lab ${currentLab} (and all fallback labs) are occupied at ${day} ${slotLabel} for ${alloc.batch || ""} ${alloc.subject || cell.subject}.`
+                    allowFallback
+                        ? `Lab ${requiredLab} (and all fallback labs) are occupied at ${day} ${slotLabel} for ${alloc.batch || ""} ${alloc.subject || cell.subject}.`
+                        : `Required lab ${requiredLab} is occupied at ${day} ${slotLabel} for ${alloc.batch || ""} ${alloc.subject || cell.subject} (fallback lab disabled for non-IT branches — move to a free slot of ${requiredLab}).`
                 );
             }
         });

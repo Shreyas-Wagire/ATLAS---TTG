@@ -60,6 +60,47 @@ export const DIAGNOSTIC = {
     MANUAL_RESOURCE_OVERRIDE:  "MANUAL_RESOURCE_OVERRIDE",
 };
 
+/**
+ * Determine whether fallback lab assignment is allowed for a branch/department.
+ * Only the IT branch may fall back to an alternative lab; all core branches must
+ * strictly use their exact primary mapped lab (scheduled in a free slot of that lab).
+ *
+ * @param {string|Object} branchOrContext - Department code/name or session/cell object
+ * @returns {boolean}
+ */
+export function isFallbackLabAllowedForBranch(branchOrContext) {
+    if (!branchOrContext) return false;
+    let rawDept = "";
+    if (typeof branchOrContext === "string") {
+        rawDept = branchOrContext;
+    } else if (typeof branchOrContext === "object") {
+        rawDept =
+            branchOrContext.department ||
+            branchOrContext.deptCode ||
+            branchOrContext.branch ||
+            "";
+        if (!rawDept) {
+            const divKey = branchOrContext._deptDivKey || branchOrContext.divKey || "";
+            if (typeof divKey === "string" && divKey.includes(":")) {
+                rawDept = divKey.split(":")[0];
+            }
+        }
+    }
+    const norm = String(rawDept).toUpperCase().trim();
+    if (!norm) return false;
+    if (norm.includes(":")) {
+        const prefix = norm.split(":")[0].trim();
+        return prefix === "IT" || prefix === "INFT";
+    }
+    return (
+        norm === "IT" ||
+        norm === "INFT" ||
+        norm === "INFORMATION TECHNOLOGY" ||
+        norm === "IT DEPT" ||
+        norm === "IT DEPARTMENT"
+    );
+}
+
 // ── Build Course Lab Resolution Map ──────────────────────────────────────────
 
 /**

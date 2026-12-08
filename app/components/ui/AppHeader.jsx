@@ -205,15 +205,6 @@ export default function AppHeader({
                     Engine
                   </span>
                 </span>
-                <span
-                  className={`hidden rounded-md border px-1.5 py-0.5 text-[9px] font-extrabold tracking-wide sm:inline ${
-                    heroTop
-                      ? 'border-white/25 bg-white/15 text-white'
-                      : 'border-[#dce6ee] bg-[#f4f8fc] text-[#0D1C42]'
-                  }`}
-                >
-                  v9
-                </span>
               </span>
             </motion.button>
 

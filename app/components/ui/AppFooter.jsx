@@ -21,7 +21,7 @@ export default function AppFooter() {
             <div>
               <div className="flex items-baseline gap-2">
                 <span className="text-sm font-extrabold tracking-[0.04em] text-[#17212B]">ATLAS</span>
-                <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#8a8da7]">Engine · v9</span>
+                <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#8a8da7]">Engine</span>
               </div>
               <p className="text-[10px] leading-3 text-[#005B91]">Academic schedules, thoughtfully coordinated.</p>
             </div>

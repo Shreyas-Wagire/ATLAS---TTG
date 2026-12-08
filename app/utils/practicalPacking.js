@@ -31,6 +31,7 @@
  */
 
 import { isRealFaculty } from "./collegeOccupancy.js";
+import { isFallbackLabAllowedForBranch } from "./courseLabResolver.js";
 
 const VALID_PRACTICAL_STARTS = [0, 2, 4];
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
@@ -292,57 +293,66 @@ export function validateCandidateGroup(group, day, slot, collegeOccupancy, divKe
                 continue;
             }
 
-            // Try compatible fallback labs
+            // Only IT branch may fall back to an alternative lab; core branches must
+            // strictly use their exact primary lab in a free slot.
+            const allowFallback = isFallbackLabAllowedForBranch(session);
             const fallbacks = resolution?.fallbackOptions || [];
-            let fallbackFound = false;
-            for (const { labInitial, labName, score } of fallbacks) {
-                if (!usedLabs.has(labInitial.toUpperCase()) &&
-                    collegeOccupancy.isLabFreeForPractical(labInitial, day, slot)) {
-                    usedLabs.add(labInitial.toUpperCase().trim());
-                    assignedLabs.push({
-                        labInitial,
-                        status: "FALLBACK",
-                        primaryLab,
-                        fallbackLab: labInitial,
-                        reason: `Primary lab "${primaryLab}" unavailable; fallback "${labInitial}" (${labName}) assigned (score ${score})`,
-                    });
-                    fallbackFound = true;
-                    break;
-                }
-            }
 
-            if (fallbackFound) continue;
-
-            // Emergency fallback: try any free physical lab in baseLabs to prevent unallocated practicals
-            const baseLabs = collegeOccupancy.resources?.labs || [];
-            let emergencyLabFound = false;
-            for (const lab of baseLabs) {
-                const labNorm = String(lab).toUpperCase().trim();
-                if (!usedLabs.has(labNorm) && collegeOccupancy.isLabFreeForPractical(lab, day, slot)) {
-                    usedLabs.add(labNorm);
-                    assignedLabs.push({
-                        labInitial: lab,
-                        status: "FALLBACK",
-                        primaryLab,
-                        fallbackLab: lab,
-                        reason: `Primary lab "${primaryLab}" and compatible fallbacks busy; alternative lab "${lab}" assigned`,
-                    });
-                    emergencyLabFound = true;
-                    break;
+            if (allowFallback) {
+                // Try compatible fallback labs
+                let fallbackFound = false;
+                for (const { labInitial, labName, score } of fallbacks) {
+                    if (!usedLabs.has(labInitial.toUpperCase()) &&
+                        collegeOccupancy.isLabFreeForPractical(labInitial, day, slot)) {
+                        usedLabs.add(labInitial.toUpperCase().trim());
+                        assignedLabs.push({
+                            labInitial,
+                            status: "FALLBACK",
+                            primaryLab,
+                            fallbackLab: labInitial,
+                            reason: `Primary lab "${primaryLab}" unavailable; fallback "${labInitial}" (${labName}) assigned (score ${score})`,
+                        });
+                        fallbackFound = true;
+                        break;
+                    }
                 }
+
+                if (fallbackFound) continue;
+
+                // Emergency fallback: try any free physical lab in baseLabs to prevent unallocated practicals
+                const baseLabs = collegeOccupancy.resources?.labs || [];
+                let emergencyLabFound = false;
+                for (const lab of baseLabs) {
+                    const labNorm = String(lab).toUpperCase().trim();
+                    if (!usedLabs.has(labNorm) && collegeOccupancy.isLabFreeForPractical(lab, day, slot)) {
+                        usedLabs.add(labNorm);
+                        assignedLabs.push({
+                            labInitial: lab,
+                            status: "FALLBACK",
+                            primaryLab,
+                            fallbackLab: lab,
+                            reason: `Primary lab "${primaryLab}" and compatible fallbacks busy; alternative lab "${lab}" assigned`,
+                        });
+                        emergencyLabFound = true;
+                        break;
+                    }
+                }
+                if (emergencyLabFound) continue;
             }
-            if (emergencyLabFound) continue;
 
             // No compatible lab available — RESOURCE_CONFLICT
-            const checkedLabs = primaryLab
-                ? [primaryLab, ...fallbacks.map((f) => f.labInitial)]
-                : fallbacks.map((f) => f.labInitial);
+            const checkedLabs = !allowFallback
+                ? (primaryLab ? [primaryLab] : [])
+                : (primaryLab
+                    ? [primaryLab, ...fallbacks.map((f) => f.labInitial)]
+                    : fallbacks.map((f) => f.labInitial));
             return {
                 valid: false,
                 assignedLabs: [],
                 conflictType: "RESOURCE_CONFLICT",
-                reason: `No lab available for course "${session.subjectName || session.subject}" ` +
-                    `batch ${session.batch}. Checked: [${checkedLabs.join(", ")}].`,
+                reason: !allowFallback && primaryLab
+                    ? `Required lab "${primaryLab}" unavailable for course "${session.subjectName || session.subject}" batch ${session.batch} (fallback restricted to IT branch — must use free slot of "${primaryLab}").`
+                    : `No lab available for course "${session.subjectName || session.subject}" batch ${session.batch}. Checked: [${checkedLabs.join(", ")}].`,
             };
         }
 
@@ -630,6 +640,9 @@ export function packPracticals(timetable, sessionPool, collegeOccupancy, options
                     } else if (session.primaryLabInitial) {
                         const primaryFree = collegeOccupancy.isLabFreeForPractical(session.primaryLabInitial, day, slot);
                         if (!primaryFree) {
+                            if (!isFallbackLabAllowedForBranch(session)) {
+                                return false;
+                            }
                             const fallbacks = session.labResolution?.fallbackOptions || [];
                             const anyFallbackFree = fallbacks.some((f) => collegeOccupancy.isLabFreeForPractical(f.labInitial, day, slot));
                             const anyBaseLabFree = (collegeOccupancy.resources?.labs || []).some((lab) =>

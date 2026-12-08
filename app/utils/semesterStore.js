@@ -219,6 +219,41 @@ function saveAll(semesters) {
     }
 }
 
+function normalizeSemesterField(value) {
+    return String(value || "")
+        .trim()
+        .replace(/[–—]/g, "-")
+        .replace(/\s+/g, " ")
+        .toLowerCase();
+}
+
+/** Check whether a workspace with the same name, academic year, and department already exists */
+export function findDuplicateSemester({ name, academicYear, department = "" }, excludeId = null) {
+    const targetName = normalizeSemesterField(name);
+    const targetYear = normalizeSemesterField(academicYear);
+    const targetDept = normalizeSemesterField(department);
+    if (!targetName) return null;
+
+    return loadAll().find((s) => {
+        if (excludeId && s.id === excludeId) return false;
+        return (
+            normalizeSemesterField(s.name) === targetName &&
+            normalizeSemesterField(s.academicYear) === targetYear &&
+            normalizeSemesterField(s.department) === targetDept
+        );
+    }) || null;
+}
+
+function getUniqueWorkspaceName(baseName, academicYear, department = "") {
+    let candidate = baseName;
+    let counter = 2;
+    while (findDuplicateSemester({ name: candidate, academicYear, department })) {
+        candidate = `${baseName} ${counter}`;
+        counter += 1;
+    }
+    return candidate;
+}
+
 /** Return all semesters sorted newest first */
 export function getAllSemesters() {
     return loadAll().sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
@@ -226,6 +261,9 @@ export function getAllSemesters() {
 
 /** Create a new blank semester and return it */
 export function createSemester({ name, academicYear, semNumber, department = "" }) {
+    if (findDuplicateSemester({ name, academicYear, department })) {
+        throw new Error(`A workspace named "${name}" for AY ${academicYear} already exists.`);
+    }
     const id = `sem_${Date.now()}`;
     const semester = {
         id,
@@ -304,6 +342,49 @@ export function setSemesterStatus(id, status) {
         ...all[idx],
         status,
         updatedAt: new Date().toISOString(),
+    };
+    saveAll(all);
+    return all[idx];
+}
+
+/** Reset a semester workspace back to a clean draft state while preserving its identity */
+export function resetSemester(id) {
+    const all = loadAll();
+    const idx = all.findIndex((s) => s.id === id);
+    if (idx === -1) return null;
+    const existing = all[idx];
+    all[idx] = {
+        ...existing,
+        updatedAt: new Date().toISOString(),
+        status: "draft",
+        timetable: null,
+        report: null,
+        conflictReport: null,
+        facultyWorkloadReport: null,
+        resourceUtilizationReport: null,
+        validationScore: null,
+        optimizationReport: null,
+        facultyTimetable: null,
+        locationTimetable: null,
+        batchTimetable: null,
+        resourceResolutionPreview: null,
+        cachedStats: null,
+        yearWiseData: {},
+        globalConstraints: [],
+        syncRules: [],
+        resources: { classrooms: [], labs: [], tutorialRooms: [] },
+        facultyConstraints: [],
+        collegeData: null,
+        isMultiDept: false,
+        departmentOrder: [],
+        departmentResults: {},
+        subjects: [],
+        uploadValidation: [],
+        uploadedFileName: "",
+        scheduleVersions: [],
+        auditTrail: [],
+        configuredDepartments: [],
+        reviewedDepartments: [],
     };
     saveAll(all);
     return all[idx];
@@ -442,10 +523,15 @@ export function importSemesterBackup(payload) {
         return null;
     }
     const now = new Date().toISOString();
+    const uniqueName = getUniqueWorkspaceName(
+        `${source.name} (Imported)`,
+        source.academicYear || "",
+        source.department || ""
+    );
     const cloned = {
         ...JSON.parse(JSON.stringify(source)),
         id: `sem_${Date.now()}`,
-        name: `${source.name} (Imported)`,
+        name: uniqueName,
         createdAt: now,
         updatedAt: now,
     };
@@ -464,9 +550,14 @@ export function rolloverSemester(id) {
     if (!source) return null;
     const now = new Date().toISOString();
     const nextSemNum = (Number(source.semNumber) || 1) + 1;
+    const uniqueName = getUniqueWorkspaceName(
+        `${source.name} (Rollover)`,
+        source.academicYear || "",
+        source.department || ""
+    );
     const cloned = {
         id: `sem_${Date.now()}`,
-        name: `${source.name} (Rollover)`,
+        name: uniqueName,
         academicYear: source.academicYear || "",
         semNumber: nextSemNum,
         department: source.department || "",

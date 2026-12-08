@@ -1,16 +1,17 @@
 "use client";
 
-import React, { useState, useMemo, useRef, useEffect } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import React, { useState, useMemo, useRef, useEffect, useId } from "react";
+import { createPortal } from "react-dom";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
     Plus, Calendar, Trash2,
     Eye, Archive, Clock,
-    CheckCircle2, Layers,
-    Search, ArrowRight, X, MoreVertical,
-    FileSpreadsheet, Download, Upload, Copy, Compass
+    Layers, Search, ArrowRight, X, MoreVertical,
+    Download, Upload, Copy, Compass,
+    LayoutGrid, List, RotateCcw, ShieldCheck, AlertTriangle, FileSpreadsheet
 } from "lucide-react";
 import {
-    getAllSemesters, deleteSemester, archiveSemester, setSemesterStatus,
+    getAllSemesters, deleteSemester, resetSemester, setSemesterStatus,
     getSemesterStats, createSemester, getSemesterBackupPayload, importSemesterBackup, rolloverSemester
 } from "../utils/semesterStore";
 
@@ -21,18 +22,21 @@ import { useProductTour } from "./ProductTourProvider";
 const STATUS_CONFIG = {
     active: {
         label: "Active",
-        badge: "bg-[#E6F4F1] text-emerald-700 border-emerald-200",
+        badge: "bg-[#E6F4F1] text-emerald-700 border-emerald-200/80",
         dot: "bg-emerald-500",
+        accent: "from-[#005B91] via-[#0076b5] to-[#38bdf8]",
     },
     draft: {
         label: "Draft",
-        badge: "bg-[#FEF3C7] text-amber-700 border-amber-200",
+        badge: "bg-[#FEF3C7] text-amber-800 border-amber-200/80",
         dot: "bg-amber-400",
+        accent: "from-amber-400 via-amber-500 to-orange-400",
     },
     archived: {
         label: "Archived",
-        badge: "bg-white text-[#64748b] border-[#dce8ef]",
+        badge: "bg-[#f4f8fc] text-[#5b6b79] border-[#dce8ef]",
         dot: "bg-slate-400",
+        accent: "from-slate-300 to-slate-400",
     },
 };
 
@@ -43,204 +47,474 @@ function getWorkspaceTitle(semester) {
 }
 
 function formatAcademicYear(year) {
-    return year ? String(year).replace(/-/g, "–") : "Academic year not set";
+    return year ? String(year).replace(/-/g, "–") : "—";
 }
 
-function SemesterCard({ semester, onEnter, onDelete, onStatusChange, onExportBackup, onRollover }) {
+function formatShortDate(dateValue) {
+    if (!dateValue) return "—";
+    return new Date(dateValue).toLocaleDateString("en-IN", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+    });
+}
+
+function WorkspaceMenu({ semester, onStatusChange, onRollover, onExportBackup, onReset, onDelete }) {
+    const [open, setOpen] = useState(false);
+    const [coords, setCoords] = useState({ top: 0, right: 0 });
+    const buttonRef = useRef(null);
+
+    const updatePosition = () => {
+        const rect = buttonRef.current?.getBoundingClientRect();
+        if (!rect) return;
+        const estimatedHeight = 250;
+        const openUpward = rect.bottom + estimatedHeight > window.innerHeight - 12 && rect.top > estimatedHeight;
+        setCoords({
+            top: openUpward ? rect.top - estimatedHeight : rect.bottom + 6,
+            right: Math.max(12, window.innerWidth - rect.right),
+        });
+    };
+
+    useEffect(() => {
+        if (!open) return;
+        const handleClose = () => setOpen(false);
+        const handleKey = (e) => {
+            if (e.key === "Escape") setOpen(false);
+        };
+        window.addEventListener("scroll", handleClose, true);
+        window.addEventListener("resize", handleClose);
+        window.addEventListener("keydown", handleKey);
+        return () => {
+            window.removeEventListener("scroll", handleClose, true);
+            window.removeEventListener("resize", handleClose);
+            window.removeEventListener("keydown", handleKey);
+        };
+    }, [open]);
+
+    return (
+        <div className="relative">
+            <button
+                ref={buttonRef}
+                type="button"
+                onClick={(e) => {
+                    e.stopPropagation();
+                    if (!open) updatePosition();
+                    setOpen((v) => !v);
+                }}
+                className="grid h-8 w-8 shrink-0 place-items-center rounded-xl border border-transparent text-[#6f8596] transition-colors hover:border-[#dce8ef] hover:bg-[#EAF6FF]/60 hover:text-[#005B91] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005B91]/40 cursor-pointer"
+                title="Workspace options"
+                aria-label="Workspace options"
+                aria-expanded={open}
+            >
+                <MoreVertical className="h-4 w-4" />
+            </button>
+
+            {open && typeof document !== "undefined" && createPortal(
+                <>
+                    <div
+                        className="fixed inset-0 z-[90]"
+                        onClick={(e) => { e.stopPropagation(); setOpen(false); }}
+                    />
+                    <div
+                        onClick={(e) => e.stopPropagation()}
+                        style={{ top: `${coords.top}px`, right: `${coords.right}px` }}
+                        className="fixed z-[95] w-44 rounded-2xl border border-[#dce8ef] bg-white py-1.5 text-xs font-semibold text-[#17212B] shadow-[0_18px_40px_-16px_rgba(13,28,66,0.22)]"
+                    >
+                        <div className="px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#7c919e]">
+                            Status
+                        </div>
+                        {semester.status !== "active" && (
+                            <button
+                                type="button"
+                                onClick={() => { onStatusChange(semester.id, "active"); setOpen(false); }}
+                                className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-emerald-700 transition-colors hover:bg-[#E6F4F1] cursor-pointer"
+                            >
+                                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                                Set as Active
+                            </button>
+                        )}
+                        {semester.status !== "draft" && (
+                            <button
+                                type="button"
+                                onClick={() => { onStatusChange(semester.id, "draft"); setOpen(false); }}
+                                className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-amber-700 transition-colors hover:bg-[#FEF3C7]/70 cursor-pointer"
+                            >
+                                <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
+                                Set as Draft
+                            </button>
+                        )}
+                        {semester.status !== "archived" && (
+                            <button
+                                type="button"
+                                onClick={() => { onStatusChange(semester.id, "archived"); setOpen(false); }}
+                                className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-[#5b6b79] transition-colors hover:bg-[#f4f8fc] cursor-pointer"
+                            >
+                                <Archive className="h-3.5 w-3.5 text-[#7c919e]" />
+                                Archive
+                            </button>
+                        )}
+
+                        <div className="my-1 border-t border-[#eef4f8]" />
+
+                        <button
+                            type="button"
+                            onClick={() => { setOpen(false); onRollover?.(semester.id); }}
+                            className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-[#005B91] transition-colors hover:bg-[#EAF6FF] cursor-pointer"
+                        >
+                            <Copy className="h-3.5 w-3.5" />
+                            Rollover Setup
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => { setOpen(false); onExportBackup?.(semester.id); }}
+                            className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-[#17212B] transition-colors hover:bg-[#f4f8fc] cursor-pointer"
+                        >
+                            <Download className="h-3.5 w-3.5 text-[#005B91]" />
+                            Export Backup
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => { setOpen(false); onReset?.(semester.id); }}
+                            className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-amber-700 transition-colors hover:bg-[#FEF3C7]/70 cursor-pointer"
+                        >
+                            <RotateCcw className="h-3.5 w-3.5" />
+                            Reset Data
+                        </button>
+
+                        <div className="my-1 border-t border-[#eef4f8]" />
+
+                        <button
+                            type="button"
+                            onClick={() => { setOpen(false); onDelete(semester.id); }}
+                            className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-red-600 transition-colors hover:bg-[#FEF2F2] cursor-pointer"
+                        >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            Delete
+                        </button>
+                    </div>
+                </>,
+                document.body
+            )}
+        </div>
+    );
+}
+
+function CoverageRing({ percentage = 0, size = 56, strokeWidth = 5, hasData = true }) {
+    const gradId = useId();
+    const clamped = Math.min(100, Math.max(0, percentage));
+    const radius = (size - strokeWidth) / 2;
+    const circumference = 2 * Math.PI * radius;
+    const offset = circumference - (clamped / 100) * circumference;
+
+    return (
+        <div className="relative inline-flex shrink-0 items-center justify-center" style={{ width: size, height: size }}>
+            <svg width={size} height={size} className="-rotate-90" aria-hidden="true">
+                <circle
+                    cx={size / 2}
+                    cy={size / 2}
+                    r={radius}
+                    fill="none"
+                    stroke="#dce8ef"
+                    strokeWidth={strokeWidth}
+                />
+                {hasData && (
+                    <circle
+                        cx={size / 2}
+                        cy={size / 2}
+                        r={radius}
+                        fill="none"
+                        stroke={`url(#${gradId})`}
+                        strokeWidth={strokeWidth}
+                        strokeLinecap="round"
+                        strokeDasharray={circumference}
+                        strokeDashoffset={offset}
+                        className="transition-all duration-500"
+                    />
+                )}
+                <defs>
+                    <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stopColor="#005B91" />
+                        <stop offset="100%" stopColor="#38bdf8" />
+                    </linearGradient>
+                </defs>
+            </svg>
+            <span className="absolute text-[11px] font-extrabold tracking-tight text-[#0D1C42] tabular-nums">
+                {hasData ? `${clamped}%` : "—"}
+            </span>
+        </div>
+    );
+}
+
+function MiniTimetableMatrix({ allocationRate = 0, conflictCount = 0, rows = 3, cols = 5 }) {
+    const totalCells = rows * cols;
+    const filledCells = Math.round((Math.min(100, Math.max(0, allocationRate)) / 100) * totalCells);
+    const clashCells = conflictCount > 0 ? Math.min(conflictCount, Math.max(1, Math.floor(filledCells / 3))) : 0;
+
+    return (
+        <div
+            aria-hidden="true"
+            className="grid gap-1"
+            style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
+        >
+            {Array.from({ length: totalCells }, (_, idx) => {
+                const isFilled = idx < filledCells;
+                const isClash = isFilled && clashCells > 0 && idx >= filledCells - clashCells;
+                let cellClass = "bg-[#e3eef6]/80";
+                if (isClash) {
+                    cellClass = "bg-red-400/80";
+                } else if (isFilled) {
+                    cellClass = idx % 3 === 0 ? "bg-[#005B91]/85" : idx % 2 === 0 ? "bg-[#0076b5]/70" : "bg-[#38bdf8]/75";
+                }
+                return (
+                    <span
+                        key={idx}
+                        className={`h-2 rounded-[3px] transition-colors ${cellClass}`}
+                    />
+                );
+            })}
+        </div>
+    );
+}
+
+function SemesterCard({ semester, onEnter, onReset, onDelete, onStatusChange, onExportBackup, onRollover }) {
     const stats = getSemesterStats(semester);
     const cfg = STATUS_CONFIG[semester.status] || STATUS_CONFIG.draft;
-    const [showMenu, setShowMenu] = useState(false);
-
-    const createdDate = new Date(semester.createdAt).toLocaleDateString("en-IN", {
-        day: "2-digit", month: "short", year: "numeric"
-    });
-    const updatedDate = new Date(semester.updatedAt).toLocaleDateString("en-IN", {
-        day: "2-digit", month: "short", year: "numeric"
-    });
+    const title = getWorkspaceTitle(semester);
+    const reduceMotion = useReducedMotion();
 
     return (
         <motion.article
-            layout
-            initial={{ opacity: 0, y: 10 }}
+            layout={!reduceMotion}
+            initial={reduceMotion ? false : { opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6, scale: 0.985 }}
-            whileHover={{ y: -2, boxShadow: "0 18px 38px -28px rgba(0,62,100,0.28)" }}
-            transition={{ duration: 0.2, ease: "easeOut" }}
-            className="group relative flex flex-col justify-between overflow-visible rounded-2xl border border-[#dce8ef] bg-white shadow-[0_8px_28px_-24px_rgba(0,62,100,0.28)]"
+            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.985 }}
+            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            onClick={() => onEnter(semester)}
+            className="group relative flex cursor-pointer flex-col justify-between overflow-hidden rounded-[22px] border border-[#dce8ef] bg-white shadow-[0_10px_30px_-24px_rgba(0,91,145,0.28)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#9ed1ef] hover:shadow-[0_22px_44px_-26px_rgba(0,91,145,0.34)]"
         >
-            <div className="flex flex-1 flex-col gap-4 p-5">
-                {/* Header: Badges & Actions */}
-                <div className="flex items-start justify-between gap-2">
+            {/* Top ATLAS Accent Strip */}
+            <div className={`h-1.5 w-full bg-gradient-to-r ${cfg.accent} opacity-80 transition-opacity group-hover:opacity-100`} />
+
+            <div className="flex flex-1 flex-col p-5">
+                {/* Header Badges & Menu */}
+                <div className="flex items-center justify-between gap-2">
                     <div className="flex min-w-0 items-center gap-2">
-                        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#dce8ef] bg-white px-2.5 py-1 text-[10px] font-bold tracking-wide text-[#005B91]">
-                            <Calendar className="h-3 w-3 text-[#005B91]" />
-                            AY {semester.academicYear ? formatAcademicYear(semester.academicYear) : "—"}
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#dce8ef] bg-[#f4f8fc] px-2.5 py-1 text-[10px] font-bold tracking-wide text-[#005B91] tabular-nums">
+                            <Calendar className="h-3 w-3 text-[#0076b5]" />
+                            AY {formatAcademicYear(semester.academicYear)}
                         </span>
                         <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-bold ${cfg.badge}`}>
-                            <span className={`h-1.5 w-1.5 rounded-full ${cfg.dot}`} />
+                            <span className={`h-1.5 w-1.5 rounded-full ${cfg.dot} ${semester.status === "active" && !reduceMotion ? "animate-pulse" : ""}`} />
                             {cfg.label}
                         </span>
                     </div>
 
-                    {/* Quick Menu / Actions */}
-                    <div className="relative">
-                        <button
-                            onClick={(e) => { e.stopPropagation(); setShowMenu(!showMenu); }}
-                            className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-[#8795a0] transition-colors hover:bg-white hover:text-[#005B91] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005B91]/40"
-                            title="Workspace options"
-                            aria-label="Workspace options"
-                        >
-                            <MoreVertical className="w-4 h-4" />
-                        </button>
-
-                        {showMenu && (
-                            <>
-                                <div
-                                    className="fixed inset-0 z-30"
-                                    onClick={(e) => { e.stopPropagation(); setShowMenu(false); }}
-                                />
-                                <div className="absolute right-0 top-7 z-40 w-40 bg-white rounded-xl shadow-xl border border-[#dce8ef]/60 py-1 text-xs font-semibold animate-in fade-in zoom-in-95 duration-150">
-                                    <div className="px-3 py-1 text-[10px] font-bold text-[#94a3b8] uppercase tracking-wider border-b border-[#dce8ef]">
-                                        Status
-                                    </div>
-                                    {semester.status !== "active" && (
-                                        <button
-                                            onClick={(e) => { e.stopPropagation(); onStatusChange(semester.id, "active"); setShowMenu(false); }}
-                                            className="w-full text-left px-3 py-1.5 hover:bg-[#E6F4F1] text-emerald-700 flex items-center gap-2 cursor-pointer"
-                                        >
-                                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                                            Set as Active
-                                        </button>
-                                    )}
-                                    {semester.status !== "draft" && (
-                                        <button
-                                            onClick={(e) => { e.stopPropagation(); onStatusChange(semester.id, "draft"); setShowMenu(false); }}
-                                            className="w-full text-left px-3 py-1.5 hover:bg-[#FEF3C7] text-amber-700 flex items-center gap-2 cursor-pointer"
-                                        >
-                                            <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
-                                            Set as Draft
-                                        </button>
-                                    )}
-                                    {semester.status !== "archived" && (
-                                        <button
-                                            onClick={(e) => { e.stopPropagation(); onStatusChange(semester.id, "archived"); setShowMenu(false); }}
-                                            className="w-full text-left px-3 py-1.5 hover:bg-white text-[#64748b] flex items-center gap-2 cursor-pointer"
-                                        >
-                                            <Archive className="w-3.5 h-3.5 text-slate-400" />
-                                            Archive
-                                        </button>
-                                    )}
-                                    <div className="border-t border-[#dce8ef] my-1" />
-                                    <button
-                                        onClick={(e) => { e.stopPropagation(); setShowMenu(false); onRollover?.(semester.id); }}
-                                        className="w-full text-left px-3 py-1.5 hover:bg-[#EAF6FF] text-sky-700 flex items-center gap-2 cursor-pointer"
-                                    >
-                                        <Copy className="w-3.5 h-3.5" />
-                                        Rollover Setup
-                                    </button>
-                                    <button
-                                        onClick={(e) => { e.stopPropagation(); setShowMenu(false); onExportBackup?.(semester.id); }}
-                                        className="w-full text-left px-3 py-1.5 hover:bg-[#E6F4F1] text-teal-700 flex items-center gap-2 cursor-pointer"
-                                    >
-                                        <Download className="w-3.5 h-3.5" />
-                                        Export Backup (.json)
-                                    </button>
-                                    <div className="border-t border-[#dce8ef] my-1" />
-                                    <button
-                                        onClick={(e) => { e.stopPropagation(); setShowMenu(false); onDelete(semester.id); }}
-                                        className="w-full text-left px-3 py-1.5 hover:bg-[#FEF2F2] text-red-600 flex items-center gap-2 cursor-pointer"
-                                    >
-                                        <Trash2 className="w-3.5 h-3.5" />
-                                        Delete
-                                    </button>
-                                </div>
-                            </>
-                        )}
-                    </div>
+                    <WorkspaceMenu
+                        semester={semester}
+                        onStatusChange={onStatusChange}
+                        onRollover={onRollover}
+                        onExportBackup={onExportBackup}
+                        onReset={onReset}
+                        onDelete={onDelete}
+                    />
                 </div>
 
-                {/* Workspace Title & Meta */}
-                <div className="min-w-0">
-                    <h3 className="truncate text-lg font-bold leading-tight tracking-[-0.03em] text-[#17212B] transition-colors duration-200 group-hover:text-[#005B91]">
-                        {getWorkspaceTitle(semester)}
+                {/* Title & Department */}
+                <div className="mt-4">
+                    <h3 className="truncate text-[17px] font-extrabold tracking-[-0.03em] text-[#17212B] transition-colors group-hover:text-[#005B91]">
+                        {title}
                     </h3>
-                    <p className="mt-1.5 flex min-w-0 items-center gap-1.5 text-xs font-medium text-[#17212B]">
-                        {semester.department && (
-                            <>
-                                <span className="truncate">{semester.department}</span>
-                                <span className="text-[#cbd5e1]">·</span>
-                                <span className="truncate">All year levels</span>
-                            </>
-                        )}
-                        {!semester.department && (
-                            <span className="truncate">All year levels</span>
-                        )}
+                    <p className="mt-1 truncate text-xs font-medium text-[#64748b]">
+                        {semester.department || "College-wide timetable workspace"}
                     </p>
                 </div>
 
-                {stats.hasData ? (
-                    <div className="grid grid-cols-3 divide-x divide-[#e3edf3] rounded-xl border border-[#dce8ef] bg-white px-2 py-3">
-                        <div className="text-center">
-                            <div className={`text-sm font-extrabold ${stats.allocationRate === 100 ? "text-[#005B91]" : stats.allocationRate > 0 ? "text-amber-600" : "text-[#94a3b8]"}`}>{stats.allocationRate}%</div>
-                            <div className="mt-1 text-[9px] font-bold uppercase tracking-[0.08em] text-[#83928d]">Allocated</div>
+                {/* ATLAS Schedule Telemetry */}
+                {stats.hasData && (
+                    <div className="mt-5">
+                        <div className="rounded-2xl border border-[#e3eef6] bg-gradient-to-br from-[#f8fbfe] to-[#f1f7fc] p-3.5">
+                            <div className="flex items-center gap-3.5">
+                                <CoverageRing percentage={stats.allocationRate} size={48} strokeWidth={4.5} hasData />
+                                <div className="min-w-0 flex-1 space-y-1.5">
+                                    <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-[0.08em] text-[#5b6b79]">
+                                        <span>Matrix</span>
+                                        <span className="text-[#005B91] tabular-nums">{stats.allocationRate}%</span>
+                                    </div>
+                                    <MiniTimetableMatrix
+                                        allocationRate={stats.allocationRate}
+                                        conflictCount={stats.conflictCount}
+                                        rows={3}
+                                        cols={5}
+                                    />
+                                </div>
+                            </div>
+                            <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#e3eef6] pt-2.5 text-[11px]">
+                                <span className={`inline-flex items-center gap-1 font-bold ${stats.conflictCount === 0 ? "text-emerald-700" : "text-red-600"}`}>
+                                    {stats.conflictCount === 0 ? (
+                                        <ShieldCheck className="h-3.5 w-3.5" />
+                                    ) : (
+                                        <AlertTriangle className="h-3.5 w-3.5" />
+                                    )}
+                                    <span className="tabular-nums">{stats.conflictCount}</span>
+                                    <span>{stats.conflictCount === 1 ? "clash" : "clashes"}</span>
+                                </span>
+                                <span className="rounded-md bg-white px-2 py-0.5 font-bold text-[#0D1C42] ring-1 ring-[#dce8ef] tabular-nums">
+                                    Quality {stats.validationScore}
+                                </span>
+                            </div>
                         </div>
-                        <div className="text-center">
-                            <div className={`text-sm font-extrabold ${stats.conflictCount === 0 ? "text-[#005B91]" : "text-red-600"}`}>{stats.conflictCount}</div>
-                            <div className="mt-1 text-[9px] font-bold uppercase tracking-[0.08em] text-[#83928d]">Conflicts</div>
-                        </div>
-                        <div className="text-center">
-                            <div className={`text-sm font-extrabold ${stats.validationScore >= 90 ? "text-[#005B91]" : stats.validationScore > 70 ? "text-amber-600" : "text-[#005B91]"}`}>{stats.validationScore}</div>
-                            <div className="mt-1 text-[9px] font-bold uppercase tracking-[0.08em] text-[#83928d]">Quality</div>
-                        </div>
-                    </div>
-                ) : (
-                    <div className="flex items-center gap-3 rounded-xl border border-dashed border-[#dce8ef] bg-white px-3.5 py-3">
-                        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white text-[#005B91] shadow-[0_2px_8px_rgba(0,62,100,0.06)]"><FileSpreadsheet className="h-4 w-4" /></span>
-                        <span className="min-w-0"><span className="block text-xs font-bold text-[#005B91]">Ready for workbook</span><span className="mt-0.5 block text-[10px] text-[#81909a]">Course loads for all year levels</span></span>
                     </div>
                 )}
 
-                {/* Timestamps */}
-                <div className="flex items-center justify-between gap-2 pt-0.5 text-[10px] font-medium text-[#8997a1]">
-                    <span className="flex items-center gap-1">
-                            <Clock className="h-3 w-3 text-[#a0adb6]" />
-                        Created {createdDate}
+                {/* Footer Actions */}
+                <div className="mt-5 flex items-center justify-between gap-2 border-t border-[#edf4f8] pt-3.5">
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#7c919e] tabular-nums">
+                        <Clock className="h-3 w-3 text-[#94a8b6]" />
+                        {formatShortDate(semester.updatedAt || semester.createdAt)}
                     </span>
-                    {semester.status === "active" && (
-                        <span className="flex items-center gap-1 text-[#005B91] font-semibold">
-                            <CheckCircle2 className="h-3 w-3 text-[#005B91]" />
-                            {updatedDate}
+
+                    <div className="flex items-center gap-1.5">
+                        <button
+                            type="button"
+                            onClick={(e) => { e.stopPropagation(); onReset?.(semester.id); }}
+                            title="Reset workspace data"
+                            aria-label={`Reset ${title}`}
+                            className="inline-flex h-8 items-center gap-1 rounded-xl px-2.5 text-xs font-semibold text-[#64748b] transition-colors hover:bg-[#FEF3C7]/80 hover:text-amber-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/40 cursor-pointer"
+                        >
+                            <RotateCcw className="h-3.5 w-3.5" />
+                            <span>Reset</span>
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={(e) => { e.stopPropagation(); onEnter(semester); }}
+                            className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-[#005B91] px-3.5 text-xs font-bold text-white shadow-[0_6px_16px_-10px_rgba(0,91,145,0.8)] transition-all hover:bg-[#004A76] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005B91]/50 cursor-pointer"
+                        >
+                            {semester.status === "archived" ? (
+                                <>
+                                    <Eye className="h-3.5 w-3.5" />
+                                    <span>View</span>
+                                </>
+                            ) : (
+                                <>
+                                    <span>Open</span>
+                                    <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                                </>
+                            )}
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </motion.article>
+    );
+}
+
+function SemesterListRow({ semester, onEnter, onReset, onDelete, onStatusChange, onExportBackup, onRollover }) {
+    const stats = getSemesterStats(semester);
+    const cfg = STATUS_CONFIG[semester.status] || STATUS_CONFIG.draft;
+    const title = getWorkspaceTitle(semester);
+
+    return (
+        <motion.div
+            layout
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.15 }}
+            onClick={() => onEnter(semester)}
+            className="group flex cursor-pointer flex-col gap-3 px-4 py-3.5 transition-colors hover:bg-[#f4f9fd] sm:px-5 lg:flex-row lg:items-center lg:justify-between lg:gap-6"
+        >
+            {/* Left: Status, Title, Meta */}
+            <div className="flex min-w-0 flex-1 items-center gap-3.5">
+                <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${cfg.dot}`} title={cfg.label} />
+                <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="truncate text-sm font-extrabold tracking-[-0.02em] text-[#17212B] transition-colors group-hover:text-[#005B91]">
+                            {title}
+                        </h3>
+                        <span className="inline-flex items-center gap-1 rounded-full border border-[#dce8ef] bg-[#f4f8fc] px-2 py-0.5 text-[10px] font-bold text-[#005B91]">
+                            AY {formatAcademicYear(semester.academicYear)}
                         </span>
-                    )}
+                        <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-bold ${cfg.badge}`}>
+                            {cfg.label}
+                        </span>
+                    </div>
+                    <p className="mt-0.5 truncate text-xs font-medium text-[#64748b]">
+                        {semester.department || "College-wide workspace"} · Updated {formatShortDate(semester.updatedAt || semester.createdAt)}
+                    </p>
                 </div>
             </div>
 
-            {/* Action Footer */}
-            <div className="px-5 pb-5 pt-0">
-                <motion.button
-                    onClick={() => onEnter(semester)}
-                    whileHover={{ y: -1 }}
-                    whileTap={{ scale: 0.985 }}
-                    className={`w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-bold transition-all duration-200 cursor-pointer ${
-                        semester.status === "archived"
-                            ? "bg-white text-[#005B91] hover:bg-white border border-[#dce8ef]"
-                            : "bg-[#005B91] hover:bg-[#005B91] text-white shadow-[0_6px_16px_-11px_rgba(30,27,75,0.75)] hover:shadow-md"
-                    }`}
+            {/* Middle: ATLAS Schedule Telemetry */}
+            <div className="flex shrink-0 items-center gap-4 pl-6 lg:pl-0">
+                {stats.hasData ? (
+                    <div className="flex items-center gap-4 text-xs tabular-nums">
+                        <div className="flex items-center gap-2">
+                            <div className="hidden h-1.5 w-16 overflow-hidden rounded-full bg-[#dce8ef] sm:block">
+                                <div
+                                    className="h-full rounded-full bg-gradient-to-r from-[#005B91] to-[#38bdf8]"
+                                    style={{ width: `${Math.min(100, Math.max(4, stats.allocationRate))}%` }}
+                                />
+                            </div>
+                            <span className="font-bold text-[#17212B]">{stats.allocationRate}%</span>
+                        </div>
+                        <span className={`inline-flex items-center gap-1 font-bold ${stats.conflictCount === 0 ? "text-emerald-700" : "text-red-600"}`}>
+                            {stats.conflictCount === 0 ? <ShieldCheck className="h-3.5 w-3.5" /> : <AlertTriangle className="h-3.5 w-3.5" />}
+                            {stats.conflictCount} {stats.conflictCount === 1 ? "clash" : "clashes"}
+                        </span>
+                        <span className="hidden rounded-md bg-[#f4f8fc] px-2 py-0.5 font-bold text-[#0D1C42] ring-1 ring-[#dce8ef] sm:inline-block">
+                            Q {stats.validationScore}
+                        </span>
+                    </div>
+                ) : (
+                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#7c919e]">
+                        <FileSpreadsheet className="h-3.5 w-3.5 text-[#005B91]" />
+                        Awaiting workbook
+                    </span>
+                )}
+            </div>
+
+            {/* Right: Actions */}
+            <div className="flex shrink-0 items-center justify-end gap-1.5 pl-6 lg:pl-0">
+                <button
+                    type="button"
+                    onClick={(e) => { e.stopPropagation(); onReset?.(semester.id); }}
+                    title="Reset workspace data"
+                    aria-label={`Reset ${title}`}
+                    className="inline-flex h-8 items-center gap-1 rounded-xl px-2.5 text-xs font-semibold text-[#64748b] transition-colors hover:bg-[#FEF3C7]/80 hover:text-amber-800 cursor-pointer"
+                >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    <span>Reset</span>
+                </button>
+
+                <button
+                    type="button"
+                    onClick={(e) => { e.stopPropagation(); onEnter(semester); }}
+                    className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-[#005B91] px-3.5 text-xs font-bold text-white transition-colors hover:bg-[#004A76] cursor-pointer"
                 >
                     {semester.status === "archived" ? (
                         <>
-                            <Eye className="w-3.5 h-3.5" />
-                            <span>View Timetable</span>
+                            <Eye className="h-3.5 w-3.5" />
+                            <span>View</span>
                         </>
                     ) : (
                         <>
-                            <span>Open workspace</span>
-                            <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+                            <span>Open</span>
+                            <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
                         </>
                     )}
-                </motion.button>
+                </button>
+
+                <WorkspaceMenu
+                    semester={semester}
+                    onStatusChange={onStatusChange}
+                    onRollover={onRollover}
+                    onExportBackup={onExportBackup}
+                    onReset={onReset}
+                    onDelete={onDelete}
+                />
             </div>
-        </motion.article>
+        </motion.div>
     );
 }
 
@@ -251,6 +525,7 @@ export default function SemesterDashboard({ onEnterSemester, createRequested = f
     const [showModal, setShowModal] = useState(false);
     const [filter, setFilter] = useState("all"); // 'all' | 'active' | 'draft' | 'archived'
     const [searchQuery, setSearchQuery] = useState("");
+    const [viewMode, setViewMode] = useState("grid"); // 'grid' | 'list'
     const backupInputRef = useRef(null);
 
     const refresh = () => {
@@ -269,10 +544,28 @@ export default function SemesterDashboard({ onEnterSemester, createRequested = f
     }, [createRequested, onCreateRequestHandled]);
 
     const handleCreate = (data) => {
-        const newSem = createSemester(data);
-        setShowModal(false);
-        refresh();
-        onEnterSemester(newSem);
+        try {
+            const newSem = createSemester(data);
+            setShowModal(false);
+            refresh();
+            onEnterSemester(newSem);
+        } catch (err) {
+            notifyError("Duplicate workspace", [err?.message || "A workspace with this name and academic year already exists."]);
+        }
+    };
+
+    const handleReset = (id) => {
+        const target = semesters.find((s) => s.id === id);
+        confirmDelete({
+            title: "Reset Semester Workspace",
+            message: `Reset "${target?.name || "this workspace"}"? All uploaded workbooks, constraints, and generated timetables will be cleared while keeping the workspace itself.`,
+            confirmLabel: "Reset Workspace",
+            onConfirm: () => {
+                resetSemester(id);
+                refresh();
+                notifySuccess(`Reset workspace "${target?.name || "Semester"}"`);
+            },
+        });
     };
 
     const handleDelete = (id) => {
@@ -363,13 +656,15 @@ export default function SemesterDashboard({ onEnterSemester, createRequested = f
     }, [semesters, filter, searchQuery]);
 
     return (
-        <div className="mx-auto max-w-[1520px] space-y-7 px-4 py-6 sm:px-6 lg:px-8">
-            <div className="flex flex-col gap-5 border-b border-[#dce8ef] pb-6 sm:flex-row sm:items-end sm:justify-between">
+        <div className="mx-auto max-w-[1440px] space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+            {/* Compact Workspace Header */}
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
-                    <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[#005B91]">Workspace library</p>
-                    <h1 className="text-2xl font-bold tracking-[-0.04em] text-[#17212B] sm:text-3xl">Timetable workspaces</h1>
-                    <p className="mt-2 max-w-2xl text-sm leading-6 text-[#005B91]">
-                        Keep each academic year’s setup, schedules, and exports together.
+                    <h1 className="text-xl font-extrabold tracking-[-0.03em] text-[#17212B] sm:text-2xl">
+                        Academic Timetable Workspaces
+                    </h1>
+                    <p className="mt-0.5 text-xs font-medium text-[#5b6b79] sm:text-sm">
+                        Coordinate academic years, scheduling constraints, and conflict-free timetables.
                     </p>
                 </div>
 
@@ -385,147 +680,197 @@ export default function SemesterDashboard({ onEnterSemester, createRequested = f
                     <button
                         type="button"
                         onClick={() => startTour()}
-                        className="inline-flex h-10 items-center gap-2 rounded-lg px-3 text-xs font-semibold text-[#005B91] transition-colors hover:bg-white hover:text-[#005B91] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005B91]/40"
+                        className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#dce8ef] bg-white px-3 text-xs font-semibold text-[#5b6b79] transition-colors hover:border-[#b6d7eb] hover:bg-[#EAF6FF]/60 hover:text-[#005B91] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005B91]/40 cursor-pointer"
                     >
-                        <Compass className="w-3.5 h-3.5" />
+                        <Compass className="h-3.5 w-3.5" />
                         <span>Tour</span>
                     </button>
                     <button
                         type="button"
                         data-tour="semesters-import-backup"
                         onClick={() => backupInputRef.current?.click()}
-                        className="inline-flex h-10 items-center gap-2 rounded-lg border border-[#dce8ef] bg-white px-3.5 text-xs font-semibold text-[#005B91] transition-colors hover:border-[#dce8ef] hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005B91]/40"
+                        className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#dce8ef] bg-white px-3 text-xs font-semibold text-[#17212B] transition-colors hover:border-[#b6d7eb] hover:bg-[#EAF6FF]/60 hover:text-[#005B91] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005B91]/40 cursor-pointer"
                     >
-                        <Upload className="w-3.5 h-3.5" />
-                        <span>Import backup</span>
+                        <Upload className="h-3.5 w-3.5 text-[#005B91]" />
+                        <span>Import</span>
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => setShowModal(true)}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#005B91] px-4 text-xs font-extrabold text-white shadow-[0_8px_20px_-10px_rgba(0,91,145,0.8)] transition-all hover:bg-[#004A76] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005B91]/50 cursor-pointer"
+                    >
+                        <Plus className="h-4 w-4" />
+                        <span>New workspace</span>
                     </button>
                 </div>
             </div>
 
-            {/* ── Consolidated Filter Tabs & Search Bar (Merged from duplicate rows) ── */}
+            {/* Unified ATLAS Filter, Search & View Bar */}
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                {/* Unified Segmented Filter Pills */}
-                <div data-tour="semesters-filters" className="flex w-fit max-w-full items-center gap-1 overflow-x-auto rounded-full border border-[#dce8ef] bg-white p-1 no-scrollbar">
+                <div
+                    data-tour="semesters-filters"
+                    className="inline-flex w-fit max-w-full items-center gap-1 overflow-x-auto rounded-2xl border border-[#dce8ef] bg-white p-1 shadow-2xs no-scrollbar"
+                >
                     {[
                         { key: "all", label: "All" },
                         { key: "active", label: "Active" },
                         { key: "draft", label: "Draft" },
                         { key: "archived", label: "Archived" },
                     ].map(({ key, label }) => {
-                        const count = counts[key];
                         const isSelected = filter === key;
                         return (
-                    <motion.button
-                        key={key}
-                        type="button"
-                        onClick={() => setFilter(key)}
-                        whileTap={{ scale: 0.96 }}
-                        className={`relative flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold transition-colors duration-200 ${
-                            isSelected ? "text-white" : "text-[#17212B] hover:bg-white hover:text-[#005B91]"
-                        }`}
-                    >
-                        {isSelected && <motion.span layoutId="workspace-filter-active" className="absolute inset-0 rounded-full bg-[#005B91] shadow-[0_2px_8px_rgba(0,61,105,0.22)]" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
-                        <span className="relative">{label}</span>
-                        <span className={`relative rounded-full px-1.5 py-0.2 text-[10px] font-bold ${
-                            isSelected ? "bg-white/15 text-white" : "bg-white text-[#17212B]"
-                        }`}>
-                            {count}
-                        </span>
-                    </motion.button>
+                            <button
+                                key={key}
+                                type="button"
+                                onClick={() => setFilter(key)}
+                                className={`relative inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+                                    isSelected ? "text-white" : "text-[#5b6b79] hover:text-[#005B91]"
+                                }`}
+                            >
+                                {isSelected && (
+                                    <motion.span
+                                        layoutId="atlas-workspace-filter"
+                                        className="absolute inset-0 rounded-xl bg-[#005B91] shadow-[0_4px_12px_-4px_rgba(0,91,145,0.5)]"
+                                        transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                                    />
+                                )}
+                                <span className="relative">{label}</span>
+                                <span className={`relative text-[10px] font-extrabold tabular-nums ${isSelected ? "text-[#d9f0ff]" : "text-[#8fa3b0]"}`}>
+                                    {counts[key]}
+                                </span>
+                            </button>
                         );
                     })}
                 </div>
 
-                {/* Search Bar */}
-                <div className="relative w-full sm:max-w-[280px]">
-                    <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8b9aa5]" />
-                    <input
-                        type="text"
-                        placeholder="Search workspaces"
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        className="h-11 w-full rounded-xl border border-[#dce8ef] bg-white py-2.5 pl-10 pr-9 text-sm font-medium text-[#17212B] placeholder-[#94a3ad] shadow-[0_2px_8px_rgba(0,62,100,0.03)] transition-all focus:border-[#005B91] focus:outline-none focus:ring-4 focus:ring-[#005B91]/10"
-                    />
-                    {searchQuery && (
-                        <motion.button
+                <div className="flex items-center gap-2">
+                    <div className="relative flex-1 sm:w-64">
+                        <Search className="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#7c919e]" />
+                        <input
+                            type="text"
+                            placeholder="Search workspaces..."
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            className="h-10 w-full rounded-xl border border-[#dce8ef] bg-white pl-9 pr-8 text-xs font-medium text-[#17212B] placeholder-[#8fa3b0] transition-colors focus:border-[#005B91] focus:outline-none focus:ring-4 focus:ring-[#005B91]/10"
+                        />
+                        {searchQuery && (
+                            <button
+                                type="button"
+                                onClick={() => setSearchQuery("")}
+                                aria-label="Clear search"
+                                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-[#8fa3b0] hover:text-[#17212B] cursor-pointer"
+                            >
+                                <X className="h-3.5 w-3.5" />
+                            </button>
+                        )}
+                    </div>
+
+                    <div
+                        role="group"
+                        aria-label="Workspace view mode"
+                        className="inline-flex h-10 shrink-0 items-center gap-0.5 rounded-xl border border-[#dce8ef] bg-white p-1"
+                    >
+                        <button
                             type="button"
-                            onClick={() => setSearchQuery("")}
-                            whileHover={{ scale: 1.08 }}
-                            whileTap={{ scale: 0.92 }}
-                            aria-label="Clear search"
-                            className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer rounded-md p-1 text-[#94a3ad] transition-colors hover:text-[#17212B]"
+                            onClick={() => setViewMode("grid")}
+                            aria-pressed={viewMode === "grid"}
+                            title="Grid view"
+                            className={`grid h-8 w-8 place-items-center rounded-lg transition-colors cursor-pointer ${
+                                viewMode === "grid"
+                                    ? "bg-[#EAF6FF] text-[#005B91]"
+                                    : "text-[#8fa3b0] hover:text-[#005B91]"
+                            }`}
                         >
-                            <X className="w-3.5 h-3.5" />
-                        </motion.button>
-                    )}
+                            <LayoutGrid className="h-4 w-4" />
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setViewMode("list")}
+                            aria-pressed={viewMode === "list"}
+                            title="List view"
+                            className={`grid h-8 w-8 place-items-center rounded-lg transition-colors cursor-pointer ${
+                                viewMode === "list"
+                                    ? "bg-[#EAF6FF] text-[#005B91]"
+                                    : "text-[#8fa3b0] hover:text-[#005B91]"
+                            }`}
+                        >
+                            <List className="h-4 w-4" />
+                        </button>
+                    </div>
                 </div>
             </div>
 
-            {/* ── Timetable Workspaces ── */}
-            {semesters.length > 0 && (
-                <p className="text-xs font-medium text-[#81909a]">
-                    Showing <span className="font-semibold text-[#005B91]">{filtered.length}</span> of {semesters.length} workspaces
-                </p>
-            )}
-
+            {/* Content Area */}
             {semesters.length === 0 ? (
-                /* Empty state when no timetable workspaces exist yet */
-                <div className="mx-auto flex max-w-xl flex-col items-center rounded-2xl border border-dashed border-[#dce8ef] bg-white p-9 text-center sm:p-12">
-                    <div className="mb-5 grid h-14 w-14 place-items-center rounded-2xl bg-white text-[#005B91]">
-                        <Layers className="h-6 w-6" />
+                <div className="relative mx-auto flex max-w-lg flex-col items-center overflow-hidden rounded-[24px] border border-dashed border-[#c9dfee] bg-white p-10 text-center">
+                    <div aria-hidden="true" className="atlas-grid-bg pointer-events-none absolute inset-0 opacity-40" />
+                    <div className="relative mb-4 grid h-12 w-12 place-items-center rounded-2xl bg-[#EAF6FF] text-[#005B91]">
+                        <Layers className="h-5 w-5" />
                     </div>
-                    <h3 className="mb-2 text-lg font-bold tracking-[-0.02em] text-[#17212B]">
-                        Start with a workspace
+                    <h3 className="relative text-base font-extrabold tracking-[-0.02em] text-[#17212B]">
+                        No workspaces yet
                     </h3>
-                    <p className="mb-6 max-w-md text-sm leading-6 text-[#17212B]">
-                        Create an academic year workspace to organize its workbook, scheduling rules, and timetable.
+                    <p className="relative mt-1.5 text-xs leading-5 text-[#64748b]">
+                        Create an academic year workspace to upload your workbook, configure rules, and generate timetables.
                     </p>
-                    <motion.button
+                    <button
+                        type="button"
                         onClick={() => setShowModal(true)}
-                        whileHover={{ y: -1 }}
-                        whileTap={{ scale: 0.98 }}
-                        className="flex h-10 cursor-pointer items-center gap-2 rounded-lg bg-[#005B91] px-4 text-xs font-bold text-white shadow-sm transition-colors hover:bg-[#005B91] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005B91]/50 focus-visible:ring-offset-2"
+                        className="relative mt-5 inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#005B91] px-4 text-xs font-bold text-white shadow-sm transition-colors hover:bg-[#004A76] cursor-pointer"
                     >
-                        <Plus className="w-4 h-4" />
+                        <Plus className="h-4 w-4" />
                         <span>Create first workspace</span>
-                    </motion.button>
+                    </button>
                 </div>
             ) : filtered.length === 0 ? (
-                /* Filter or search yielded no results */
-                <div className="mx-auto max-w-md rounded-2xl border border-[#dce8ef] bg-white p-8 text-center">
-                    <div className="mx-auto mb-3 grid h-11 w-11 place-items-center rounded-xl bg-white text-[#17212B]">
-                        <Search className="h-5 w-5" />
+                <div className="mx-auto max-w-md rounded-[22px] border border-[#dce8ef] bg-white p-8 text-center">
+                    <div className="mx-auto mb-3 grid h-10 w-10 place-items-center rounded-xl bg-[#EAF6FF] text-[#005B91]">
+                        <Search className="h-4 w-4" />
                     </div>
-                    <h4 className="mb-1 text-sm font-bold text-[#17212B]">
-                        No matching workspaces
-                    </h4>
-                    <p className="mb-4 text-xs leading-5 text-[#17212B]">
+                    <h4 className="text-sm font-extrabold text-[#17212B]">No matching workspaces</h4>
+                    <p className="mt-1 text-xs text-[#64748b]">
                         {searchQuery ? `No results for "${searchQuery}".` : `No ${filter} workspaces available.`}
                     </p>
-                    <motion.button
+                    <button
+                        type="button"
                         onClick={() => { setFilter("all"); setSearchQuery(""); }}
-                        whileHover={{ y: -1 }}
-                        whileTap={{ scale: 0.97 }}
-                        className="h-9 rounded-lg border border-[#dce8ef] bg-white px-3 text-xs font-semibold text-[#005B91] transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005B91]/40"
+                        className="mt-4 inline-flex h-8 items-center rounded-xl border border-[#dce8ef] bg-[#f4f8fc] px-3 text-xs font-bold text-[#005B91] hover:bg-[#EAF6FF] cursor-pointer"
                     >
-                        Clear Filters
-                    </motion.button>
+                        Clear filters
+                    </button>
+                </div>
+            ) : viewMode === "list" ? (
+                <div className="overflow-hidden rounded-[22px] border border-[#dce8ef] bg-white divide-y divide-[#eef4f8] shadow-[0_10px_30px_-24px_rgba(0,91,145,0.22)]">
+                    <AnimatePresence mode="popLayout">
+                        {filtered.map((sem) => (
+                            <SemesterListRow
+                                key={sem.id}
+                                semester={sem}
+                                onEnter={onEnterSemester}
+                                onReset={handleReset}
+                                onDelete={handleDelete}
+                                onStatusChange={handleStatusChange}
+                                onExportBackup={handleExportBackup}
+                                onRollover={handleRollover}
+                            />
+                        ))}
+                    </AnimatePresence>
                 </div>
             ) : (
-                /* Timetable workspace cards */
-                <motion.div layout className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
+                <motion.div layout className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
                     <AnimatePresence mode="popLayout">
-                    {filtered.map((sem) => (
-                        <SemesterCard
-                            key={sem.id}
-                            semester={sem}
-                            onEnter={onEnterSemester}
-                            onDelete={handleDelete}
-                            onStatusChange={handleStatusChange}
-                            onExportBackup={handleExportBackup}
-                            onRollover={handleRollover}
-                        />
-                    ))}
+                        {filtered.map((sem) => (
+                            <SemesterCard
+                                key={sem.id}
+                                semester={sem}
+                                onEnter={onEnterSemester}
+                                onReset={handleReset}
+                                onDelete={handleDelete}
+                                onStatusChange={handleStatusChange}
+                                onExportBackup={handleExportBackup}
+                                onRollover={handleRollover}
+                            />
+                        ))}
                     </AnimatePresence>
                 </motion.div>
             )}

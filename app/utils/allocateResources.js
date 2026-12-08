@@ -9,6 +9,7 @@
  * is always maintained regardless of ordering.
  */
 import { findCompatibleFallbackLabs } from "./parseLocationSheet.js";
+import { isFallbackLabAllowedForBranch } from "./courseLabResolver.js";
 
 export function allocateResources(timetable, resources = {}) {
     if (!timetable) return timetable;
@@ -91,7 +92,7 @@ export function allocateResources(timetable, resources = {}) {
     // Priority: primary mapped lab → compatible fallback lab → UNRESOLVED (never random).
     //
     // Returns: { labInitial, status, primaryLab, reason } | null (UNRESOLVED)
-    function findCourseAwareLab(session, usedSetSlot1, usedSetSlot2, res) {
+    function findCourseAwareLab(session, usedSetSlot1, usedSetSlot2, res, divKey = null) {
         const primaryLab  = session.primaryLabInitial || null;
         const resolution  = session.labResolution     || null;
         const locationData = res?.locationData        || null;
@@ -138,7 +139,15 @@ export function allocateResources(timetable, resources = {}) {
             }
         }
 
-        // ── 4. Compatible fallback labs ───────────────────────────────────────
+        // ── 4. Compatible fallback labs (IT branch only) ──────────────────────
+        const allowFallback = isFallbackLabAllowedForBranch({
+            department: session.department || res?.department,
+            _deptDivKey: session._deptDivKey || divKey,
+        });
+        if (!allowFallback && primaryLab) {
+            return null;
+        }
+
         let fallbacks = resolution?.fallbackOptions || [];
         if (fallbacks.length === 0 && locationData && (session.subjectName || session.subject)) {
             const dynamicFallbacks = findCompatibleFallbackLabs(
@@ -348,7 +357,8 @@ export function allocateResources(timetable, resources = {}) {
                             alloc,
                             usedRoomsPerSlot[slot],
                             usedRoomsPerSlot[nextSlot],
-                            resources
+                            resources,
+                            key
                         );
 
                         if (assignedLab) {
@@ -377,7 +387,8 @@ export function allocateResources(timetable, resources = {}) {
                         cell,
                         usedRoomsPerSlot[slot],
                         usedRoomsPerSlot[nextSlot],
-                        resources
+                        resources,
+                        key
                     );
 
                     if (assignedLab) {

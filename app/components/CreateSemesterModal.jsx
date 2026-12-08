@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { X, CalendarDays, Building2, Sparkles, AlertCircle, ArrowRight, ChevronDown, FileSpreadsheet } from "lucide-react";
+import { findDuplicateSemester } from "../utils/semesterStore";
 
 function getStandardAcademicYears() {
     const currentYear = new Date().getFullYear();
@@ -40,13 +41,24 @@ export default function CreateSemesterModal({ onClose, onCreate }) {
             setError("Add an academic year to continue.");
             return;
         }
+        const resolvedName = name.trim() || `Timetable · ${effectiveYear}`;
+        const resolvedDept = department.trim();
+        const duplicate = findDuplicateSemester({
+            name: resolvedName,
+            academicYear: effectiveYear,
+            department: resolvedDept,
+        });
+        if (duplicate) {
+            setError(`"${resolvedName}" for AY ${effectiveYear}${resolvedDept ? ` (${resolvedDept})` : ""} already exists. Use a different name or open the existing workspace.`);
+            return;
+        }
         setError("");
         onCreate({
-            name: name.trim() || `Timetable · ${effectiveYear}`,
+            name: resolvedName,
             academicYear: effectiveYear,
             // Kept only for compatibility with older saved workspace records.
             semNumber: 0,
-            department: department.trim(),
+            department: resolvedDept,
         });
     };
 
@@ -153,7 +165,7 @@ export default function CreateSemesterModal({ onClose, onCreate }) {
                             <input
                                 id="workspace-name"
                                 value={name}
-                                onChange={(event) => setName(event.target.value)}
+                                onChange={(event) => { setName(event.target.value); setError(""); }}
                                 placeholder={`Timetable · ${currentYear || "Academic year"}`}
                                 className="h-12 w-full rounded-2xl border border-[#dce8ef] bg-white pl-11 pr-4 text-sm font-semibold text-[#17212B] outline-none transition-all duration-200 placeholder:font-medium placeholder:text-[#a2b0ab] hover:border-[#dce8ef] focus:border-[#005B91] focus:bg-white focus:ring-4 focus:ring-[#005B91]/10"
                             />
@@ -167,7 +179,7 @@ export default function CreateSemesterModal({ onClose, onCreate }) {
                             <input
                                 id="workspace-department"
                                 value={department}
-                                onChange={(event) => setDepartment(event.target.value)}
+                                onChange={(event) => { setDepartment(event.target.value); setError(""); }}
                                 placeholder="e.g. Computer Science & Engineering"
                                 className="h-12 w-full rounded-2xl border border-[#dce8ef] bg-white pl-11 pr-4 text-sm font-semibold text-[#17212B] outline-none transition-all duration-200 placeholder:font-medium placeholder:text-[#a2b0ab] hover:border-[#dce8ef] focus:border-[#005B91] focus:bg-white focus:ring-4 focus:ring-[#005B91]/10"
                             />

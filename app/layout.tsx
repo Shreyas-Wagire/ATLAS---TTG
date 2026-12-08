@@ -13,7 +13,7 @@ const bricolageGrotesque = Bricolage_Grotesque({
 });
 
 export const metadata: Metadata = {
-  title: "ATLAS Engine v9 — Automated Academic Timetable Generator",
+  title: "ATLAS Engine — Automated Academic Timetable Generator",
   description: "College-wide academic timetable generation with coordinated department, faculty, and resource scheduling.",
   icons: {
     icon: "/fav-icon.png",
@@ -45,7 +45,7 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: "ATLAS Engine v9 — Automated Academic Timetable Generator",
+    title: "ATLAS Engine — Automated Academic Timetable Generator",
     description: "College-wide academic timetable generation with coordinated department, faculty, and resource scheduling.",
     siteName: "ATLAS Timetable System",
     locale: "en_US",
@@ -53,7 +53,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "ATLAS Engine v9",
+    title: "ATLAS Engine",
     description: "College-wide academic timetable generation with coordinated department, faculty, and resource scheduling.",
   },
 

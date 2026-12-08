@@ -5,12 +5,10 @@ import Link from "next/link";
 import { driver } from "driver.js";
 import "driver.js/dist/driver.css";
 import {
-    BookOpen, CheckCircle2, Compass, Play, RotateCcw, Sparkles, X
+    BookOpen, CheckCircle2, Compass, Play, RotateCcw, X
 } from "lucide-react";
-import WelcomeExperience from "./WelcomeExperience";
 import { FULL_TOUR_ID, MODULE_TOURS } from "../utils/tourDefinitions";
 import {
-    dismissWelcomePrompt,
     loadTourState,
     markTourCompleted,
     resetAllTours,
@@ -33,7 +31,6 @@ export function useProductTour() {
 
 export function ProductTourProvider({ children }) {
     const [tourState, setTourState] = useState({ dismissedWelcome: true, completedTours: [] });
-    const [showWelcome, setShowWelcome] = useState(false);
     const [isTourMenuOpen, setIsTourMenuOpen] = useState(false);
     const [isTourActive, setIsTourActive] = useState(false);
     const [noticeMessage, setNoticeMessage] = useState("");
@@ -45,9 +42,6 @@ export function ProductTourProvider({ children }) {
         const timer = window.setTimeout(() => {
             const loaded = loadTourState();
             setTourState(loaded);
-            if (!loaded.dismissedWelcome) {
-                setShowWelcome(true);
-            }
         }, 600);
         return () => window.clearTimeout(timer);
     }, []);
@@ -58,12 +52,6 @@ export function ProductTourProvider({ children }) {
 
     const registerCapabilities = useCallback((caps) => {
         capabilitiesRef.current = { ...capabilitiesRef.current, ...caps };
-    }, []);
-
-    const handleDismissWelcome = useCallback(() => {
-        const next = dismissWelcomePrompt();
-        setTourState(next);
-        setShowWelcome(false);
     }, []);
 
     const runDriverSteps = useCallback((steps, tourId) => {
@@ -232,11 +220,6 @@ export function ProductTourProvider({ children }) {
         >
             {children}
 
-            {/* First-Time Animated Loading Splash (Shown once per user) */}
-            {showWelcome && (
-                <WelcomeExperience onSkip={handleDismissWelcome} />
-            )}
-
             {/* Help & Guided Tour Launcher Modal */}
             {isTourMenuOpen && (
                 <div
@@ -343,17 +326,6 @@ export function ProductTourProvider({ children }) {
                                 >
                                     <RotateCcw className="h-3.5 w-3.5" />
                                     Reset Progress
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        setIsTourMenuOpen(false);
-                                        setShowWelcome(true);
-                                    }}
-                                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0D1C42] hover:underline"
-                                >
-                                    <Sparkles className="h-3.5 w-3.5" />
-                                    Replay Loading Intro
                                 </button>
                                 <Link
                                     href="/how-to-use"

@@ -108,17 +108,17 @@ export default function ProxyFinder({
     }, [fullTimetable, facultyTimetable, locationTimetable, resources, day, slotIdx, query]);
 
     return (
-        <div className="rounded-2xl bg-white border border-[#D3E6E2] p-5 space-y-5 shadow-2xs">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#edf1ef] pb-4">
+        <div className="rounded-2xl bg-white border border-[#dce8ef] p-5 space-y-5 shadow-2xs">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#dce8ef] pb-4">
                 <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-xl bg-[#eef2ff] border border-[#c7d2fe] flex items-center justify-center text-[#3730a3]">
+                    <div className="w-9 h-9 rounded-xl bg-white border border-[#dce8ef] flex items-center justify-center text-[#005B91]">
                         <UserCheck className="w-4 h-4" />
                     </div>
                     <div>
-                        <h3 className="text-sm font-extrabold text-[#0f172a]">
+                        <h3 className="text-sm font-extrabold text-[#005B91]">
                             Proxy / Substitute Teacher &amp; Free Room Finder
                         </h3>
-                        <p className="text-xs text-[#64748b]">
+                        <p className="text-xs text-[#005B91]">
                             Select any day and slot to instantly find available faculty and open classrooms/labs across the college.
                         </p>
                     </div>
@@ -128,25 +128,25 @@ export default function ProxyFinder({
                     <select
                         value={day}
                         onChange={(e) => setDay(e.target.value)}
-                        className="h-9 px-3 rounded-xl border border-[#b8ccc8] bg-[#f7f9f8] text-xs font-bold text-[#0f172a] cursor-pointer"
+                        className="h-9 px-3 rounded-xl border border-[#dce8ef] bg-white text-xs font-bold text-[#005B91] cursor-pointer"
                     >
                         {DAYS.map((d) => <option key={d} value={d}>{d}</option>)}
                     </select>
                     <select
                         value={slotIdx}
                         onChange={(e) => setSlotIdx(Number(e.target.value))}
-                        className="h-9 px-3 rounded-xl border border-[#b8ccc8] bg-[#f7f9f8] text-xs font-bold text-[#0f172a] cursor-pointer"
+                        className="h-9 px-3 rounded-xl border border-[#dce8ef] bg-white text-xs font-bold text-[#005B91] cursor-pointer"
                     >
                         {SLOTS.map((s, idx) => <option key={s} value={idx}>{s}</option>)}
                     </select>
                     <div className="relative flex items-center">
-                        <Search className="w-3.5 h-3.5 absolute left-3 text-[#64748b] pointer-events-none" />
+                        <Search className="w-3.5 h-3.5 absolute left-3 text-[#005B91] pointer-events-none" />
                         <input
                             type="text"
                             value={query}
                             onChange={(e) => setQuery(e.target.value)}
                             placeholder="Filter faculty or room..."
-                            className="h-9 pl-8 pr-3 rounded-xl border border-[#b8ccc8] bg-white text-xs font-semibold text-[#0f172a] focus:outline-none focus:border-[#4338ca]"
+                            className="h-9 pl-8 pr-3 rounded-xl border border-[#dce8ef] bg-white text-xs font-semibold text-[#005B91] focus:outline-none focus:border-[#005B91]"
                         />
                     </div>
                 </div>
@@ -154,7 +154,7 @@ export default function ProxyFinder({
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs">
                 {/* Free Faculty */}
-                <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-4 space-y-3">
+                <div className="rounded-xl border border-emerald-200 bg-[#E6F4F1]/40 p-4 space-y-3">
                     <div className="flex items-center justify-between">
                         <span className="font-extrabold text-emerald-900 flex items-center gap-1.5">
                             <Users className="w-4 h-4 text-emerald-600" />
@@ -163,7 +163,7 @@ export default function ProxyFinder({
                         <span className="text-[10px] font-bold text-emerald-700">{day} · {SLOTS[slotIdx]}</span>
                     </div>
                     {analysis.freeFaculty.length === 0 ? (
-                        <p className="text-[11px] text-[#64748b]">No free faculty matching filter at this slot.</p>
+                        <p className="text-[11px] text-[#005B91]">No free faculty matching filter at this slot.</p>
                     ) : (
                         <div className="flex flex-wrap gap-1.5 max-h-60 overflow-y-auto">
                             {analysis.freeFaculty.map((f) => (
@@ -181,21 +181,21 @@ export default function ProxyFinder({
                 </div>
 
                 {/* Free Rooms & Labs */}
-                <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-4 space-y-3">
+                <div className="rounded-xl border border-sky-200 bg-[#EAF6FF]/40 p-4 space-y-3">
                     <div className="flex items-center justify-between">
-                        <span className="font-extrabold text-indigo-950 flex items-center gap-1.5">
-                            <MapPin className="w-4 h-4 text-indigo-600" />
+                        <span className="font-extrabold text-sky-950 flex items-center gap-1.5">
+                            <MapPin className="w-4 h-4 text-sky-600" />
                             Free Rooms &amp; Labs ({analysis.freeRooms.length})
                         </span>
                     </div>
                     {analysis.freeRooms.length === 0 ? (
-                        <p className="text-[11px] text-[#64748b]">No free rooms matching filter at this slot.</p>
+                        <p className="text-[11px] text-[#005B91]">No free rooms matching filter at this slot.</p>
                     ) : (
                         <div className="flex flex-wrap gap-1.5 max-h-60 overflow-y-auto">
                             {analysis.freeRooms.map((room) => (
                                 <span
                                     key={room}
-                                    className="px-2.5 py-1 rounded-lg bg-white border border-indigo-200 text-indigo-950 font-extrabold text-[11px]"
+                                    className="px-2.5 py-1 rounded-lg bg-white border border-sky-200 text-sky-950 font-extrabold text-[11px]"
                                 >
                                     {room}
                                 </span>
@@ -205,21 +205,21 @@ export default function ProxyFinder({
                 </div>
 
                 {/* Busy Faculty */}
-                <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 space-y-3">
+                <div className="rounded-xl border border-[#dce8ef] bg-white/60 p-4 space-y-3">
                     <div className="flex items-center justify-between">
-                        <span className="font-extrabold text-slate-800 flex items-center gap-1.5">
-                            <Clock className="w-4 h-4 text-slate-500" />
+                        <span className="font-extrabold text-[#17212B] flex items-center gap-1.5">
+                            <Clock className="w-4 h-4 text-[#64748b]" />
                             Currently Teaching ({analysis.busyFaculty.length})
                         </span>
                     </div>
                     {analysis.busyFaculty.length === 0 ? (
-                        <p className="text-[11px] text-[#64748b]">No faculty teaching at this slot.</p>
+                        <p className="text-[11px] text-[#005B91]">No faculty teaching at this slot.</p>
                     ) : (
                         <div className="space-y-1.5 max-h-60 overflow-y-auto">
                             {analysis.busyFaculty.map((item) => (
-                                <div key={item.name} className="flex items-center justify-between gap-2 rounded-lg bg-white px-2.5 py-1.5 border border-slate-200 text-[11px]">
-                                    <span className="font-extrabold text-slate-900">{item.name}</span>
-                                    <span className="truncate text-slate-500 font-medium">{item.info}</span>
+                                <div key={item.name} className="flex items-center justify-between gap-2 rounded-lg bg-white px-2.5 py-1.5 border border-[#dce8ef] text-[11px]">
+                                    <span className="font-extrabold text-[#17212B]">{item.name}</span>
+                                    <span className="truncate text-[#64748b] font-medium">{item.info}</span>
                                 </div>
                             ))}
                         </div>

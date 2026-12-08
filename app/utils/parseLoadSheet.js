@@ -144,7 +144,69 @@ export function parseLoadSheet(rows) {
         }
     });
 
-    return subjects;
+    // Merge "Mini Project - I" and "Mini Project - II" (same year) into a single "Mini Project" (MP) practical
+    const isMiniProject = (name) => /^mini\s*project\b/i.test(String(name || "").trim());
+    const mergedSubjects = [];
+    const mpByYear = new Map();
+
+    subjects.forEach((subj) => {
+        if (isMiniProject(subj.courseName)) {
+            if (!mpByYear.has(subj.year)) mpByYear.set(subj.year, []);
+            mpByYear.get(subj.year).push(subj);
+        } else {
+            mergedSubjects.push(subj);
+        }
+    });
+
+    mpByYear.forEach((mpRows, year) => {
+        if (mpRows.length === 1) {
+            mergedSubjects.push({
+                ...mpRows[0],
+                courseCode: mpRows[0].courseCode || "MP",
+            });
+            return;
+        }
+        const combineTokens = (values) => {
+            const seen = [];
+            values.forEach((val) => {
+                String(val || "")
+                    .split("/")
+                    .map((s) => s.trim())
+                    .filter((s) => s && s !== "-" && s.toUpperCase() !== "N/A")
+                    .forEach((tok) => {
+                        if (!seen.includes(tok)) seen.push(tok);
+                    });
+            });
+            return seen.join("/");
+        };
+
+        const first = mpRows[0];
+        const maxBatches = year === "BTECH" ? 8 : 12;
+        const mergedBatches = {};
+        for (let b = 1; b <= maxBatches; b++) {
+            const combined = combineTokens(mpRows.map((r) => r.batches?.[b]));
+            if (combined) mergedBatches[b] = combined;
+        }
+
+        const mergedDivisions = {
+            A: combineTokens(mpRows.map((r) => r.divisions?.A)),
+            B: combineTokens(mpRows.map((r) => r.divisions?.B)),
+            C: combineTokens(mpRows.map((r) => r.divisions?.C)),
+        };
+
+        mergedSubjects.push({
+            ...first,
+            courseName: "Mini Project",
+            courseCode: "MP",
+            L: 0,
+            T: 0,
+            P: Math.max(...mpRows.map((r) => Number(r.P) || 0)) || 2,
+            divisions: mergedDivisions,
+            batches: mergedBatches,
+        });
+    });
+
+    return mergedSubjects;
 }
 
 export function normalizeYearHeader(str) {

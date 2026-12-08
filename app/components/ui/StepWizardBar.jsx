@@ -14,7 +14,7 @@ const STAGES = [
 
 export default function StepWizardBar({ activeStep, maxUnlockedStep, onStepClick }) {
   return (
-    <div className="bg-[#f0f4f3] border-b border-[#b8ccc8] py-2.5">
+    <div className="bg-white border-b border-[#dce8ef] py-2.5">
       <div className="max-w-[1520px] mx-auto px-6">
         <div className="flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
           {STAGES.map((stage, idx) => {
@@ -30,19 +30,19 @@ export default function StepWizardBar({ activeStep, maxUnlockedStep, onStepClick
                   disabled={!isUnlocked}
                   className={`flex items-center gap-2.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all duration-200 shrink-0 ${
                     isActive
-                      ? 'bg-[#eef2ff] text-[#3730a3] border border-[#4338ca] shadow-xs ring-2 ring-[#4338ca]/30'
+                      ? 'bg-white text-[#005B91] border border-[#005B91] shadow-xs ring-2 ring-[#005B91]/30'
                       : isCompleted
-                      ? 'bg-[#4338ca]/15 text-[#3730a3] border border-[#4338ca]/40 hover:bg-[#4338ca]/25'
-                      : 'bg-white text-[#64748b] border border-[#b8ccc8] opacity-70'
+                      ? 'bg-[#005B91]/15 text-[#005B91] border border-[#005B91]/40 hover:bg-[#005B91]/25'
+                      : 'bg-white text-[#005B91] border border-[#dce8ef] opacity-70'
                   } ${isUnlocked ? 'cursor-pointer' : 'cursor-not-allowed'}`}
                 >
                   <div
                     className={`w-5 h-5 rounded-lg flex items-center justify-center text-[10px] font-extrabold ${
                       isActive
-                        ? 'bg-[#4338ca] text-white'
+                        ? 'bg-[#005B91] text-white'
                         : isCompleted
-                        ? 'bg-[#3730a3] text-white'
-                        : 'bg-[#b8ccc8] text-[#64748b]'
+                        ? 'bg-[#005B91] text-white'
+                        : 'bg-white text-[#005B91]'
                     }`}
                   >
                     {isCompleted ? <Check className="w-3 h-3" /> : stage.id}
@@ -59,7 +59,7 @@ export default function StepWizardBar({ activeStep, maxUnlockedStep, onStepClick
                 </button>
 
                 {idx < STAGES.length - 1 && (
-                  <div className="w-6 h-[1px] bg-[#b8ccc8] shrink-0" />
+                  <div className="w-6 h-[1px] bg-white shrink-0" />
                 )}
               </React.Fragment>
             );

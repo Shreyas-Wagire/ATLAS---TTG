@@ -26,11 +26,14 @@ export function generateConflictReport(timetable, sessionPool, globalConstraints
     const batchSlotMap = {};   // division -> batch -> day -> slot -> [{subject, type, faculty}]
 
     function registerFaculty(faculty, day, slot, divisionKey, subject, type, isSync = false) {
-        if (!isRealFaculty(faculty)) return;
-        if (!facultySlotMap[faculty]) facultySlotMap[faculty] = {};
-        if (!facultySlotMap[faculty][day]) facultySlotMap[faculty][day] = {};
-        if (!facultySlotMap[faculty][day][slot]) facultySlotMap[faculty][day][slot] = [];
-        facultySlotMap[faculty][day][slot].push({ divisionKey, subject, type, isSync });
+        if (!faculty) return;
+        String(faculty).split("/").map((f) => f.trim()).filter(Boolean).forEach((fac) => {
+            if (!isRealFaculty(fac)) return;
+            if (!facultySlotMap[fac]) facultySlotMap[fac] = {};
+            if (!facultySlotMap[fac][day]) facultySlotMap[fac][day] = {};
+            if (!facultySlotMap[fac][day][slot]) facultySlotMap[fac][day][slot] = [];
+            facultySlotMap[fac][day][slot].push({ divisionKey, subject, type, isSync });
+        });
     }
 
 

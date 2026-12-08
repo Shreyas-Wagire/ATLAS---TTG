@@ -24,14 +24,17 @@ export function generateFacultyWorkloadReport(timetable, sessionPool) {
     }
 
     function recordSession(faculty, type, day, slot, divisionKey, subject) {
-        if (!faculty || faculty === "TBD" || faculty === "FIXED" || faculty === "TBD-FACULTY" || faculty === "DEPT-FACULTY") return;
-        initFaculty(faculty);
-        const entry = facultyMap[faculty];
-        entry.activeDays.add(day);
-        entry.sessions.push({ type, day, slot, divisionKey, subject });
-        if (type === "LECTURE") { entry.lectures++; entry.totalHours++; }
-        else if (type === "TUTORIAL") { entry.tutorials++; entry.totalHours++; }
-        else if (type === "PRACTICAL") { entry.practicals++; entry.totalHours += 2; }
+        if (!faculty) return;
+        String(faculty).split("/").map((f) => f.trim()).filter(Boolean).forEach((fac) => {
+            if (!fac || fac === "TBD" || fac === "FIXED" || fac === "TBD-FACULTY" || fac === "DEPT-FACULTY") return;
+            initFaculty(fac);
+            const entry = facultyMap[fac];
+            entry.activeDays.add(day);
+            entry.sessions.push({ type, day, slot, divisionKey, subject });
+            if (type === "LECTURE") { entry.lectures++; entry.totalHours++; }
+            else if (type === "TUTORIAL") { entry.tutorials++; entry.totalHours++; }
+            else if (type === "PRACTICAL") { entry.practicals++; entry.totalHours += 2; }
+        });
     }
 
     Object.entries(timetable || {}).forEach(([divisionKey, daysMap]) => {

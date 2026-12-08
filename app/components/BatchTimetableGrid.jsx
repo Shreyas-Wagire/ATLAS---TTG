@@ -10,9 +10,12 @@ export default function BatchTimetableGrid({ timetable, timetableObj }) {
     const [searchQuery, setSearchQuery] = useState("");
 
     const hasSaturday = Object.values(activeTimetable || {}).some((d) => Array.isArray(d?.Saturday));
-    const days = hasSaturday
-        ? ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
-        : ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
+    const days = useMemo(
+        () => (hasSaturday
+            ? ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+            : ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]),
+        [hasSaturday]
+    );
     const slots = [
         "9:15 - 10:15",
         "10:15 - 11:15",
@@ -48,7 +51,7 @@ export default function BatchTimetableGrid({ timetable, timetableObj }) {
             });
         });
         return map;
-    }, [activeTimetable]);
+    }, [activeTimetable, days]);
 
     const yearKeys = Object.keys(yearGroupMap);
 
@@ -78,7 +81,7 @@ export default function BatchTimetableGrid({ timetable, timetableObj }) {
 
         return parts.map((part, i) =>
             part.toLowerCase() === q.toLowerCase() ? (
-                <mark key={i} className="bg-amber-300 text-[#0f172a] px-0.5 rounded font-extrabold shadow-2xs">
+                <mark key={i} className="bg-amber-300 text-[#005B91] px-0.5 rounded font-extrabold shadow-2xs">
                     {part}
                 </mark>
             ) : (
@@ -88,7 +91,7 @@ export default function BatchTimetableGrid({ timetable, timetableObj }) {
     };
 
     const getSessionCellStyle = (session) => {
-        if (!session) return "bg-white text-[#64748B]";
+        if (!session) return "bg-white text-[#005B91]";
 
         if (session.fixed) {
             return "bg-[#FEF2F2] text-[#991B1B]";
@@ -102,7 +105,11 @@ export default function BatchTimetableGrid({ timetable, timetableObj }) {
             return "bg-[#E6F4F1] text-[#0F766E]";
         }
 
-        return "bg-[#F3E8FF] text-[#5B21B6]";
+        if (session.type === "TUTORIAL" || session.type === "TUT") {
+            return "bg-[#F3E8FF] text-[#5B21B6]";
+        }
+
+        return "bg-[#EBF5FF] text-[#1E40AF]";
     };
 
     const activeHighlightQuery = searchQuery.trim() || (selectedBatch !== "ALL" ? selectedBatch : "");
@@ -114,13 +121,13 @@ export default function BatchTimetableGrid({ timetable, timetableObj }) {
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex flex-wrap items-center gap-3">
                         <div className="relative flex items-center min-w-[200px]">
-                            <Search className="w-3.5 h-3.5 absolute left-3 text-[#64748B] pointer-events-none" />
+                            <Search className="w-3.5 h-3.5 absolute left-3 text-[#005B91] pointer-events-none" />
                             <input
                                 type="text"
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 placeholder="Search Batch (e.g. S1, T1)..."
-                                className="w-full pl-9 pr-3 py-1.5 bg-white border border-[#D3E6E2] rounded-lg text-xs font-bold text-[#0F172A] focus:outline-none focus:border-[#0D9488] shadow-2xs"
+                                className="w-full pl-9 pr-3 py-1.5 bg-white border border-[#dce8ef] rounded-lg text-xs font-bold text-[#005B91] focus:outline-none focus:border-[#0D9488] shadow-2xs"
                             />
                         </div>
 
@@ -131,7 +138,7 @@ export default function BatchTimetableGrid({ timetable, timetableObj }) {
                                     setSelectedYear(e.target.value);
                                     setSelectedBatch("ALL");
                                 }}
-                                className="pl-3 pr-8 py-1.5 bg-white border border-[#D3E6E2] rounded-lg text-xs font-bold text-[#0F172A] appearance-none cursor-pointer focus:outline-none focus:border-[#0D9488] shadow-2xs"
+                                className="pl-3 pr-8 py-1.5 bg-white border border-[#dce8ef] rounded-lg text-xs font-bold text-[#005B91] appearance-none cursor-pointer focus:outline-none focus:border-[#0D9488] shadow-2xs"
                             >
                                 <option value="ALL">All Academic Years</option>
                                 {yearKeys.map((yKey) => (
@@ -140,14 +147,14 @@ export default function BatchTimetableGrid({ timetable, timetableObj }) {
                                     </option>
                                 ))}
                             </select>
-                            <ChevronDown className="w-3.5 h-3.5 absolute right-2.5 text-[#64748B] pointer-events-none" />
+                            <ChevronDown className="w-3.5 h-3.5 absolute right-2.5 text-[#005B91] pointer-events-none" />
                         </div>
 
                         <div className="relative flex items-center">
                             <select
                                 value={selectedBatch}
                                 onChange={(e) => setSelectedBatch(e.target.value)}
-                                className="pl-3 pr-8 py-1.5 bg-white border border-[#D3E6E2] rounded-lg text-xs font-bold text-[#0F172A] appearance-none cursor-pointer focus:outline-none focus:border-[#0D9488] shadow-2xs"
+                                className="pl-3 pr-8 py-1.5 bg-white border border-[#dce8ef] rounded-lg text-xs font-bold text-[#005B91] appearance-none cursor-pointer focus:outline-none focus:border-[#0D9488] shadow-2xs"
                             >
                                 <option value="ALL">All Batches ({activeBatches.length})</option>
                                 {activeBatches.map((bName) => (
@@ -156,13 +163,13 @@ export default function BatchTimetableGrid({ timetable, timetableObj }) {
                                     </option>
                                 ))}
                             </select>
-                            <ChevronDown className="w-3.5 h-3.5 absolute right-2.5 text-[#64748B] pointer-events-none" />
+                            <ChevronDown className="w-3.5 h-3.5 absolute right-2.5 text-[#005B91] pointer-events-none" />
                         </div>
 
                         {searchQuery && (
                             <button
                                 onClick={() => setSearchQuery("")}
-                                className="text-[11px] font-bold text-[#0F766E] hover:underline"
+                                className="text-[11px] font-bold text-[#17212B] hover:underline"
                             >
                                 Clear
                             </button>
@@ -196,13 +203,13 @@ export default function BatchTimetableGrid({ timetable, timetableObj }) {
                     return (
                         <div
                             key={batchName}
-                            className="rounded-xl bg-white border border-[#D3E6E2] overflow-hidden shadow-2xs"
+                            className="rounded-xl bg-white border border-[#dce8ef] overflow-hidden shadow-2xs"
                         >
-                            <div className="px-4 py-2.5 bg-[#EBF4F2] border-b border-[#D3E6E2] flex items-center justify-between">
-                                <h3 className="text-xs font-extrabold text-[#0F172A]">
+                            <div className="px-4 py-2.5 bg-white border-b border-[#dce8ef] flex items-center justify-between">
+                                <h3 className="text-xs font-extrabold text-[#005B91]">
                                     Batch Matrix • {highlightText(batchName, activeHighlightQuery)}
                                 </h3>
-                                <span className="px-2 py-0.5 text-[9.5px] font-extrabold rounded-full bg-[#CCFBF1] text-[#0F766E] border border-[#99F6E4]">
+                                <span className="px-2 py-0.5 text-[9.5px] font-extrabold rounded-full bg-[#E6F4F1] text-[#17212B] border border-[#dce8ef]">
                                     {batchName}
                                 </span>
                             </div>
@@ -210,12 +217,12 @@ export default function BatchTimetableGrid({ timetable, timetableObj }) {
                             <div className="overflow-x-auto overscroll-x-contain touch-pan-x" tabIndex={0} aria-label="Scrollable batch timetable">
                                 <table className="w-full border-collapse table-fixed min-w-[750px] text-xs">
                                     <thead>
-                                        <tr className="bg-[#EBF4F2]/70 text-[#64748B] border-b border-[#D3E6E2]">
-                                            <th className="py-2 px-2 font-bold text-left w-24 border-r border-[#D3E6E2]">
+                                        <tr className="bg-white/70 text-[#005B91] border-b border-[#dce8ef]">
+                                            <th className="py-2 px-2 font-bold text-left w-24 border-r border-[#dce8ef]">
                                                 Slot
                                             </th>
                                             {days.map((day) => (
-                                                <th key={day} className="py-2 px-2 font-bold text-center border-r border-[#D3E6E2] last:border-r-0 w-[18.4%]">
+                                                <th key={day} className="py-2 px-2 font-bold text-center border-r border-[#dce8ef] last:border-r-0 w-[18.4%]">
                                                     {day}
                                                 </th>
                                             ))}
@@ -224,7 +231,7 @@ export default function BatchTimetableGrid({ timetable, timetableObj }) {
                                     <tbody className="divide-y divide-[#D3E6E2]">
                                         {slots.map((slotTime, slotIndex) => (
                                             <tr key={slotIndex}>
-                                                <td className="py-1.5 px-2 font-bold text-[#64748B] bg-[#EBF4F2]/30 border-r border-[#D3E6E2] whitespace-nowrap text-[10.5px]">
+                                                <td className="py-1.5 px-2 font-bold text-[#005B91] bg-white/30 border-r border-[#dce8ef] whitespace-nowrap text-[10.5px]">
                                                     {slotTime}
                                                 </td>
 
@@ -244,13 +251,13 @@ export default function BatchTimetableGrid({ timetable, timetableObj }) {
 
                                                     const hasBatchClash = matchedAllocations.length > 1;
                                                     const cellStyle = hasBatchClash
-                                                        ? "bg-rose-50 text-rose-800"
+                                                        ? "bg-[#FEF2F2] text-rose-800"
                                                         : getSessionCellStyle(matchedAllocations[0] ? { type: matchedAllocations[0].displayType } : null);
 
                                                     return (
                                                         <td
                                                             key={day}
-                                                            className={`p-2 border-r border-[#D3E6E2] last:border-r-0 align-middle text-center h-14 w-[18.4%] break-words whitespace-normal ${cellStyle}`}
+                                                            className={`p-2 border-r border-[#dce8ef] last:border-r-0 align-middle text-center h-14 w-[18.4%] break-words whitespace-normal ${cellStyle}`}
                                                         >
                                                             {matchedAllocations.length ? (
                                                                 <div className="space-y-1 text-[10px] font-bold leading-snug text-center">

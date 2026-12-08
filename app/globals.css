@@ -1,32 +1,31 @@
 @import "tailwindcss";
 
 /* ================================================
-   ATLAS ROYAL LIGHT DESIGN SYSTEM
+   ATLAS SKY LIGHT DESIGN SYSTEM
    ================================================ */
 
 :root {
   /* ---- 3-Tier Contrast Hierarchy ---- */
-  --color-canvas: #f5f6fb;         /* Cool porcelain canvas */
-  --color-surface: #ffffff;        /* Crisp Pure White Cards */
-  --color-surface-subtle: #f8f9fd; /* Quiet header and stepper surface */
-  --color-surface-hover: #eef0fa;  /* Restrained interactive surface */
+  --color-canvas: #FDFDFE;
+  --color-surface: #FDFDFE;
+  --color-surface-subtle: #F7FBFE;
+  --color-surface-hover: #EAF6FF;
 
   /* ---- Royal Palette ---- */
-  --color-mint-light: #eef2ff;     /* Royal mist */
-  --color-mint-badge: #c7d2fe;
-  --color-accent: #4338ca;         /* Royal indigo */
-  --color-accent-dark: #3730a3;    /* Deep royal */
-  --color-accent-light: #818cf8;
-  --color-accent-brass: #a98245;   /* Restrained academic brass */
+  --color-sky-light: #EAF6FF;
+  --color-sky-badge: #BFE7FF;
+  --color-accent: #005B91;
+  --color-accent-dark: #005B91;
+  --color-accent-light: #66C5FF;
 
   /* ---- Borders ---- */
-  --color-border: #e0e4ef;
-  --color-border-strong: #c6cde0;
-  --color-border-muted: #eceef5;
+  --color-border: #DDE8EF;
+  --color-border-strong: #BFD4E0;
+  --color-border-muted: #EDF3F7;
 
   /* ---- Brand & Primary Accent ---- */
-  --color-accent-bg: #eef2ff;
-  --color-accent-bg-hover: #e0e7ff;
+  --color-accent-bg: #EAF6FF;
+  --color-accent-bg-hover: #D9F0FF;
 
   /* ---- Session Types (preserved for timetable matrix readability) ---- */
   --color-lecture: #3b82f6;        /* Clean Blue */
@@ -46,7 +45,7 @@
   --color-fixed-border: #ef4444;
 
   /* ---- Typography ---- */
-  --color-text-heading: #191c3b;   /* Royal ink */
+  --color-text-heading: #191c3b;
   --color-text-primary: #343751;
   --color-text-body: #565b73;
   --color-text-secondary: #777d96;
@@ -57,7 +56,7 @@
   --shadow-sm: 0 2px 4px rgba(18, 45, 42, 0.04), 0 8px 20px rgba(18, 45, 42, 0.025);
   --shadow-md: 0 4px 12px rgba(18, 45, 42, 0.055), 0 16px 32px rgba(18, 45, 42, 0.035);
   --shadow-lg: 0 8px 24px rgba(18, 45, 42, 0.07), 0 28px 56px rgba(18, 45, 42, 0.04);
-  --shadow-accent: 0 4px 16px rgba(67, 56, 202, 0.24);
+  --shadow-accent: 0 4px 16px rgba(0, 159, 255, 0.22);
 
   /* ---- Border Radius ---- */
   --radius-sm: 6px;
@@ -67,7 +66,7 @@
   --radius-full: 9999px;
 
   /* ---- Gradients ---- */
-  --gradient-accent: linear-gradient(135deg, #4f46e5 0%, #312e81 100%);
+  --gradient-accent: linear-gradient(135deg, #005B91 0%, #005B91 100%);
   --gradient-success: linear-gradient(135deg, #10b981 0%, #059669 100%);
 }
 
@@ -82,7 +81,7 @@ html {
 }
 
 body {
-  background: #f5f6fb;
+  background: #FDFDFE;
   color: var(--color-text-body);
   font-family: var(--font-editorial), system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -104,7 +103,7 @@ h6 {
   height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #f5f6fb;
+  background: #F7FBFE;
 }
 ::-webkit-scrollbar-thumb {
   background: #c9cddd;
@@ -116,7 +115,7 @@ h6 {
 
 ::selection {
   color: #312e81;
-  background: #e0e7ff;
+  background: #D9F0FF;
 }
 
 button:focus-visible,
@@ -146,7 +145,7 @@ textarea:focus-visible {
 .atlas-modal-form input:not([type="checkbox"]):focus,
 .atlas-modal-form select:focus,
 .atlas-modal-form textarea:focus {
-  border-color: #818cf8;
+  border-color: #66C5FF;
   outline: none;
   box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.1);
 }
@@ -215,8 +214,8 @@ textarea:focus-visible {
 /* ---- Subtle Academic Grid Pattern ---- */
 .atlas-grid-bg {
   background-image:
-    linear-gradient(rgba(67, 56, 202, 0.03) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(67, 56, 202, 0.03) 1px, transparent 1px);
+    linear-gradient(rgba(0, 159, 255, 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 159, 255, 0.055) 1px, transparent 1px);
   background-size: 48px 48px;
 }
 
@@ -232,7 +231,7 @@ textarea:focus-visible {
   right: -1rem;
   width: 1rem;
   height: 2px;
-  background: linear-gradient(90deg, #4338ca, #c7d2fe);
+  background: linear-gradient(90deg, #005B91, #BFE7FF);
   transform: translateY(-50%);
 }
 
@@ -243,7 +242,7 @@ textarea:focus-visible {
     right: 50%;
     width: 2px;
     height: 0.75rem;
-    background: linear-gradient(180deg, #4338ca, #c7d2fe);
+    background: linear-gradient(180deg, #005B91, #BFE7FF);
     transform: translateX(50%);
   }
 }
@@ -262,7 +261,7 @@ textarea:focus-visible {
 .premium-card:hover {
   transform: translateY(-2px);
   box-shadow: 0 8px 24px rgba(67, 56, 202, 0.08), 0 2px 8px rgba(0, 0, 0, 0.03);
-  border-color: #c7d2fe;
+  border-color: #BFE7FF;
 }
 
 /* ---- Stat Number Styling ---- */
@@ -378,7 +377,7 @@ h2 {
 .driver-popover.atlas-driver-popover {
   background-color: #ffffff;
   color: #343751;
-  border: 1px solid #c7d2fe;
+  border: 1px solid #BFE7FF;
   border-radius: 16px;
   padding: 18px 20px;
   max-width: min(360px, calc(100vw - 24px));
@@ -389,7 +388,7 @@ h2 {
 .driver-popover.atlas-driver-popover .driver-popover-title {
   font-size: 14px;
   font-weight: 800;
-  color: #1e1b4b;
+  color: #17212B;
   letter-spacing: -0.02em;
   margin-bottom: 6px;
 }
@@ -404,7 +403,7 @@ h2 {
 .driver-popover.atlas-driver-popover .driver-popover-progress-text {
   font-size: 11px;
   font-weight: 700;
-  color: #4338ca;
+  color: #005B91;
 }
 
 .driver-popover.atlas-driver-popover .driver-popover-footer {
@@ -435,13 +434,13 @@ h2 {
 }
 
 .driver-popover.atlas-driver-popover .driver-popover-next-btn {
-  background-color: #4338ca;
+  background-color: #0D1C42;
   color: #ffffff;
-  border: 1px solid #4338ca;
+  border: 1px solid #0D1C42;
 }
 
 .driver-popover.atlas-driver-popover .driver-popover-next-btn:hover {
-  background-color: #3730a3;
+  background-color: #162B5E;
 }
 
 .driver-popover.atlas-driver-popover .driver-popover-close-btn {
@@ -449,5 +448,11 @@ h2 {
 }
 
 .driver-popover.atlas-driver-popover .driver-popover-close-btn:hover {
-  color: #1e1b4b;
+  color: #17212B;
+}
+
+@media (max-width: 767px) {
+  body:has(.mobile-guide-bottom-nav) .atlas-sound-control {
+    display: none;
+  }
 }

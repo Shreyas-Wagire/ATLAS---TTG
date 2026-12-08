@@ -74,18 +74,18 @@ export default function TeamModal({ isOpen, onClose }) {
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 8, scale: 0.99 }}
                 transition={transition}
-                className="my-auto flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-[28px] border border-white/80 bg-[#fbfcfb] shadow-[0_36px_100px_-38px_rgba(8,38,33,0.55)]"
+                className="my-auto flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-[28px] border border-[#dce8ef] bg-white shadow-[0_36px_100px_-38px_rgba(8,38,33,0.55)]"
             >
-                <header className="relative shrink-0 overflow-hidden border-b border-[#e6eeea] bg-white px-5 py-5 sm:px-8 sm:py-7">
+                <header className="relative shrink-0 overflow-hidden border-b border-[#dce8ef] bg-white px-5 py-5 sm:px-8 sm:py-7">
                             <div className="relative flex items-start justify-between gap-4">
                         <div className="flex items-start gap-3.5">
-                            <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[#eaf6f1] text-[#3730a3] ring-1 ring-inset ring-[#d4eae0]">
+                            <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white text-[#005B91] ring-1 ring-inset ring-[#d4eae0]">
                                 <BookOpen className="h-5 w-5" />
                             </div>
                             <div>
-                                <p className="mb-1 text-[9px] font-extrabold uppercase tracking-[0.18em] text-[#0d8b7e]">The people behind ATLAS</p>
-                                <h2 id="team-dialog-title" className="text-lg font-extrabold tracking-[-0.035em] text-[#1e1b4b] sm:text-xl">Meet the team</h2>
-                                <p className="mt-1 max-w-lg text-xs leading-5 text-[#71817d]">A small team building better tools for academic scheduling.</p>
+                                <p className="mb-1 text-[9px] font-extrabold uppercase tracking-[0.18em] text-[#17212B]">The people behind ATLAS</p>
+                                <h2 id="team-dialog-title" className="text-lg font-extrabold tracking-[-0.035em] text-[#17212B] sm:text-xl">Meet the team</h2>
+                                <p className="mt-1 max-w-lg text-xs leading-5 text-[#17212B]">A small team building better tools for academic scheduling.</p>
                             </div>
                         </div>
                         <motion.button
@@ -94,7 +94,7 @@ export default function TeamModal({ isOpen, onClose }) {
                             whileHover={{ rotate: 90, backgroundColor: "#f1f6f3" }}
                             whileTap={{ scale: 0.92 }}
                             transition={{ duration: 0.18 }}
-                            className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-[#81918c] transition-colors hover:text-[#294943] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4338ca]/40"
+                            className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-[#81918c] transition-colors hover:text-[#17212B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005B91]/40"
                             aria-label="Close team dialog"
                         ><X className="h-4 w-4" /></motion.button>
                     </div>
@@ -109,11 +109,11 @@ export default function TeamModal({ isOpen, onClose }) {
                                 animate={{ opacity: 1, y: 0 }}
                                 transition={{ ...transition, delay: reduceMotion ? 0 : index * 0.055 }}
                                 whileHover={reduceMotion ? undefined : { y: -3 }}
-                                className={`group relative flex min-h-[370px] flex-col overflow-hidden rounded-2xl border bg-[#fffefa] shadow-[0_5px_18px_-16px_rgba(20,57,51,0.35)] transition-shadow duration-200 hover:shadow-[0_16px_30px_-24px_rgba(20,57,51,0.32)] ${member.lead ? "border-[#bdcec5]" : "border-[#e2e7e1]"}`}
+                                className={`group relative flex min-h-[370px] flex-col overflow-hidden rounded-2xl border bg-white shadow-[0_5px_18px_-16px_rgba(20,57,51,0.35)] transition-shadow duration-200 hover:shadow-[0_16px_30px_-24px_rgba(20,57,51,0.32)] ${member.lead ? "border-[#dce8ef]" : "border-[#dce8ef]"}`}
                             >
-                                <div className="border-b border-[#e7e9df] bg-[#f4f3eb] px-4 py-3">
+                                <div className="border-b border-[#dce8ef] bg-white px-4 py-3">
                                     <div className="flex items-center justify-between gap-3">
-                                        <div className="flex items-center gap-2 text-[#566a61]">
+                                        <div className="flex items-center gap-2 text-[#17212B]">
                                             <BookOpen className="h-3.5 w-3.5" />
                                             <span className="text-[9px] font-bold uppercase tracking-[0.14em]">ATLAS · Academic Timetabling</span>
                                         </div>
@@ -124,13 +124,13 @@ export default function TeamModal({ isOpen, onClose }) {
                                 <div className="flex flex-1 flex-col p-4 sm:p-5">
                                     <div className="flex items-start justify-between gap-3">
                                         <div className="flex min-w-0 items-center gap-3">
-                                            <div className="relative grid h-[58px] w-[58px] shrink-0 place-items-center border border-[#d6ddd3] bg-[#f7f7f1] font-serif text-lg font-bold tracking-[-0.06em] text-[#315d50]">
+                                            <div className="relative grid h-[58px] w-[58px] shrink-0 place-items-center border border-[#dce8ef] bg-white font-serif text-lg font-bold tracking-[-0.06em] text-[#17212B]">
                                                 <span>{member.initials}</span>
-                                                <span className="absolute bottom-1 left-1 right-1 h-px bg-[#ccd6cd]" />
+                                                <span className="absolute bottom-1 left-1 right-1 h-px bg-white" />
                                             </div>
                                             <div className="min-w-0">
                                                 <p className="mb-1 text-[8px] font-bold uppercase tracking-[0.14em] text-[#89948c]">Project team</p>
-                                                <h3 className="font-serif text-[17px] font-bold leading-tight tracking-[-0.025em] text-[#203f35]">{member.name}</h3>
+                                                <h3 className="font-serif text-[17px] font-bold leading-tight tracking-[-0.025em] text-[#17212B]">{member.name}</h3>
                                             </div>
                                         </div>
 
@@ -138,24 +138,24 @@ export default function TeamModal({ isOpen, onClose }) {
                                             <p className="mb-1.5 text-center font-mono text-[7px] font-semibold tracking-[0.1em] text-[#9aa299]">WEEK</p>
                                             <div className="grid grid-cols-5 gap-[3px]">
                                                 {Array.from({ length: 20 }, (_, cell) => (
-                                                    <span key={cell} className={`h-[7px] w-[8px] border ${member.scheduleMark.includes(cell) ? "border-[#668777] bg-[#668777]" : "border-[#dce1d8] bg-[#fbfbf8]"}`} />
+                                                    <span key={cell} className={`h-[7px] w-[8px] border ${member.scheduleMark.includes(cell) ? "border-[#668777] bg-[#668777]" : "border-[#dce8ef] bg-white"}`} />
                                                 ))}
                                             </div>
                                         </div>
                                     </div>
 
                                     <div className="mt-4 border-l-2 border-[#8eae99] pl-3">
-                                        <p className="text-[11px] font-bold leading-[1.55] text-[#315d50]">{member.role}</p>
+                                        <p className="text-[11px] font-bold leading-[1.55] text-[#17212B]">{member.role}</p>
                                         <p className="mt-1 text-[10px] font-medium text-[#829087]">{member.subRole}</p>
                                     </div>
 
-                                    <p className="mt-4 flex-1 text-[11px] leading-[1.75] text-[#66736b]">{member.description}</p>
+                                    <p className="mt-4 flex-1 text-[11px] leading-[1.75] text-[#17212B]">{member.description}</p>
 
-                                    <div className="mt-4 border-t border-[#e7e9df] pt-3">
+                                    <div className="mt-4 border-t border-[#dce8ef] pt-3">
                                         <p className="mb-2 text-[8px] font-bold uppercase tracking-[0.14em] text-[#89948c]">Contribution areas</p>
                                         <ul className="grid grid-cols-2 gap-x-3 gap-y-1.5">
                                             {member.skills.map((skill) => (
-                                                <li key={skill} className="flex min-w-0 items-start gap-1.5 text-[9px] font-medium leading-4 text-[#52675c]"><span className="mt-[5px] h-1 w-1 shrink-0 bg-[#739381]" /><span>{skill}</span></li>
+                                                <li key={skill} className="flex min-w-0 items-start gap-1.5 text-[9px] font-medium leading-4 text-[#17212B]"><span className="mt-[5px] h-1 w-1 shrink-0 bg-[#739381]" /><span>{skill}</span></li>
                                             ))}
                                         </ul>
                                     </div>
@@ -165,14 +165,14 @@ export default function TeamModal({ isOpen, onClose }) {
                     </div>
                 </div>
 
-                <footer className="flex shrink-0 flex-col gap-3 border-t border-[#e7eeeb] bg-white/80 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+                <footer className="flex shrink-0 flex-col gap-3 border-t border-[#dce8ef] bg-white/80 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-8">
                     <p className="flex items-center gap-1.5 text-[11px] font-medium text-[#879791]">Built for academic institutions, with <Heart className="h-3 w-3 fill-[#e47777] text-[#e47777]" /> by ATLAS.</p>
                     <motion.button
                         type="button"
                         onClick={onClose}
                         whileHover={{ y: -1 }}
                         whileTap={{ scale: 0.98 }}
-                        className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[#1e1b4b] px-4 text-xs font-bold text-white transition-colors hover:bg-[#3730a3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4338ca]/50 focus-visible:ring-offset-2"
+                        className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[#005B91] px-4 text-xs font-bold text-white transition-colors hover:bg-[#005B91] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005B91]/50 focus-visible:ring-offset-2"
                     >Close</motion.button>
                 </footer>
             </motion.section>

@@ -51,7 +51,7 @@ import AppHeader from "./ui/AppHeader";
 import AppFooter from "./ui/AppFooter";
 import SemesterDashboard from "./SemesterDashboard";
 import ScheduleWorkbench from "./ScheduleWorkbench.jsx";
-import { saveSemester } from "../utils/semesterStore";
+import { getAllSemesters, saveSemester } from "../utils/semesterStore";
 
 function AtlasLoadingScreen({ onComplete, isBusy }) {
     const [progress, setProgress] = useState(0);
@@ -99,11 +99,11 @@ function AtlasLoadingScreen({ onComplete, isBusy }) {
             <div className="mx-auto w-fit max-w-full">
                 <motion.div animate={{ scale: progress === 100 ? 1.035 : 1 }} transition={{ duration: 0.26, ease: "easeInOut" }} className="relative">
                     <div className={`${titleClass} text-[#c5d8d2]`}>ATLAS</div>
-                    <div aria-hidden="true" className={`absolute inset-0 ${titleClass} overflow-hidden text-[#4338ca]`} style={{ clipPath: waterClip }}>ATLAS</div>
+                    <div aria-hidden="true" className={`absolute inset-0 ${titleClass} overflow-hidden text-[#005B91]`} style={{ clipPath: waterClip }}>ATLAS</div>
                 </motion.div>
                 <motion.div animate={{ opacity: progress === 100 ? 0 : 1 }} transition={{ duration: 0.2 }} className="mt-4 text-right">
-                    <p className="text-sm font-bold text-[#49645e]">Preparing timetable</p>
-                    <p className="mt-1 text-sm font-extrabold tabular-nums text-[#3730a3]">{progress}%</p>
+                    <p className="text-sm font-bold text-[#17212B]">Preparing timetable</p>
+                    <p className="mt-1 text-sm font-extrabold tabular-nums text-[#005B91]">{progress}%</p>
                 </motion.div>
             </div>
         </motion.div>
@@ -118,6 +118,8 @@ export default function FileUpload() {
     const [focusedPlacement, setFocusedPlacement] = useState(null);
     const [activeView, setActiveView] = useState("home"); // 'semesters' | 'home' | 'studio'
     const [activeSemester, setActiveSemester] = useState(null); // current semester object
+    const [latestSemester, setLatestSemester] = useState(null);
+    const [createSemesterRequested, setCreateSemesterRequested] = useState(false);
     const [sheets, setSheets] = useState({});
     const [selectedSheet, setSelectedSheet] = useState("");
     const [detectedSheets, setDetectedSheets] = useState({
@@ -183,6 +185,13 @@ export default function FileUpload() {
     const generationWorkerRef = useRef(null);
     const generationRejectRef = useRef(null);
     const generationCancelledRef = useRef(false);
+
+    useEffect(() => {
+        const timer = window.setTimeout(() => {
+            setLatestSemester(getAllSemesters()[0] || null);
+        }, 0);
+        return () => window.clearTimeout(timer);
+    }, []);
 
     const requestGeneration = (kind, payload) => new Promise((resolve, reject) => {
         const worker = new Worker(new URL("../workers/timetableGeneration.worker.js", import.meta.url), { type: "module" });
@@ -1173,7 +1182,7 @@ export default function FileUpload() {
     };
 
     return (
-        <div className="min-h-screen flex flex-col text-[#344945]" style={{ background: 'linear-gradient(180deg, #f7f9f8 0%, #f3f6f5 52%, #eef3f1 100%)' }}>
+        <div className="min-h-screen flex flex-col text-[#344945]" style={{ background: activeView === 'home' ? 'linear-gradient(180deg, #005B91 0%, #005B91 18%, #BFE7FF 36%, #EAF6FF 46%, #FDFDFE 58%, #FDFDFE 100%)' : '#FDFDFE' }}>
             {/* Unified Smart Header with Navigation Switcher & Integrated Stage Bar */}
             <AppHeader
                 activeView={activeView}
@@ -1189,7 +1198,11 @@ export default function FileUpload() {
                 onGenerate={() => isMultiDept ? runCollegeTimetableGeneration() : runTimetableGeneration()}
                 isGenerating={isGenerating}
                 timetable={timetable}
-                activeSemester={activeSemester}
+                latestSemester={latestSemester}
+                onCreateSemester={() => {
+                    setActiveView("semesters");
+                    setCreateSemesterRequested(true);
+                }}
                 onExitToSemesters={handleExitToSemesters}
                 departments={activeStep > 1 ? workspaceDepartments : []}
                 selectedDepartment={activeDepartment}
@@ -1230,7 +1243,12 @@ export default function FileUpload() {
                             exit={{ opacity: 0, y: -10 }}
                             transition={{ duration: 0.2 }}
                         >
-                            <SemesterDashboard onEnterSemester={handleEnterSemester} />
+                            <SemesterDashboard
+                                onEnterSemester={handleEnterSemester}
+                                createRequested={createSemesterRequested}
+                                onCreateRequestHandled={() => setCreateSemesterRequested(false)}
+                                onSemestersChanged={(latest) => setLatestSemester(latest)}
+                            />
                         </motion.div>
                     )}
 
@@ -1246,10 +1264,10 @@ export default function FileUpload() {
                         >
                             {/* Screen-level Back to Semesters Action */}
                             {activeSemester && (
-                            <div className="flex items-center justify-between gap-3 pb-3 border-b border-[#dce6e2]/75">
+                            <div className="flex items-center justify-between gap-3 pb-3 border-b border-[#dce8ef]/75">
                                     <button
                                         onClick={handleExitToSemesters}
-                                        className="flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-[#47645d] bg-white hover:bg-[#f6f9f7] border border-[#e1e9e6] rounded-xl transition-all cursor-pointer"
+                                        className="flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-[#17212B] bg-white hover:bg-white border border-[#dce8ef] rounded-xl transition-all cursor-pointer"
                                     >
                                         <ChevronLeft className="w-4 h-4" />
                                         <span>Back to Semesters</span>
@@ -1260,35 +1278,35 @@ export default function FileUpload() {
                             {/* STAGE 1: UPLOAD STATION */}
                             {activeStep === 1 && !hasData && (
                                 <div className="mx-auto max-w-4xl space-y-8 py-3 sm:py-8">
-                                    <div className="flex flex-col gap-5 border-b border-[#b8ccc8]/45 pb-6 sm:flex-row sm:items-end sm:justify-between">
+                                    <div className="flex flex-col gap-5 border-b border-[#dce8ef]/45 pb-6 sm:flex-row sm:items-end sm:justify-between">
                                         <div className="max-w-2xl">
                                             <div className="mb-3 flex items-center gap-2">
-                                                <span className="inline-flex h-7 items-center gap-2 rounded-full border border-[#b8ccc8]/70 bg-white/75 px-3 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#3730a3] shadow-xs">
-                                                    <span className="h-1.5 w-1.5 rounded-full bg-[#4338ca]" /> Semester setup
+                                                <span className="inline-flex h-7 items-center gap-2 rounded-full border border-[#dce8ef]/70 bg-white/75 px-3 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#005B91] shadow-xs">
+                                                    <span className="h-1.5 w-1.5 rounded-full bg-[#005B91]" /> Semester setup
                                                 </span>
                                                 <span className="text-[10px] font-bold tracking-[0.12em] text-[#94a3b8]">01 / 02</span>
                                             </div>
-                                            <h2 className="text-3xl font-extrabold leading-tight tracking-[-0.04em] text-[#102b2a] sm:text-4xl">
+                                            <h2 className="text-3xl font-extrabold leading-tight tracking-[-0.04em] text-[#17212B] sm:text-4xl">
                                                 Start with your timetable file.
                                             </h2>
-                                            <p className="mt-2 max-w-xl text-sm leading-6 text-[#607573]">
+                                            <p className="mt-2 max-w-xl text-sm leading-6 text-[#17212B]">
                                                 Add the semester workbook and ATLAS will map its course, constraint, and resource data for you.
                                             </p>
                                         </div>
-                                        <div className="flex shrink-0 flex-wrap items-center gap-2 text-[11px] font-semibold text-[#607573] sm:pb-1">
+                                        <div className="flex shrink-0 flex-wrap items-center gap-2 text-[11px] font-semibold text-[#17212B] sm:pb-1">
                                             <button
                                                 type="button"
                                                 onClick={() => {
                                                     downloadOfficialTemplateWorkbook();
                                                     notifySuccess("Downloaded ATLAS_Official_Template.xlsx");
                                                 }}
-                                                className="inline-flex items-center gap-1.5 rounded-lg border border-[#4338ca]/30 bg-[#eef2ff] px-3 py-1.5 text-[11px] font-extrabold text-[#3730a3] hover:bg-[#e0e7ff] transition-colors cursor-pointer"
+                                                className="inline-flex items-center gap-1.5 rounded-lg border border-[#005B91]/30 bg-white px-3 py-1.5 text-[11px] font-extrabold text-[#005B91] hover:bg-[#EAF6FF] transition-colors cursor-pointer"
                                             >
                                                 <Download className="h-3.5 w-3.5" />
                                                 <span>Sample Template (.xlsx)</span>
                                             </button>
-                                            <span className="rounded-lg border border-[#b8ccc8]/60 bg-white/70 px-2.5 py-1.5">XLSX</span>
-                                            <span className="rounded-lg border border-[#b8ccc8]/60 bg-white/70 px-2.5 py-1.5">XLS</span>
+                                            <span className="rounded-lg border border-[#dce8ef]/60 bg-white/70 px-2.5 py-1.5">XLSX</span>
+                                            <span className="rounded-lg border border-[#dce8ef]/60 bg-white/70 px-2.5 py-1.5">XLS</span>
                                             <span className="text-[#94a3b8]">Up to 10 MB</span>
                                         </div>
                                     </div>
@@ -1298,44 +1316,44 @@ export default function FileUpload() {
                                         onDragOver={(event) => { event.preventDefault(); setIsDraggingFile(true); }}
                                         onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setIsDraggingFile(false); }}
                                         onDrop={(event) => { event.preventDefault(); setIsDraggingFile(false); handleFile(event); }}
-                                        className={`relative overflow-hidden rounded-[28px] border bg-white/90 p-1.5 shadow-[0_24px_70px_-42px_rgba(15,70,65,0.35)] transition-all duration-300 ${isDraggingFile ? "border-[#4338ca] bg-[#effbf8] shadow-[0_24px_70px_-32px_rgba(13,148,136,0.32)]" : "border-[#d2e0dc] hover:border-[#9cc7bd]"}`}
+                                        className={`relative overflow-hidden rounded-[28px] border bg-white/90 p-1.5 shadow-[0_24px_70px_-42px_rgba(15,70,65,0.35)] transition-all duration-300 ${isDraggingFile ? "border-[#005B91] bg-white shadow-[0_24px_70px_-32px_rgba(13,148,136,0.32)]" : "border-[#dce8ef] hover:border-[#9cc7bd]"}`}
                                     >
                                         <button
                                             type="button"
                                             onClick={() => fileInputRef.current?.click()}
-                                            className="group grid w-full cursor-pointer grid-cols-1 items-center gap-6 rounded-[22px] border border-dashed border-[#c5d8d2] px-6 py-8 text-left transition-colors hover:border-[#4338ca]/60 sm:grid-cols-[1fr_auto] sm:px-10 sm:py-10"
+                                            className="group grid w-full cursor-pointer grid-cols-1 items-center gap-6 rounded-[22px] border border-dashed border-[#dce8ef] px-6 py-8 text-left transition-colors hover:border-[#005B91]/60 sm:grid-cols-[1fr_auto] sm:px-10 sm:py-10"
                                         >
                                             <span className="flex items-start gap-5">
-                                                <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-[#e7f5f1] text-[#3730a3] ring-1 ring-inset ring-[#cce6de] transition-transform duration-300 group-hover:scale-105">
+                                                <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-white text-[#005B91] ring-1 ring-inset ring-[#cce6de] transition-transform duration-300 group-hover:scale-105">
                                                     <FileSpreadsheet className="h-6 w-6" />
                                                 </span>
                                                 <span className="min-w-0 pt-0.5">
-                                                    <span className="block text-base font-bold tracking-tight text-[#142f2d]">
+                                                    <span className="block text-base font-bold tracking-tight text-[#17212B]">
                                                         {uploadedFileName || "Drop your workbook here"}
                                                     </span>
-                                                    <span className="mt-1.5 block text-sm leading-5 text-[#718581]">
+                                                    <span className="mt-1.5 block text-sm leading-5 text-[#17212B]">
                                                         {uploadedFileName ? "Choose another file or drop it here to replace." : "Drag and drop your Excel file, or browse from your device."}
                                                     </span>
                                                 </span>
                                             </span>
-                                            <span className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#102f2d] px-5 text-sm font-bold text-white shadow-sm transition-all group-hover:bg-[#0d766e] group-hover:shadow-md sm:ml-auto">
+                                            <span className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#102f2d] px-5 text-sm font-bold text-[#062638] shadow-sm transition-all group-hover:bg-[#0d766e] group-hover:shadow-md sm:ml-auto">
                                                 <Upload className="h-4 w-4" />
                                                 Browse files
                                             </span>
                                         </button>
                                     </div>
 
-                                    <div data-tour="stage1-manual-import" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#d2e0dc] bg-white/85 px-5 py-3.5 shadow-sm">
+                                    <div data-tour="stage1-manual-import" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#dce8ef] bg-white/85 px-5 py-3.5 shadow-sm">
                                         <div className="min-w-0">
-                                            <p className="text-xs font-extrabold text-[#142f2d]">Already have a manually created timetable (.xlsx)?</p>
-                                            <p className="text-[11px] text-[#718581]">
+                                            <p className="text-xs font-extrabold text-[#17212B]">Already have a manually created timetable (.xlsx)?</p>
+                                            <p className="text-[11px] text-[#17212B]">
                                                 Import your existing division or master Excel sheet directly to inspect conflicts, check faculty/room clashes, and edit slots interactively.
                                             </p>
                                         </div>
                                         <button
                                             type="button"
                                             onClick={() => manualTimetableInputRef.current?.click()}
-                                            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 text-xs font-extrabold text-indigo-700 transition-colors hover:bg-indigo-100"
+                                            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-sky-200 bg-[#EAF6FF] px-3.5 text-xs font-extrabold text-sky-700 transition-colors hover:bg-[#EAF6FF]"
                                         >
                                             <FileSpreadsheet className="h-3.5 w-3.5" />
                                             Import Manual Timetable (.xlsx)
@@ -1346,10 +1364,10 @@ export default function FileUpload() {
                                         <section aria-label="Workbook validation results" className="space-y-2">
                                             {uploadValidation.map((item, index) => {
                                                 const style = item.level === "error"
-                                                    ? "border-rose-200 bg-rose-50 text-rose-900"
+                                                    ? "border-rose-200 bg-[#FEF2F2] text-rose-900"
                                                     : item.level === "warning"
-                                                        ? "border-amber-200 bg-amber-50 text-amber-900"
-                                                        : "border-indigo-200 bg-indigo-50 text-indigo-900";
+                                                        ? "border-amber-200 bg-[#FEF3C7] text-amber-900"
+                                                        : "border-sky-200 bg-[#EAF6FF] text-sky-900";
                                                 return <article key={`${item.title}-${index}`} className={`rounded-xl border px-4 py-3 ${style}`}>
                                                     <div className="flex items-start gap-2.5"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /><div><p className="text-xs font-extrabold">{item.sheet ? `${item.sheet} · ` : ""}{item.title}</p><p className="mt-1 text-[11px] leading-5 opacity-80">{item.detail}</p></div></div>
                                                 </article>;
@@ -1359,22 +1377,22 @@ export default function FileUpload() {
 
                                     <div className="flex flex-col justify-between gap-3 px-1 text-xs text-[#81938f] sm:flex-row sm:items-center">
                                         <span>Includes course load, constraints, and room resources.</span>
-                                        <span className="inline-flex items-center gap-2 font-semibold text-[#607573]"><ShieldCheck className="h-4 w-4 text-[#4338ca]" /> Files are checked before processing</span>
+                                        <span className="inline-flex items-center gap-2 font-semibold text-[#17212B]"><ShieldCheck className="h-4 w-4 text-[#005B91]" /> Files are checked before processing</span>
                                     </div>
 
                                     {/* Sheet Detection Checklist */}
                                     {false && hasData && (
-                                        <div className="p-4 rounded-2xl bg-white border border-[#b8ccc8] shadow-xs space-y-3">
-                                            <h4 className="text-xs font-extrabold uppercase text-[#64748b] tracking-wider">
+                                        <div className="p-4 rounded-2xl bg-white border border-[#dce8ef] shadow-xs space-y-3">
+                                            <h4 className="text-xs font-extrabold uppercase text-[#005B91] tracking-wider">
                                                 {isMultiDept ? "Multi-Department Detection" : "Sheet Detection Checklist"}
                                             </h4>
 
                                             {isMultiDept && (
                                                 <div className="flex items-center gap-2 mb-2">
-                                                    <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#fef3c7] text-[#92400e] border border-[#fcd34d] text-xs font-extrabold">
+                                                    <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#FEF3C7] text-[#17212B] border border-[#fcd34d] text-xs font-extrabold">
                                                         <School className="w-3.5 h-3.5" /> College-Wide Mode
                                                     </span>
-                                                    <span className="text-xs text-[#64748b] font-medium">
+                                                    <span className="text-xs text-[#005B91] font-medium">
                                                         {departmentOrder.length} departments detected: {departmentOrder.join(", ")}
                                                     </span>
                                                 </div>
@@ -1383,28 +1401,28 @@ export default function FileUpload() {
                                             {isMultiDept ? (
                                                 <div className="flex flex-wrap items-center gap-2">
                                                     {departmentOrder.map((dept) => (
-                                                        <span key={dept} className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#eef2ff] text-[#3730a3] border border-[#c7d2fe] text-xs font-extrabold">
+                                                        <span key={dept} className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white text-[#005B91] border border-[#dce8ef] text-xs font-extrabold">
                                                             <CheckCircle2 className="w-3.5 h-3.5" /> {dept}
                                                         </span>
                                                     ))}
                                                     {(collegeData?.globalConstraints || []).length > 0 && (
-                                                        <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#fef3c7] text-[#92400e] border border-[#fcd34d] text-xs font-extrabold">
+                                                        <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#FEF3C7] text-[#17212B] border border-[#fcd34d] text-xs font-extrabold">
                                                             <Globe className="w-3.5 h-3.5" /> Global ({(collegeData?.globalConstraints || []).length})
                                                         </span>
                                                     )}
                                                 </div>
                                             ) : (
                                                 <div className="flex flex-wrap items-center gap-2">
-                                                    <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#eef2ff] text-[#3730a3] border border-[#c7d2fe] text-xs font-extrabold">
+                                                    <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white text-[#005B91] border border-[#dce8ef] text-xs font-extrabold">
                                                         <CheckCircle2 className="w-3.5 h-3.5" /> Sheet 1: Course Load ✓
                                                     </span>
-                                                    <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#eef2ff] text-[#3730a3] border border-[#c7d2fe] text-xs font-extrabold">
+                                                    <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white text-[#005B91] border border-[#dce8ef] text-xs font-extrabold">
                                                         <CheckCircle2 className="w-3.5 h-3.5" /> Sheet 2: Constraints ✓
                                                     </span>
-                                                    <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#eef2ff] text-[#3730a3] border border-[#c7d2fe] text-xs font-extrabold">
+                                                    <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white text-[#005B91] border border-[#dce8ef] text-xs font-extrabold">
                                                         <CheckCircle2 className="w-3.5 h-3.5" /> Sheet 3: Resources ✓
                                                     </span>
-                                                    <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#eef2ff] text-[#3730a3] border border-[#c7d2fe] text-xs font-extrabold">
+                                                    <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white text-[#005B91] border border-[#dce8ef] text-xs font-extrabold">
                                                         <CheckCircle2 className="w-3.5 h-3.5" /> Sync Rules ✓
                                                     </span>
                                                 </div>
@@ -1412,12 +1430,12 @@ export default function FileUpload() {
 
                                             {/* v6.5: Show department diagnostics */}
                                             {isMultiDept && collegeData?.globalDiagnostics?.length > 0 && (
-                                                <div className="mt-2 p-2 rounded-lg bg-[#fef2f2] border border-[#fecaca]">
-                                                    <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#b91c1c] mb-1">
+                                                <div className="mt-2 p-2 rounded-lg bg-white border border-[#dce8ef]">
+                                                    <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#17212B] mb-1">
                                                         <AlertTriangle className="w-3.5 h-3.5" /> Diagnostics
                                                     </div>
                                                     {collegeData.globalDiagnostics.slice(0, 5).map((d, i) => (
-                                                        <div key={i} className="text-[10px] text-[#b91c1c] font-medium">
+                                                        <div key={i} className="text-[10px] text-[#17212B] font-medium">
                                                             [{d.level}] {d.message}
                                                         </div>
                                                     ))}
@@ -1436,15 +1454,15 @@ export default function FileUpload() {
                             )}
 
                             {hasData && !isImporting && activeStep === 1 && (
-                                <motion.section initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} className="mx-auto max-w-4xl space-y-4 border-t border-[#b8ccc8]/45 pt-7">
+                                <motion.section initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} className="mx-auto max-w-4xl space-y-4 border-t border-[#dce8ef]/45 pt-7">
                                     <div className="flex items-end justify-between gap-3 px-1">
                                         <div>
-                                            <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#4338ca]">Your workspaces</p>
-                                            <h3 className="mt-1 text-xl font-bold tracking-tight text-[#142f2d]">Choose a department</h3>
+                                            <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#005B91]">Your workspaces</p>
+                                            <h3 className="mt-1 text-xl font-bold tracking-tight text-[#17212B]">Choose a department</h3>
                                         </div>
-                                        <div className="flex items-center gap-3 pb-1"><span className="text-xs font-medium text-[#81938f]">{isMultiDept ? `${departmentOrder.length} available` : "1 available"}</span><button type="button" onClick={() => fileInputRef.current?.click()} className="text-[11px] font-bold text-indigo-700 transition-colors hover:text-indigo-900">Replace workbook</button></div>
+                                        <div className="flex items-center gap-3 pb-1"><span className="text-xs font-medium text-[#81938f]">{isMultiDept ? `${departmentOrder.length} available` : "1 available"}</span><button type="button" onClick={() => fileInputRef.current?.click()} className="text-[11px] font-bold text-sky-700 transition-colors hover:text-sky-900">Replace workbook</button></div>
                                     </div>
-                                    {uploadValidation.filter((item) => item.level === "error" || item.level === "warning").length > 0 && <div className="space-y-2">{uploadValidation.filter((item) => item.level === "error" || item.level === "warning").map((item, index) => <div key={`${item.title}-${index}`} className={`rounded-xl border px-3 py-2 text-[11px] ${item.level === "error" ? "border-rose-200 bg-rose-50 text-rose-900" : "border-amber-200 bg-amber-50 text-amber-900"}`}><span className="font-extrabold">{item.sheet ? `${item.sheet} · ` : ""}{item.title}:</span> {item.detail}</div>)}</div>}
+                                    {uploadValidation.filter((item) => item.level === "error" || item.level === "warning").length > 0 && <div className="space-y-2">{uploadValidation.filter((item) => item.level === "error" || item.level === "warning").map((item, index) => <div key={`${item.title}-${index}`} className={`rounded-xl border px-3 py-2 text-[11px] ${item.level === "error" ? "border-rose-200 bg-[#FEF2F2] text-rose-900" : "border-amber-200 bg-[#FEF3C7] text-amber-900"}`}><span className="font-extrabold">{item.sheet ? `${item.sheet} · ` : ""}{item.title}:</span> {item.detail}</div>)}</div>}
                                     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                                         {(isMultiDept ? departmentOrder : [activeSemester?.department || "Department"]).map((dept) => {
                                             const courseCount = isMultiDept ? (collegeData?.departments?.[dept]?.subjects?.length || 0) : subjects.length;
@@ -1453,10 +1471,10 @@ export default function FileUpload() {
                                             const reviewed = reviewedDepartments.includes(dept);
                                             const stageLabel = reviewed ? "Reviewed" : generated ? "Ready for review" : configured ? "Rules reviewed" : "Ready to configure";
                                             return (
-                                            <button key={dept} onClick={() => { setSelectedDeptFilter(dept); setActiveStep(2); }} className="group relative flex min-h-[112px] items-center gap-4 overflow-hidden rounded-2xl border border-[#d2e0dc] bg-white/85 p-4 text-left shadow-[0_8px_24px_-20px_rgba(15,70,65,0.5)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#83b8ab] hover:bg-white hover:shadow-[0_18px_38px_-24px_rgba(15,70,65,0.32)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4338ca]">
-                                                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#edf6f3] text-[#3730a3] ring-1 ring-inset ring-[#dcebe6] transition-colors group-hover:bg-[#dff2ec]"><School className="h-5 w-5" /></span>
-                                                <span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold tracking-tight text-[#142f2d]">{dept}</span><span className="mt-1 block text-xs font-medium text-[#81938f]">{courseCount} courses · {stageLabel}</span><span className="mt-2 flex gap-1" aria-label={`${dept} workflow progress`}>{["Import", "Rules", "Generate", "Review"].map((stage, index) => { const done = index === 0 || (index === 1 && configured) || (index === 2 && generated) || (index === 3 && reviewed); return <span key={stage} title={stage} className={`h-1 flex-1 rounded-full ${done ? "bg-indigo-500" : "bg-slate-200"}`} />; })}</span></span>
-                                                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-[#4338ca] transition-all group-hover:bg-[#102f2d] group-hover:text-white"><ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" /></span>
+                                            <button key={dept} onClick={() => { setSelectedDeptFilter(dept); setActiveStep(2); }} className="group relative flex min-h-[112px] items-center gap-4 overflow-hidden rounded-2xl border border-[#dce8ef] bg-white/85 p-4 text-left shadow-[0_8px_24px_-20px_rgba(15,70,65,0.5)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#83b8ab] hover:bg-white hover:shadow-[0_18px_38px_-24px_rgba(15,70,65,0.32)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005B91]">
+                                                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white text-[#005B91] ring-1 ring-inset ring-[#dcebe6] transition-colors group-hover:bg-white"><School className="h-5 w-5" /></span>
+                                                <span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold tracking-tight text-[#17212B]">{dept}</span><span className="mt-1 block text-xs font-medium text-[#81938f]">{courseCount} courses · {stageLabel}</span><span className="mt-2 flex gap-1" aria-label={`${dept} workflow progress`}>{["Import", "Rules", "Generate", "Review"].map((stage, index) => { const done = index === 0 || (index === 1 && configured) || (index === 2 && generated) || (index === 3 && reviewed); return <span key={stage} title={stage} className={`h-1 flex-1 rounded-full ${done ? "bg-sky-500" : "bg-slate-200"}`} />; })}</span></span>
+                                                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-[#005B91] transition-all group-hover:bg-[#102f2d] group-hover:text-[#062638]"><ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" /></span>
                                             </button>
                                             );
                                         })}
@@ -1469,10 +1487,10 @@ export default function FileUpload() {
                                 <div className="space-y-5">
                                     <div className="flex flex-wrap items-center justify-between gap-3">
                                         <div>
-                                            <h2 className="text-lg font-extrabold text-[#0f172a]">
+                                            <h2 className="text-lg font-extrabold text-[#005B91]">
                                                 Configuration Workstation
                                             </h2>
-                                            <p className="text-xs text-[#64748b] font-medium">
+                                            <p className="text-xs text-[#005B91] font-medium">
                                                 Review course load, set global constraint badges, and configure sync rules.
                                             </p>
                                         </div>
@@ -1524,10 +1542,10 @@ export default function FileUpload() {
                                     </div>
 
                                     {/* Bottom Navigation Bar */}
-                                    <div className="flex items-center justify-between border-t border-[#b8ccc8] pt-3.5">
+                                    <div className="flex items-center justify-between border-t border-[#dce8ef] pt-3.5">
                                         <button
                                             onClick={() => setActiveStep(1)}
-                                            className="flex items-center gap-1 text-xs font-extrabold text-[#64748b] hover:text-[#0f172a]"
+                                            className="flex items-center gap-1 text-xs font-extrabold text-[#005B91] hover:text-[#005B91]"
                                         >
                                             <ChevronLeft className="w-4 h-4" />
                                             <span>Back to Import</span>
@@ -1549,13 +1567,13 @@ export default function FileUpload() {
                             {activeStep === 3 && (
                                 <div className="max-w-2xl mx-auto py-4 space-y-5">
                                     <div className="text-center space-y-1.5">
-                                        <span className="px-3 py-0.5 text-[10px] font-extrabold uppercase rounded-full bg-[#eef2ff] text-[#3730a3] border border-[#c7d2fe] inline-block">
+                                        <span className="px-3 py-0.5 text-[10px] font-extrabold uppercase rounded-full bg-white text-[#005B91] border border-[#dce8ef] inline-block">
                                             Stage 3 • Pre-Flight Engine Diagnostics
                                         </span>
-                                        <h2 className="text-xl font-extrabold text-[#0f172a]">
+                                        <h2 className="text-xl font-extrabold text-[#005B91]">
                                             {isMultiDept ? "Ready for College-Wide Timetable Generation" : "Ready for Intelligent Timetable Generation"}
                                         </h2>
-                                        <p className="text-xs text-[#64748b] font-medium max-w-md mx-auto">
+                                        <p className="text-xs text-[#005B91] font-medium max-w-md mx-auto">
                                             {isMultiDept
                                                 ? `${departmentOrder.length} departments will be independently processed with shared constraint enforcement.`
                                                 : "Review metric statistics before launching the constraint-solving engine."
@@ -1563,10 +1581,10 @@ export default function FileUpload() {
                                         </p>
                                     </div>
 
-                                    <section data-tour="stage3-checklist" className="rounded-2xl border border-indigo-100 bg-indigo-50/40 p-4" aria-label="Pre-generation checklist">
+                                    <section data-tour="stage3-checklist" className="rounded-2xl border border-sky-100 bg-[#EAF6FF]/40 p-4" aria-label="Pre-generation checklist">
                                         <div className="flex flex-wrap items-center justify-between gap-3">
-                                            <div><p className="text-xs font-extrabold text-slate-900">Pre-generation checklist</p><p className="mt-1 text-[11px] text-slate-500">Resolve workbook errors before starting; warnings can be reviewed after generation.</p></div>
-                                            <span className={`rounded-full px-2.5 py-1 text-[10px] font-extrabold ${blockingUploadIssues.length ? "bg-rose-100 text-rose-800" : "bg-indigo-100 text-indigo-800"}`}>{blockingUploadIssues.length ? `${blockingUploadIssues.length} blocking` : "Ready to run"}</span>
+                                            <div><p className="text-xs font-extrabold text-[#17212B]">Pre-generation checklist</p><p className="mt-1 text-[11px] text-[#64748b]">Resolve workbook errors before starting; warnings can be reviewed after generation.</p></div>
+                                            <span className={`rounded-full px-2.5 py-1 text-[10px] font-extrabold ${blockingUploadIssues.length ? "bg-[#FEF2F2] text-rose-800" : "bg-[#EAF6FF] text-sky-800"}`}>{blockingUploadIssues.length ? `${blockingUploadIssues.length} blocking` : "Ready to run"}</span>
                                         </div>
                                         <div className="mt-3 grid gap-2 sm:grid-cols-2">
                                             {[
@@ -1576,10 +1594,10 @@ export default function FileUpload() {
                                                 { label: "Fixed sessions", detail: `${globalConstraints.length} imported`, complete: globalConstraints.length > 0 },
                                                 { label: "Rooms and labs", detail: `${roomCount} resources`, complete: roomCount > 0 },
                                                 { label: "Shared faculty", detail: coordinationItems.length ? `${coordinationItems.length} cross-department assignments` : "No shared faculty detected", complete: true },
-                                            ].map((item) => <div key={item.label} className="flex items-center gap-2 rounded-xl border border-white bg-white/80 px-3 py-2"><span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full ${item.complete ? "bg-indigo-100 text-indigo-700" : "bg-amber-100 text-amber-700"}`}>{item.complete ? <CheckCircle2 className="h-3.5 w-3.5" /> : <AlertTriangle className="h-3.5 w-3.5" />}</span><span className="min-w-0 flex-1"><span className="block text-[10px] font-bold text-slate-700">{item.label}</span><span className="block text-[10px] text-slate-500">{item.detail}</span></span></div>)}
+                                            ].map((item) => <div key={item.label} className="flex items-center gap-2 rounded-xl border border-white bg-white/80 px-3 py-2"><span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full ${item.complete ? "bg-[#EAF6FF] text-sky-700" : "bg-[#FEF3C7] text-amber-700"}`}>{item.complete ? <CheckCircle2 className="h-3.5 w-3.5" /> : <AlertTriangle className="h-3.5 w-3.5" />}</span><span className="min-w-0 flex-1"><span className="block text-[10px] font-bold text-[#17212B]">{item.label}</span><span className="block text-[10px] text-[#64748b]">{item.detail}</span></span></div>)}
                                         </div>
                                         {blockingUploadIssues.length > 0 && <div className="mt-3 space-y-1">{blockingUploadIssues.map((item, index) => <p key={`${item.title}-${index}`} className="text-[11px] font-semibold text-rose-800">{item.sheet ? `${item.sheet}: ` : ""}{item.title} — {item.detail}</p>)}</div>}
-                                        {coordinationItems.length > 0 && <div className="mt-3 border-t border-indigo-100 pt-3">{coordinationItems.slice(0, 3).map((item) => <p key={item.title} className="text-[10px] leading-5 text-indigo-900"><span className="font-extrabold">{item.title}:</span> {item.detail}</p>)}</div>}
+                                        {coordinationItems.length > 0 && <div className="mt-3 border-t border-sky-100 pt-3">{coordinationItems.slice(0, 3).map((item) => <p key={item.title} className="text-[10px] leading-5 text-sky-900"><span className="font-extrabold">{item.title}:</span> {item.detail}</p>)}</div>}
                                     </section>
 
                                     {/* v6.5: Department overview cards for multi-dept */}
@@ -1589,15 +1607,15 @@ export default function FileUpload() {
                                                 const deptInfo = collegeData?.departments?.[dept];
                                                 const deptResult = departmentResults[dept];
                                                 return (
-                                                    <div key={dept} className="p-3 rounded-xl bg-white border border-[#b8ccc8] shadow-xs">
-                                                        <div className="text-sm font-extrabold text-[#3730a3]">{dept}</div>
-                                                        <div className="text-[10px] text-[#64748b] font-medium mt-1">
+                                                    <div key={dept} className="p-3 rounded-xl bg-white border border-[#dce8ef] shadow-xs">
+                                                        <div className="text-sm font-extrabold text-[#005B91]">{dept}</div>
+                                                        <div className="text-[10px] text-[#005B91] font-medium mt-1">
                                                             {deptInfo?.subjects?.length || 0} courses •{" "}
                                                             {Object.keys(deptInfo?.yearWiseData || {}).length} years
                                                         </div>
                                                         {deptResult && (
                                                             <div className="text-[10px] mt-1">
-                                                                <span className="text-[#10b981] font-bold">{deptResult.allocatedCount} allocated</span>
+                                                                <span className="text-[#17212B] font-bold">{deptResult.allocatedCount} allocated</span>
                                                                 {deptResult.unallocatedCount > 0 && (
                                                                     <span className="text-[#f59e0b] font-bold ml-2">{deptResult.unallocatedCount} pending</span>
                                                                 )}
@@ -1611,37 +1629,37 @@ export default function FileUpload() {
 
                                     {/* Metric Statistics Cards */}
                                     <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
-                                        <div className="p-3.5 rounded-xl bg-white border border-[#b8ccc8] text-center shadow-xs">
-                                            <div className="text-xl font-extrabold text-[#3730a3]">{totalSessionsCount}</div>
-                                            <div className="text-[9.5px] text-[#64748b] font-bold uppercase mt-0.5">Total Sessions</div>
+                                        <div className="p-3.5 rounded-xl bg-white border border-[#dce8ef] text-center shadow-xs">
+                                            <div className="text-xl font-extrabold text-[#005B91]">{totalSessionsCount}</div>
+                                            <div className="text-[9.5px] text-[#005B91] font-bold uppercase mt-0.5">Total Sessions</div>
                                         </div>
-                                        <div className="p-3.5 rounded-xl bg-white border border-[#b8ccc8] text-center shadow-xs">
-                                            <div className="text-xl font-extrabold text-[#10b981]">{allocatedSessionsCount}</div>
-                                            <div className="text-[9.5px] text-[#64748b] font-bold uppercase mt-0.5">Allocated</div>
+                                        <div className="p-3.5 rounded-xl bg-white border border-[#dce8ef] text-center shadow-xs">
+                                            <div className="text-xl font-extrabold text-[#17212B]">{allocatedSessionsCount}</div>
+                                            <div className="text-[9.5px] text-[#005B91] font-bold uppercase mt-0.5">Allocated</div>
                                         </div>
-                                        <div className="p-3.5 rounded-xl bg-white border border-[#b8ccc8] text-center shadow-xs">
+                                        <div className="p-3.5 rounded-xl bg-white border border-[#dce8ef] text-center shadow-xs">
                                             <div className="text-xl font-extrabold text-[#f59e0b]">{remainingBacklogCount}</div>
-                                            <div className="text-[9.5px] text-[#64748b] font-bold uppercase mt-0.5">Remaining</div>
+                                            <div className="text-[9.5px] text-[#005B91] font-bold uppercase mt-0.5">Remaining</div>
                                         </div>
-                                        <div className="p-3.5 rounded-xl bg-white border border-[#b8ccc8] text-center shadow-xs">
-                                            <div className="text-xl font-extrabold text-[#3730a3]">{facultyCount}</div>
-                                            <div className="text-[9.5px] text-[#64748b] font-bold uppercase mt-0.5">Faculty Count</div>
+                                        <div className="p-3.5 rounded-xl bg-white border border-[#dce8ef] text-center shadow-xs">
+                                            <div className="text-xl font-extrabold text-[#005B91]">{facultyCount}</div>
+                                            <div className="text-[9.5px] text-[#005B91] font-bold uppercase mt-0.5">Faculty Count</div>
                                         </div>
-                                        <div className="p-3.5 rounded-xl bg-white border border-[#b8ccc8] text-center shadow-xs">
-                                            <div className="text-xl font-extrabold text-[#0f172a]">{roomCount}</div>
-                                            <div className="text-[9.5px] text-[#64748b] font-bold uppercase mt-0.5">Room Usage</div>
+                                        <div className="p-3.5 rounded-xl bg-white border border-[#dce8ef] text-center shadow-xs">
+                                            <div className="text-xl font-extrabold text-[#005B91]">{roomCount}</div>
+                                            <div className="text-[9.5px] text-[#005B91] font-bold uppercase mt-0.5">Room Usage</div>
                                         </div>
                                     </div>
 
                                     {/* Launch Hero Button */}
                                     <div className="text-center pt-2">
-                                        {generationError && <div role="alert" className="mx-auto mb-3 max-w-xl rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-left text-xs font-semibold text-rose-900"><p className="font-extrabold">Generation stopped</p><p className="mt-1">{generationError}</p></div>}
-                                        {generationProgress.includes("cancelled") && <p role="status" className="mx-auto mb-3 max-w-xl rounded-xl bg-slate-100 px-4 py-2 text-xs font-semibold text-slate-600">{generationProgress}</p>}
+                                        {generationError && <div role="alert" className="mx-auto mb-3 max-w-xl rounded-xl border border-rose-200 bg-[#FEF2F2] px-4 py-3 text-left text-xs font-semibold text-rose-900"><p className="font-extrabold">Generation stopped</p><p className="mt-1">{generationError}</p></div>}
+                                        {generationProgress.includes("cancelled") && <p role="status" className="mx-auto mb-3 max-w-xl rounded-xl bg-white px-4 py-2 text-xs font-semibold text-[#64748b]">{generationProgress}</p>}
                                         {isGenerating ? (
-                                            <div className="mx-auto max-w-xl rounded-2xl border border-indigo-100 bg-white p-4 text-left shadow-sm">
-                                                <div className="flex items-center justify-between gap-3"><div className="flex min-w-0 items-center gap-2 text-xs font-bold text-slate-800"><Loader2 className="h-4 w-4 shrink-0 animate-spin text-indigo-700" /><span className="truncate">{generationProgress || "Running generation engine…"}</span></div><span className="text-xs font-extrabold tabular-nums text-indigo-800">{generationPercent}%</span></div>
-                                                <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-gradient-to-r from-indigo-700 to-indigo-400 transition-[width] duration-300" style={{ width: `${generationPercent}%` }} /></div>
-                                                <button type="button" onClick={cancelGeneration} className="mt-3 rounded-lg px-3 py-1.5 text-xs font-bold text-slate-500 transition-colors hover:bg-rose-50 hover:text-rose-700">Cancel generation</button>
+                                            <div className="mx-auto max-w-xl rounded-2xl border border-sky-100 bg-white p-4 text-left shadow-sm">
+                                                <div className="flex items-center justify-between gap-3"><div className="flex min-w-0 items-center gap-2 text-xs font-bold text-[#17212B]"><Loader2 className="h-4 w-4 shrink-0 animate-spin text-sky-700" /><span className="truncate">{generationProgress || "Running generation engine…"}</span></div><span className="text-xs font-extrabold tabular-nums text-sky-800">{generationPercent}%</span></div>
+                                                <div className="mt-3 h-2 overflow-hidden rounded-full bg-white"><div className="h-full rounded-full bg-gradient-to-r from-sky-700 to-sky-400 transition-[width] duration-300" style={{ width: `${generationPercent}%` }} /></div>
+                                                <button type="button" onClick={cancelGeneration} className="mt-3 rounded-lg px-3 py-1.5 text-xs font-bold text-[#64748b] transition-colors hover:bg-[#FEF2F2] hover:text-rose-700">Cancel generation</button>
                                             </div>
                                         ) : (
                                             <ShimmerButton
@@ -1663,10 +1681,10 @@ export default function FileUpload() {
                                 <div className="space-y-5">
                                     <div className="flex flex-wrap items-center justify-between gap-3">
                                         <div>
-                                            <h2 className="text-lg font-extrabold text-[#0f172a]">
+                                            <h2 className="text-lg font-extrabold text-[#005B91]">
                                                 {isMultiDept ? `${studioDepartment} Scheduler Studio` : "Scheduler Studio Workspace"}
                                             </h2>
-                                            <p className="text-xs text-[#64748b] font-medium">
+                                            <p className="text-xs text-[#005B91] font-medium">
                                                 {isMultiDept
                                                     ? `Timetable views are scoped to ${studioDepartment}. Switch departments from the workspace bar above.`
                                                     : "Compact 2D matrix scheduler for Division, Faculty, Location, and Batch schedules."
@@ -1720,10 +1738,10 @@ export default function FileUpload() {
                                     </div>
 
                                     {/* Bottom Navigation */}
-                                    <div className="flex items-center justify-between border-t border-[#b8ccc8] pt-3.5">
+                                    <div className="flex items-center justify-between border-t border-[#dce8ef] pt-3.5">
                                         <button
                                             onClick={() => setActiveStep(3)}
-                                            className="flex items-center gap-1 text-xs font-extrabold text-[#64748b] hover:text-[#0f172a]"
+                                            className="flex items-center gap-1 text-xs font-extrabold text-[#005B91] hover:text-[#005B91]"
                                         >
                                             <ChevronLeft className="w-4 h-4" />
                                             <span>Back to Engine Diagnostics</span>
@@ -1743,11 +1761,11 @@ export default function FileUpload() {
                                 <div className="space-y-5">
                                     <div className="flex flex-wrap items-end justify-between gap-3">
                                         <div>
-                                            <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#4338ca]">Stage 5 · Schedule quality & analytics</p>
-                                            <h2 className="mt-1 text-lg font-extrabold text-[#0f172a]">Review, Refine & Analytics</h2>
-                                            <p className="mt-1 text-xs font-medium text-[#64748b]">Resolve conflicts, inspect workload & room occupancy, compare versions, and review validation scores.</p>
+                                            <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#005B91]">Stage 5 · Schedule quality & analytics</p>
+                                            <h2 className="mt-1 text-lg font-extrabold text-[#005B91]">Review, Refine & Analytics</h2>
+                                            <p className="mt-1 text-xs font-medium text-[#005B91]">Resolve conflicts, inspect workload & room occupancy, compare versions, and review validation scores.</p>
                                         </div>
-                                        {isMultiDept && <span className="rounded-full border border-[#d5eae2] bg-white px-3 py-1.5 text-[11px] font-bold text-[#294943]">{studioDepartment} workspace</span>}
+                                        {isMultiDept && <span className="rounded-full border border-[#dce8ef] bg-white px-3 py-1.5 text-[11px] font-bold text-[#17212B]">{studioDepartment} workspace</span>}
                                     </div>
 
                                     <ScheduleWorkbench
@@ -1779,8 +1797,8 @@ export default function FileUpload() {
                                         />
                                     )}
 
-                                    <div className="flex items-center justify-between border-t border-[#b8ccc8] pt-3.5">
-                                        <button onClick={() => setActiveStep(4)} className="flex items-center gap-1 text-xs font-extrabold text-[#64748b] hover:text-[#0f172a]">
+                                    <div className="flex items-center justify-between border-t border-[#dce8ef] pt-3.5">
+                                        <button onClick={() => setActiveStep(4)} className="flex items-center gap-1 text-xs font-extrabold text-[#005B91] hover:text-[#005B91]">
                                             <ChevronLeft className="w-4 h-4" />
                                             <span>Back to Scheduler Studio</span>
                                         </button>
@@ -1803,11 +1821,11 @@ export default function FileUpload() {
                                 <div className="space-y-5">
                                     <div className="flex flex-wrap items-center justify-between gap-3">
                                         <div>
-                                            <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#0d9488]">Stage 6 · Export station</p>
-                                            <h2 className="mt-1 text-lg font-extrabold text-[#0f172a]">
+                                            <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#17212B]">Stage 6 · Export station</p>
+                                            <h2 className="mt-1 text-lg font-extrabold text-[#005B91]">
                                                 Timetable & Report Export Station
                                             </h2>
-                                            <p className="mt-1 text-xs text-[#64748b] font-medium">
+                                            <p className="mt-1 text-xs text-[#005B91] font-medium">
                                                 Download Master, Class/Division, Batch, Faculty, Location, Department, or Analytics exports in XLSX or PDF.
                                             </p>
                                         </div>
@@ -1830,10 +1848,10 @@ export default function FileUpload() {
                                     />
                                     </div>
 
-                                    <div className="flex items-center justify-between border-t border-[#b8ccc8] pt-3.5">
+                                    <div className="flex items-center justify-between border-t border-[#dce8ef] pt-3.5">
                                         <button
                                             onClick={() => setActiveStep(5)}
-                                            className="flex items-center gap-1 text-xs font-extrabold text-[#64748b] hover:text-[#0f172a]"
+                                            className="flex items-center gap-1 text-xs font-extrabold text-[#005B91] hover:text-[#005B91]"
                                         >
                                             <ChevronLeft className="w-4 h-4" />
                                             <span>Back to Review & Analytics</span>

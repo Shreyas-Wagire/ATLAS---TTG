@@ -140,10 +140,10 @@ export function AppFeedbackProvider({ children }) {
                                 role={isError ? "alert" : "status"}
                                 className={`pointer-events-auto flex items-start justify-between gap-3 rounded-2xl border px-4 py-3 shadow-2xl text-xs backdrop-blur-sm ${
                                     isError
-                                        ? "bg-rose-50/95 border-rose-300 text-rose-950"
+                                        ? "bg-[#FEF2F2]/95 border-rose-300 text-rose-950"
                                         : isSuccess
-                                            ? "bg-emerald-50/95 border-emerald-300 text-emerald-950"
-                                            : "bg-indigo-50/95 border-indigo-300 text-indigo-950"
+                                            ? "bg-[#E6F4F1]/95 border-emerald-300 text-emerald-950"
+                                            : "bg-[#EAF6FF]/95 border-sky-300 text-sky-950"
                                 }`}
                             >
                                 <div className="flex items-start gap-2.5 min-w-0">
@@ -152,7 +152,7 @@ export function AppFeedbackProvider({ children }) {
                                     ) : isSuccess ? (
                                         <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                                     ) : (
-                                        <Info className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
+                                        <Info className="w-4 h-4 text-sky-600 shrink-0 mt-0.5" />
                                     )}
                                     <div className="space-y-1 min-w-0">
                                         <p className="font-extrabold leading-snug">{toast.title}</p>
@@ -189,28 +189,28 @@ export function AppFeedbackProvider({ children }) {
                         role="dialog"
                         aria-modal="true"
                         aria-labelledby="atlas-delete-modal-title"
-                        className="w-full max-w-md rounded-2xl bg-white border border-[#e1e9e6] shadow-2xl p-5 sm:p-6 space-y-4"
+                        className="w-full max-w-md rounded-2xl bg-white border border-[#dce8ef] shadow-2xl p-5 sm:p-6 space-y-4"
                         onClick={(e) => e.stopPropagation()}
                     >
                         <div className="flex items-start gap-3">
-                            <div className="w-10 h-10 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-center text-rose-600 shrink-0">
+                            <div className="w-10 h-10 rounded-xl bg-[#FEF2F2] border border-rose-200 flex items-center justify-center text-rose-600 shrink-0">
                                 <Trash2 className="w-5 h-5" />
                             </div>
                             <div className="space-y-1">
-                                <h3 id="atlas-delete-modal-title" className="text-sm font-extrabold text-[#0f172a]">
+                                <h3 id="atlas-delete-modal-title" className="text-sm font-extrabold text-[#005B91]">
                                     {deleteDialog.title}
                                 </h3>
-                                <p className="text-xs text-[#64748b] leading-relaxed font-medium">
+                                <p className="text-xs text-[#005B91] leading-relaxed font-medium">
                                     {deleteDialog.message}
                                 </p>
                             </div>
                         </div>
 
-                        <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#edf1ef]">
+                        <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#dce8ef]">
                             <button
                                 type="button"
                                 onClick={() => setDeleteDialog(null)}
-                                className="px-4 py-2 rounded-xl border border-[#b8ccc8] bg-white hover:bg-[#f7f9f8] text-xs font-extrabold text-[#0f172a] transition-colors cursor-pointer"
+                                className="px-4 py-2 rounded-xl border border-[#dce8ef] bg-white hover:bg-white text-xs font-extrabold text-[#005B91] transition-colors cursor-pointer"
                             >
                                 Cancel
                             </button>
@@ -227,26 +227,26 @@ export function AppFeedbackProvider({ children }) {
             )}
 
             {/* Global Floating Sound Control Panel */}
-            <div className="fixed bottom-5 left-5 z-[95] flex flex-col items-start gap-2">
+            <div className="atlas-sound-control fixed bottom-5 left-5 z-[95] flex flex-col items-start gap-2">
                 {soundOpen && (
                     <div
                         role="dialog"
                         aria-label="Sound control panel"
-                        className="w-72 rounded-2xl bg-white/95 backdrop-blur-md border border-[#e1e9e6] shadow-2xl p-4 space-y-3.5 text-xs atlas-reveal"
+                        className="w-72 rounded-2xl bg-white/95 backdrop-blur-md border border-[#dce8ef] shadow-2xl p-4 space-y-3.5 text-xs atlas-reveal"
                     >
-                        <div className="flex items-center justify-between border-b border-[#edf1ef] pb-2.5">
-                            <div className="flex items-center gap-2 font-extrabold text-[#0f172a]">
+                        <div className="flex items-center justify-between border-b border-[#dce8ef] pb-2.5">
+                            <div className="flex items-center gap-2 font-extrabold text-[#005B91]">
                                 {soundSettings.muted ? (
                                     <VolumeX className="w-4 h-4 text-rose-600" />
                                 ) : (
-                                    <Volume2 className="w-4 h-4 text-[#4338ca]" />
+                                    <Volume2 className="w-4 h-4 text-[#005B91]" />
                                 )}
                                 <span>Sound Control Panel</span>
                             </div>
                             <button
                                 type="button"
                                 onClick={() => setSoundOpen(false)}
-                                className="p-1 rounded-lg hover:bg-slate-100 text-[#64748b] cursor-pointer"
+                                className="p-1 rounded-lg hover:bg-white text-[#005B91] cursor-pointer"
                                 aria-label="Close sound panel"
                             >
                                 <X className="w-3.5 h-3.5" />
@@ -256,14 +256,14 @@ export function AppFeedbackProvider({ children }) {
                         {/* Master Mute & Volume */}
                         <div className="space-y-2.5">
                             <div className="flex items-center justify-between">
-                                <span className="font-bold text-[#334155]">Master Audio</span>
+                                <span className="font-bold text-[#005B91]">Master Audio</span>
                                 <button
                                     type="button"
                                     onClick={() => updateSoundSettings((s) => ({ ...s, muted: !s.muted }))}
                                     className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold border transition-colors cursor-pointer ${
                                         soundSettings.muted
-                                            ? "bg-rose-50 text-rose-700 border-rose-200"
-                                            : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                            ? "bg-[#FEF2F2] text-rose-700 border-rose-200"
+                                            : "bg-[#E6F4F1] text-emerald-700 border-emerald-200"
                                     }`}
                                 >
                                     {soundSettings.muted ? "Muted" : "Enabled"}
@@ -271,9 +271,9 @@ export function AppFeedbackProvider({ children }) {
                             </div>
 
                             <label className="block space-y-1">
-                                <div className="flex items-center justify-between text-[11px] font-semibold text-[#64748b]">
+                                <div className="flex items-center justify-between text-[11px] font-semibold text-[#005B91]">
                                     <span>Volume</span>
-                                    <span className="font-extrabold text-[#0f172a]">
+                                    <span className="font-extrabold text-[#005B91]">
                                         {Math.round((soundSettings.volume ?? 0.55) * 100)}%
                                     </span>
                                 </div>
@@ -289,14 +289,14 @@ export function AppFeedbackProvider({ children }) {
                                             volume: Number(e.target.value) / 100,
                                         }))
                                     }
-                                    className="w-full accent-[#4338ca] cursor-pointer"
+                                    className="w-full accent-[#005B91] cursor-pointer"
                                 />
                             </label>
                         </div>
 
                         {/* Individual Sound Toggles & Test */}
-                        <div className="space-y-1.5 pt-2 border-t border-[#edf1ef]">
-                            <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#64748b]">
+                        <div className="space-y-1.5 pt-2 border-t border-[#dce8ef]">
+                            <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#005B91]">
                                 Individual SFX Channels
                             </p>
                             {[
@@ -309,9 +309,9 @@ export function AppFeedbackProvider({ children }) {
                                 return (
                                     <div
                                         key={key}
-                                        className="flex items-center justify-between gap-2 rounded-xl bg-[#f7f9f8] px-2.5 py-1.5 border border-[#edf1ef]"
+                                        className="flex items-center justify-between gap-2 rounded-xl bg-white px-2.5 py-1.5 border border-[#dce8ef]"
                                     >
-                                        <label className="flex items-center gap-2 cursor-pointer font-semibold text-[#0f172a] text-[11px]">
+                                        <label className="flex items-center gap-2 cursor-pointer font-semibold text-[#005B91] text-[11px]">
                                             <input
                                                 type="checkbox"
                                                 checked={isOn}
@@ -321,14 +321,14 @@ export function AppFeedbackProvider({ children }) {
                                                         enabled: { ...s.enabled, [key]: e.target.checked },
                                                     }))
                                                 }
-                                                className="accent-[#4338ca]"
+                                                className="accent-[#005B91]"
                                             />
                                             <span>{label}</span>
                                         </label>
                                         <button
                                             type="button"
                                             onClick={() => playSoundByKey(key, true)}
-                                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-[#b8ccc8] hover:border-[#4338ca] text-[10px] font-extrabold text-[#3730a3] cursor-pointer"
+                                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-[#dce8ef] hover:border-[#005B91] text-[10px] font-extrabold text-[#005B91] cursor-pointer"
                                             title={`Test ${label}`}
                                         >
                                             <Play className="w-2.5 h-2.5" />
@@ -348,14 +348,14 @@ export function AppFeedbackProvider({ children }) {
                     aria-label="Open sound control panel"
                     className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-full border shadow-lg text-xs font-extrabold backdrop-blur-md transition-all cursor-pointer ${
                         soundSettings.muted
-                            ? "bg-rose-50/95 border-rose-200 text-rose-800 hover:bg-rose-100"
-                            : "bg-white/95 border-[#d3e6e2] text-[#0f172a] hover:border-[#4338ca]"
+                            ? "bg-[#FEF2F2]/95 border-rose-200 text-rose-800 hover:bg-[#FEF2F2]"
+                            : "bg-white/95 border-[#dce8ef] text-[#005B91] hover:border-[#005B91]"
                     }`}
                 >
                     {soundSettings.muted ? (
                         <VolumeX className="w-3.5 h-3.5 text-rose-600" />
                     ) : (
-                        <Volume2 className="w-3.5 h-3.5 text-[#4338ca]" />
+                        <Volume2 className="w-3.5 h-3.5 text-[#005B91]" />
                     )}
                     <span suppressHydrationWarning>{soundSettings.muted ? "Muted" : `Sound ${Math.round((soundSettings.volume ?? 0.55) * 100)}%`}</span>
                 </button>

@@ -40,6 +40,12 @@ function normalizeDivisionKey(rawName) {
     return clean.toUpperCase();
 }
 
+function normalizeManualSubject(raw) {
+    const s = String(raw || "").trim();
+    if (/^mini\s*project\b/i.test(s) || /^mp\s*[-–]?\s*(i|ii|1|2)?$/i.test(s)) return "MP";
+    return s;
+}
+
 function parseBatchLine(line) {
     const tokens = String(line || "").trim().split(/\s+/).filter(Boolean);
     if (tokens.length < 2) return null;
@@ -48,16 +54,48 @@ function parseBatchLine(line) {
 
     const batch = batchMatch[1].toUpperCase();
     if (tokens.length === 2) {
-        return { batch, subject: tokens[1], faculty: "TBD", location: "LAB", labAssignedInitial: "LAB" };
+        return { batch, subject: normalizeManualSubject(tokens[1]), faculty: "TBD", location: "LAB", labAssignedInitial: "LAB" };
     }
     if (tokens.length === 3) {
-        return { batch, subject: tokens[1], faculty: tokens[2], location: "LAB", labAssignedInitial: "LAB" };
+        return { batch, subject: normalizeManualSubject(tokens[1]), faculty: tokens[2], location: "LAB", labAssignedInitial: "LAB" };
     }
     // Last token is typically Lab, second-last is Faculty, middle tokens are Subject
     const location = tokens[tokens.length - 1];
     const faculty = tokens[tokens.length - 2];
-    const subject = tokens.slice(1, tokens.length - 2).join(" ");
+    const subject = normalizeManualSubject(tokens.slice(1, tokens.length - 2).join(" "));
     return { batch, subject, faculty, location, labAssignedInitial: location };
+}
+
+function mergeMiniProjectBatches(batches) {
+    const result = [];
+    const mpByBatch = new Map();
+
+    batches.forEach((b) => {
+        if (b.subject === "MP") {
+            const existing = mpByBatch.get(b.batch);
+            if (!existing) {
+                const clone = { ...b };
+                mpByBatch.set(b.batch, clone);
+                result.push(clone);
+            } else {
+                const facs = [];
+                [existing.faculty, b.faculty].forEach((raw) => {
+                    String(raw || "").split("/").map((s) => s.trim()).filter(Boolean).forEach((f) => {
+                        if (f !== "TBD" && !facs.includes(f)) facs.push(f);
+                    });
+                });
+                existing.faculty = facs.join("/") || "TBD";
+                if (existing.location === "LAB" && b.location && b.location !== "LAB") {
+                    existing.location = b.location;
+                    existing.labAssignedInitial = b.location;
+                }
+            }
+        } else {
+            result.push(b);
+        }
+    });
+
+    return result;
 }
 
 function parseCellText(rawValue, slotIdx) {
@@ -67,8 +105,9 @@ function parseCellText(rawValue, slotIdx) {
     const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
     if (lines.length === 0) return null;
 
-    // Check if lines represent batch allocations (e.g. "S1 WP-I AMB PL")
-    const parsedBatches = lines.map(parseBatchLine).filter(Boolean);
+    // Check if lines represent batch allocations (e.g. "S1 WP-I AMB PL" or "T1 MP SRK/SVM PRL")
+    const rawBatches = lines.map(parseBatchLine).filter(Boolean);
+    const parsedBatches = mergeMiniProjectBatches(rawBatches);
     if (parsedBatches.length > 0) {
         const isLabStart = slotIdx % 2 === 0;
         return {
@@ -85,8 +124,8 @@ function parseCellText(rawValue, slotIdx) {
     // Standard slash-separated format: "Subject/Faculty/Room"
     const joined = lines.join(" ");
     const parts = joined.split("/").map((p) => p.trim()).filter(Boolean);
-    const subject = parts[0] || joined;
-    const faculty = parts.length >= 3 ? parts.slice(1, parts.length - 1).join(" / ") : (parts[1] || "TBD");
+    const subject = normalizeManualSubject(parts[0] || joined);
+    const faculty = parts.length >= 3 ? parts.slice(1, parts.length - 1).join("/") : (parts[1] || "TBD");
     const location = parts.length >= 3 ? parts[parts.length - 1] : "CR";
     const isTut = /\bTUT\b|\bTUTORIAL\b/i.test(subject);
 

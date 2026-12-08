@@ -35,13 +35,16 @@ export function generateFacultyTimetable(timetable) {
 
                 // For practicals/tutorials, check batchAllocations
                 if ((type === "PRACTICAL" || type === "TUTORIAL") && Array.isArray(cell.batchAllocations)) {
-                    // Group batchAllocations by faculty
+                    // Group batchAllocations by individual faculty (supports "SRK/SVM")
                     const facultyGroups = {};
                     cell.batchAllocations.forEach((alloc) => {
-                        const fac = alloc.faculty || cell.faculty;
-                        if (isInvalidFaculty(fac)) return;
-                        if (!facultyGroups[fac]) facultyGroups[fac] = [];
-                        facultyGroups[fac].push(alloc);
+                        const rawFac = alloc.faculty || cell.faculty;
+                        if (isInvalidFaculty(rawFac)) return;
+                        String(rawFac).split("/").map((f) => f.trim()).filter(Boolean).forEach((fac) => {
+                            if (isInvalidFaculty(fac)) return;
+                            if (!facultyGroups[fac]) facultyGroups[fac] = [];
+                            facultyGroups[fac].push(alloc);
+                        });
                     });
 
                     Object.entries(facultyGroups).forEach(([fac, allocList]) => {

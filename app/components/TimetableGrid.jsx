@@ -80,7 +80,7 @@ export default function TimetableGrid({
 
         return parts.map((part, i) =>
             part.toLowerCase() === q.toLowerCase() ? (
-                <mark key={i} className="bg-amber-300 text-[#0f172a] px-0.5 rounded font-extrabold shadow-2xs">
+                <mark key={i} className="bg-amber-300 text-[#005B91] px-0.5 rounded font-extrabold shadow-2xs">
                     {part}
                 </mark>
             ) : (
@@ -90,7 +90,7 @@ export default function TimetableGrid({
     };
 
     const getSessionCellStyle = (session) => {
-        if (!session) return "bg-white text-[#64748B]";
+        if (!session) return "bg-white text-[#64748b]";
 
         if (session.fixed) {
             return "bg-[#FEF2F2] text-[#991B1B]";
@@ -122,10 +122,10 @@ export default function TimetableGrid({
 
     // Get badge colour for lab status
     function getLabStatusBadgeStyle(status) {
-        if (status === "FALLBACK")   return "bg-amber-100 text-amber-800 border-amber-300";
-        if (status === "MANUAL")     return "bg-purple-100 text-purple-800 border-purple-300";
-        if (status === "UNRESOLVED") return "bg-red-100 text-red-700 border-red-300";
-        if (status === "UNMAPPED")   return "bg-orange-100 text-orange-700 border-orange-300";
+        if (status === "FALLBACK")   return "bg-[#FEF3C7] text-amber-800 border-amber-300";
+        if (status === "MANUAL")     return "bg-[#F3E8FF] text-purple-800 border-purple-300";
+        if (status === "UNRESOLVED") return "bg-[#FEF2F2] text-red-700 border-red-300";
+        if (status === "UNMAPPED")   return "bg-[#FEF3C7] text-orange-700 border-orange-300";
         return ""; // MAPPED: no badge
     }
 
@@ -384,7 +384,7 @@ export default function TimetableGrid({
         <div className="space-y-4" onClick={() => { setTooltip(null); setInspector(null); }}>
             {/* Interactive Drag & Drop + Undo/Redo Bar */}
             {isInteractive && (
-                <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-teal-50/70 border border-teal-200 text-[11px] font-semibold text-teal-900">
+                <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-[#E6F4F1]/70 border border-teal-200 text-[11px] font-semibold text-teal-900">
                     <div className="flex items-center gap-2">
                         <GripVertical className="w-3.5 h-3.5 text-teal-700 shrink-0" />
                         <span>
@@ -396,7 +396,7 @@ export default function TimetableGrid({
                             type="button"
                             disabled={!canUndo}
                             onClick={(e) => { e.stopPropagation(); onUndo?.(); }}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-teal-300 text-teal-900 text-[11px] font-extrabold hover:bg-teal-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-teal-300 text-teal-900 text-[11px] font-extrabold hover:bg-[#E6F4F1] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                             title="Undo last edit (Ctrl+Z)"
                         >
                             <Undo2 className="w-3 h-3" />
@@ -406,7 +406,7 @@ export default function TimetableGrid({
                             type="button"
                             disabled={!canRedo}
                             onClick={(e) => { e.stopPropagation(); onRedo?.(); }}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-teal-300 text-teal-900 text-[11px] font-extrabold hover:bg-teal-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-teal-300 text-teal-900 text-[11px] font-extrabold hover:bg-[#E6F4F1] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                             title="Redo edit (Ctrl+Y)"
                         >
                             <Redo2 className="w-3 h-3" />
@@ -418,7 +418,7 @@ export default function TimetableGrid({
 
             {/* Feature 3: Highlight Free Slots Placement Banner */}
             {focusedPlacement && (
-                <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-xl bg-emerald-50 border-2 border-emerald-400 text-emerald-950 text-xs shadow-sm">
+                <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-xl bg-[#E6F4F1] border-2 border-emerald-400 text-emerald-950 text-xs shadow-sm">
                     <div className="flex items-center gap-2.5">
                         <Sparkles className="w-4 h-4 text-emerald-600 shrink-0" />
                         <div>
@@ -433,7 +433,7 @@ export default function TimetableGrid({
                     <button
                         type="button"
                         onClick={() => onCancelFocusedPlacement?.()}
-                        className="px-3 py-1.5 rounded-lg bg-white border border-emerald-300 text-emerald-900 text-[11px] font-extrabold hover:bg-emerald-100 cursor-pointer"
+                        className="px-3 py-1.5 rounded-lg bg-white border border-emerald-300 text-emerald-900 text-[11px] font-extrabold hover:bg-[#E6F4F1] cursor-pointer"
                     >
                         Cancel
                     </button>
@@ -443,41 +443,41 @@ export default function TimetableGrid({
             {/* Feature 2: Compact Floating Cell Inspector Popover (Portaled to body for true viewport positioning) */}
             {inspector && typeof document !== "undefined" && createPortal(
                 <div
-                    className="fixed z-[105] w-[min(22rem,calc(100vw-2rem))] max-h-[calc(100vh-2rem)] overflow-y-auto rounded-2xl bg-white border border-[#d3e6e2] shadow-2xl p-4 space-y-3 text-xs"
+                    className="fixed z-[105] w-[min(22rem,calc(100vw-2rem))] max-h-[calc(100vh-2rem)] overflow-y-auto rounded-2xl bg-white border border-[#dce8ef] shadow-2xl p-4 space-y-3 text-xs"
                     style={{ left: inspector.left, top: inspector.top }}
                     onClick={(e) => e.stopPropagation()}
                 >
-                        <div className="flex items-start justify-between border-b border-[#edf1ef] pb-3">
+                        <div className="flex items-start justify-between border-b border-[#dce8ef] pb-3">
                             <div>
-                                <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#4338ca]">
+                                <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#005B91]">
                                     Cell Inspector · {inspector.divKey}
                                 </p>
-                                <h4 className="text-sm font-extrabold text-[#0f172a] mt-0.5">
+                                <h4 className="text-sm font-extrabold text-[#005B91] mt-0.5">
                                     {inspector.session.subject || inspector.session.type} ({inspector.day} · {slots[inspector.slotIndex]})
                                 </h4>
                             </div>
                             <button
                                 type="button"
                                 onClick={() => setInspector(null)}
-                                className="p-1 rounded-lg hover:bg-slate-100 text-[#64748b] cursor-pointer"
+                                className="p-1 rounded-lg hover:bg-white text-[#005B91] cursor-pointer"
                             >
                                 <X className="w-4 h-4" />
                             </button>
                         </div>
 
                         {/* Pin / Lock Toggle */}
-                        <div className="flex items-center justify-between rounded-xl bg-[#f7f9f8] border border-[#e7eeeb] px-3.5 py-2.5">
+                        <div className="flex items-center justify-between rounded-xl bg-white border border-[#dce8ef] px-3.5 py-2.5">
                             <div>
-                                <div className="font-extrabold text-[#0f172a]">Pin / Lock Session</div>
-                                <div className="text-[11px] text-[#64748b]">Locked sessions cannot be dragged or overwritten</div>
+                                <div className="font-extrabold text-[#005B91]">Pin / Lock Session</div>
+                                <div className="text-[11px] text-[#005B91]">Locked sessions cannot be dragged or overwritten</div>
                             </div>
                             <button
                                 type="button"
                                 onClick={() => setInspector((prev) => ({ ...prev, fixed: !prev.fixed }))}
                                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-extrabold border cursor-pointer ${
                                     inspector.fixed
-                                        ? "bg-rose-50 text-rose-800 border-rose-300"
-                                        : "bg-white text-slate-700 border-[#b8ccc8]"
+                                        ? "bg-[#FEF2F2] text-rose-800 border-rose-300"
+                                        : "bg-white text-[#17212B] border-[#dce8ef]"
                                 }`}
                             >
                                 {inspector.fixed ? <><Pin className="w-3.5 h-3.5" /> Pinned</> : <><PinOff className="w-3.5 h-3.5" /> Unlocked</>}
@@ -487,11 +487,11 @@ export default function TimetableGrid({
                         {/* Room / Lab Override */}
                         {!inspector.isLab ? (
                             <label className="block space-y-1.5">
-                                <span className="text-[11px] font-bold text-[#64748b]">Assigned Classroom / Room</span>
+                                <span className="text-[11px] font-bold text-[#005B91]">Assigned Classroom / Room</span>
                                 <select
                                     value={inspector.location}
                                     onChange={(e) => setInspector((prev) => ({ ...prev, location: e.target.value }))}
-                                    className="w-full h-10 px-3 rounded-xl border border-[#b8ccc8] bg-white text-xs font-bold text-[#0f172a]"
+                                    className="w-full h-10 px-3 rounded-xl border border-[#dce8ef] bg-white text-xs font-bold text-[#005B91]"
                                 >
                                     {inspector.location && !inspector.roomOptions.some((o) => o.name === inspector.location) && (
                                         <option value={inspector.location}>{inspector.location} (Current)</option>
@@ -505,10 +505,10 @@ export default function TimetableGrid({
                             </label>
                         ) : (
                             <div className="space-y-2 max-h-56 overflow-y-auto">
-                                <span className="block text-[11px] font-bold text-[#64748b]">Batch Lab Assignments</span>
+                                <span className="block text-[11px] font-bold text-[#005B91]">Batch Lab Assignments</span>
                                 {(inspector.session.batchAllocations || []).map((alloc, idx) => (
-                                    <div key={idx} className="flex items-center justify-between gap-2 rounded-xl bg-[#f7f9f8] px-3 py-2 border border-[#e7eeeb]">
-                                        <span className="font-extrabold text-[#0f172a] text-[11px]">
+                                    <div key={idx} className="flex items-center justify-between gap-2 rounded-xl bg-white px-3 py-2 border border-[#dce8ef]">
+                                        <span className="font-extrabold text-[#005B91] text-[11px]">
                                             {alloc.batch} · {alloc.subject} ({alloc.faculty})
                                         </span>
                                         <select
@@ -521,7 +521,7 @@ export default function TimetableGrid({
                                                     return { ...prev, batchLabs: nextLabs };
                                                 });
                                             }}
-                                            className="h-8 px-2 rounded-lg border border-[#b8ccc8] bg-white text-[11px] font-bold text-[#0f172a]"
+                                            className="h-8 px-2 rounded-lg border border-[#dce8ef] bg-white text-[11px] font-bold text-[#005B91]"
                                         >
                                             {inspector.batchLabs[idx] && !inspector.roomOptions.some((o) => o.name === inspector.batchLabs[idx]) && (
                                                 <option value={inspector.batchLabs[idx]}>{inspector.batchLabs[idx]} (Current)</option>
@@ -537,18 +537,18 @@ export default function TimetableGrid({
                             </div>
                         )}
 
-                        <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#edf1ef]">
+                        <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#dce8ef]">
                             <button
                                 type="button"
                                 onClick={() => setInspector(null)}
-                                className="px-4 py-2 rounded-xl border border-[#b8ccc8] bg-white text-xs font-extrabold text-[#0f172a] cursor-pointer"
+                                className="px-4 py-2 rounded-xl border border-[#dce8ef] bg-white text-xs font-extrabold text-[#005B91] cursor-pointer"
                             >
                                 Cancel
                             </button>
                             <button
                                 type="button"
                                 onClick={applyInspectorChanges}
-                                className="px-4 py-2 rounded-xl bg-[#4338ca] hover:bg-[#3730a3] text-white text-xs font-extrabold cursor-pointer"
+                                className="px-4 py-2 rounded-xl bg-[#005B91] hover:bg-[#005B91] text-white text-xs font-extrabold cursor-pointer"
                             >
                                 Apply &amp; Sync
                             </button>
@@ -562,8 +562,8 @@ export default function TimetableGrid({
                 <div
                     className={`fixed bottom-5 right-5 z-50 max-w-md rounded-xl border px-4 py-3 shadow-2xl pointer-events-none text-xs ${
                         dragPreview.valid
-                            ? "bg-emerald-50 border-emerald-400 text-emerald-950"
-                            : "bg-rose-50 border-rose-400 text-rose-950"
+                            ? "bg-[#E6F4F1] border-emerald-400 text-emerald-950"
+                            : "bg-[#FEF2F2] border-rose-400 text-rose-950"
                     }`}
                 >
                     <div className="flex items-center gap-2 font-extrabold">
@@ -603,13 +603,13 @@ export default function TimetableGrid({
             <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl bg-[#EBF4F2] border border-[#D3E6E2]">
                 <div className="flex flex-wrap items-center gap-3">
                     <div className="relative flex items-center min-w-[220px]">
-                        <Search className="w-3.5 h-3.5 absolute left-3 text-[#64748B] pointer-events-none" />
+                        <Search className="w-3.5 h-3.5 absolute left-3 text-[#005B91] pointer-events-none" />
                         <input
                             type="text"
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                             placeholder="Search Course, Faculty, Room..."
-                            className="w-full pl-9 pr-3 py-1.5 bg-white border border-[#D3E6E2] rounded-lg text-xs font-bold text-[#0F172A] focus:outline-none focus:border-[#0D9488] shadow-2xs"
+                            className="w-full pl-9 pr-3 py-1.5 bg-white border border-[#dce8ef] rounded-lg text-xs font-bold text-[#005B91] focus:outline-none focus:border-[#0D9488] shadow-2xs"
                         />
                     </div>
 
@@ -617,7 +617,7 @@ export default function TimetableGrid({
                         <select
                             value={selectedClass}
                             onChange={(e) => setSelectedClass(e.target.value)}
-                            className="pl-3 pr-8 py-1.5 bg-white border border-[#D3E6E2] rounded-lg text-xs font-bold text-[#0F172A] appearance-none cursor-pointer focus:outline-none focus:border-[#0D9488] shadow-2xs"
+                            className="pl-3 pr-8 py-1.5 bg-white border border-[#dce8ef] rounded-lg text-xs font-bold text-[#005B91] appearance-none cursor-pointer focus:outline-none focus:border-[#0D9488] shadow-2xs"
                         >
                             <option value="ALL">View All Divisions ({availableClasses.length})</option>
                             {filteredClasses.map((clsKey) => (
@@ -626,13 +626,13 @@ export default function TimetableGrid({
                                 </option>
                             ))}
                         </select>
-                        <ChevronDown className="w-3.5 h-3.5 absolute right-2.5 text-[#64748B] pointer-events-none" />
+                        <ChevronDown className="w-3.5 h-3.5 absolute right-2.5 text-[#005B91] pointer-events-none" />
                     </div>
 
                     {searchQuery && (
                         <button
                             onClick={() => setSearchQuery("")}
-                            className="text-[11px] font-bold text-[#0F766E] hover:underline"
+                            className="text-[11px] font-bold text-[#17212B] hover:underline"
                         >
                             Clear Filter
                         </button>
@@ -657,13 +657,13 @@ export default function TimetableGrid({
                         Fix
                     </span>
                     {/* Lab status legend */}
-                    <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300">
+                    <span className="px-2 py-0.5 rounded bg-[#FEF3C7] text-amber-800 border border-amber-300">
                         Fallback Lab
                     </span>
-                    <span className="px-2 py-0.5 rounded bg-purple-100 text-purple-800 border border-purple-300">
+                    <span className="px-2 py-0.5 rounded bg-[#F3E8FF] text-purple-800 border border-purple-300">
                         Manual Lab
                     </span>
-                    <span className="px-2 py-0.5 rounded bg-red-100 text-red-700 border border-red-300">
+                    <span className="px-2 py-0.5 rounded bg-[#FEF2F2] text-red-700 border border-red-300">
                         Unresolved Lab
                     </span>
                 </div>
@@ -672,31 +672,31 @@ export default function TimetableGrid({
             {/* v5.5: Lab status tooltip overlay */}
             {tooltip && (
                 <div
-                    className="fixed z-50 max-w-xs rounded-xl border border-[#D3E6E2] bg-white shadow-xl p-3 text-xs space-y-1"
+                    className="fixed z-50 max-w-xs rounded-xl border border-[#dce8ef] bg-white shadow-xl p-3 text-xs space-y-1"
                     style={{ top: tooltip.y + 8, left: Math.min(tooltip.x, window.innerWidth - 260) }}
                     onClick={(e) => e.stopPropagation()}
                 >
-                    <div className="font-extrabold text-[#0f172a] text-[11px] pb-1 border-b border-[#E6EEF0]">
+                    <div className="font-extrabold text-[#005B91] text-[11px] pb-1 border-b border-[#dce8ef]">
                         Lab Resource Details
                     </div>
                     <div className="space-y-0.5 text-[10.5px]">
-                        <div><span className="font-bold text-[#64748b]">Course:</span> {tooltip.content.course}</div>
-                        <div><span className="font-bold text-[#64748b]">Faculty:</span> {tooltip.content.faculty}</div>
-                        <div><span className="font-bold text-[#64748b]">Primary Lab:</span> <span className="font-bold text-[#0f766e]">{tooltip.content.primaryLab}</span></div>
-                        <div><span className="font-bold text-[#64748b]">Assigned Lab:</span> <span className="font-bold text-[#0f766e]">{tooltip.content.assignedLab}</span></div>
+                        <div><span className="font-bold text-[#005B91]">Course:</span> {tooltip.content.course}</div>
+                        <div><span className="font-bold text-[#005B91]">Faculty:</span> {tooltip.content.faculty}</div>
+                        <div><span className="font-bold text-[#005B91]">Primary Lab:</span> <span className="font-bold text-[#17212B]">{tooltip.content.primaryLab}</span></div>
+                        <div><span className="font-bold text-[#005B91]">Assigned Lab:</span> <span className="font-bold text-[#17212B]">{tooltip.content.assignedLab}</span></div>
                         <div>
-                            <span className="font-bold text-[#64748b]">Status:</span>{" "}
+                            <span className="font-bold text-[#005B91]">Status:</span>{" "}
                             <span className={`px-1.5 py-0.5 rounded text-[9.5px] font-extrabold border ${
-                                tooltip.content.status === "FALLBACK" ? "bg-amber-100 text-amber-800 border-amber-300" :
-                                tooltip.content.status === "MANUAL"   ? "bg-purple-100 text-purple-800 border-purple-300" :
-                                tooltip.content.status === "UNRESOLVED" ? "bg-red-100 text-red-700 border-red-300" :
-                                "bg-teal-100 text-teal-800 border-teal-300"
+                                tooltip.content.status === "FALLBACK" ? "bg-[#FEF3C7] text-amber-800 border-amber-300" :
+                                tooltip.content.status === "MANUAL"   ? "bg-[#F3E8FF] text-purple-800 border-purple-300" :
+                                tooltip.content.status === "UNRESOLVED" ? "bg-[#FEF2F2] text-red-700 border-red-300" :
+                                "bg-[#E6F4F1] text-teal-800 border-teal-300"
                             }`}>
                                 {tooltip.content.status}
                             </span>
                         </div>
                         {tooltip.content.reason && (
-                            <div className="text-[10px] text-[#64748b] pt-0.5 border-t border-[#E6EEF0] mt-1">
+                            <div className="text-[10px] text-[#005B91] pt-0.5 border-t border-[#dce8ef] mt-1">
                                 {tooltip.content.reason}
                             </div>
                         )}
@@ -710,13 +710,13 @@ export default function TimetableGrid({
                 return (
                     <div
                         key={divisionKey}
-                        className="rounded-xl bg-white border border-[#D3E6E2] overflow-hidden shadow-2xs"
+                        className="rounded-xl bg-[#F8FBFA] border border-[#D3E6E2] overflow-hidden shadow-2xs"
                     >
                         <div className="px-4 py-2.5 bg-[#EBF4F2] border-b border-[#D3E6E2] flex items-center justify-between">
-                            <h3 className="text-xs font-extrabold text-[#0F172A]">
+                            <h3 className="text-xs font-extrabold text-[#005B91]">
                                 Timetable Matrix | {highlightText(divisionKey, activeHighlightQuery)}
                             </h3>
-                            <span className="px-2 py-0.5 text-[9.5px] font-extrabold rounded-full bg-[#CCFBF1] text-[#0F766E] border border-[#99F6E4]">
+                            <span className="px-2 py-0.5 text-[9.5px] font-extrabold rounded-full bg-[#E6F4F1] text-[#17212B] border border-[#dce8ef]">
                                 {divisionKey}
                             </span>
                         </div>
@@ -724,15 +724,15 @@ export default function TimetableGrid({
                         <div className="overflow-x-auto overscroll-x-contain touch-pan-x" tabIndex={0} aria-label="Scrollable weekly timetable">
                             <table className="w-full border-collapse table-fixed min-w-[850px] text-xs">
                                 <thead>
-                                    <tr className={`bg-[#EBF4F2]/70 text-[#64748B] border-b border-[#D3E6E2] transition-opacity duration-200 ${inspector ? "opacity-25" : ""}`}>
-                                        <th className="py-2 px-2 font-bold text-left w-24 border-r border-[#D3E6E2]">
+                                    <tr className={`bg-[#F1F7F5] text-[#64748b] border-b border-[#D3E6E2] transition-opacity duration-200 ${inspector ? "opacity-25" : ""}`}>
+                                        <th className="py-2 px-2 font-bold text-left w-24 border-r border-[#dce8ef]">
                                             Slot
                                         </th>
-                                        <th className="py-2 px-2 font-bold text-center border-r border-[#D3E6E2] w-24">
+                                        <th className="py-2 px-2 font-bold text-center border-r border-[#dce8ef] w-24">
                                             Division
                                         </th>
                                         {days.map((day) => (
-                                            <th key={day} className="py-2 px-2 font-bold text-center border-r border-[#D3E6E2] last:border-r-0 w-[16.5%]">
+                                            <th key={day} className="py-2 px-2 font-bold text-center border-r border-[#dce8ef] last:border-r-0 w-[16.5%]">
                                                 {day}
                                             </th>
                                         ))}
@@ -742,14 +742,14 @@ export default function TimetableGrid({
                                     {slots.map((slotTime, slotIndex) => (
                                         <React.Fragment key={slotIndex}>
                                             <tr>
-                                                <td className={`py-2 px-2 font-bold text-[#64748B] bg-[#EBF4F2]/30 border-r border-[#D3E6E2] whitespace-nowrap text-[10.5px] transition-opacity duration-200 ${inspector ? "opacity-25" : ""}`}>
+                                                <td className={`py-2 px-2 font-bold text-[#64748b] bg-[#F8FBFA] border-r border-[#D3E6E2] whitespace-nowrap text-[10.5px] transition-opacity duration-200 ${inspector ? "opacity-25" : ""}`}>
                                                     {slotTime}
                                                 </td>
 
                                                 {slotIndex === 0 && (
                                                     <td
                                                         rowSpan={8}
-                                                        className={`p-2 border-r border-[#D3E6E2] bg-[#EBF4F2]/40 font-extrabold text-[#0F172A] align-middle text-center text-xs transition-opacity duration-200 ${inspector ? "opacity-25" : ""}`}
+                                                        className={`p-2 border-r border-[#D3E6E2] bg-[#F8FBFA] font-extrabold text-[#17212B] align-middle text-center text-xs transition-opacity duration-200 ${inspector ? "opacity-25" : ""}`}
                                                     >
                                                         {divisionKey}
                                                     </td>
@@ -805,17 +805,17 @@ export default function TimetableGrid({
                                                     );
                                                     const inspectorFocusClass = inspector
                                                         ? isInspectedCell
-                                                            ? "ring-4 ring-inset ring-[#4338ca] shadow-[0_0_24px_rgba(67,56,202,0.35)] opacity-100 z-20 brightness-105"
+                                                            ? "ring-4 ring-inset ring-[#005B91] shadow-[0_0_24px_rgba(67,56,202,0.35)] opacity-100 z-20 brightness-105"
                                                             : "opacity-25 transition-opacity duration-200"
                                                         : "";
                                                     const dragClass = isDraggingThis
                                                         ? "opacity-45 ring-2 ring-dashed ring-[#0D9488]"
                                                         : isPreviewTarget
                                                             ? dragPreview.valid
-                                                                ? "ring-2 ring-inset ring-emerald-500 bg-emerald-50/70"
-                                                                : "ring-2 ring-inset ring-rose-500 bg-rose-50/80"
+                                                                ? "ring-2 ring-inset ring-emerald-500 bg-[#E6F4F1]/70"
+                                                                : "ring-2 ring-inset ring-rose-500 bg-[#FEF2F2]/80"
                                                             : isFreeSlotTarget
-                                                                ? "ring-2 ring-inset ring-emerald-500 bg-emerald-50/80 cursor-pointer hover:bg-emerald-100"
+                                                                ? "ring-2 ring-inset ring-emerald-500 bg-[#E6F4F1]/80 cursor-pointer hover:bg-[#E6F4F1]"
                                                                 : canDrag
                                                                     ? "cursor-grab active:cursor-grabbing hover:brightness-98 transition-all"
                                                                     : isInteractive && session
@@ -849,7 +849,7 @@ export default function TimetableGrid({
                                                                             : "Drag to move/swap, or click to edit room/pin"
                                                                         : undefined
                                                             }
-                                                            className={`relative group p-2.5 border-r border-[#D3E6E2] last:border-r-0 align-middle text-center w-[16.5%] whitespace-normal break-words min-h-[56px] h-auto ${cellStyle} ${dragClass} ${inspectorFocusClass}`}
+                                                            className={`relative group p-2.5 border-r border-[#dce8ef] last:border-r-0 align-middle text-center w-[16.5%] whitespace-normal break-words min-h-[56px] h-auto ${cellStyle} ${dragClass} ${inspectorFocusClass}`}
                                                         >
                                                             {isInteractive && session && (
                                                                 <span className="absolute top-1 right-1 opacity-0 group-hover:opacity-70 transition-opacity pointer-events-none">
@@ -882,7 +882,7 @@ export default function TimetableGrid({
                                                                                 return (
                                                                                     <div
                                                                                         key={idx}
-                                                                                        className="text-[10.5px] font-bold leading-snug text-center border-b border-[#D3E6E2]/40 last:border-b-0 pb-1 last:pb-0"
+                                                                                        className="text-[10.5px] font-bold leading-snug text-center border-b border-[#dce8ef]/40 last:border-b-0 pb-1 last:pb-0"
                                                                                     >
                                                                                         <span className="font-extrabold">{highlightText(batchLabels, activeHighlightQuery)}</span>{" "}
                                                                                         {highlightText(first.subject, activeHighlightQuery)}{" "}
@@ -890,7 +890,7 @@ export default function TimetableGrid({
                                                                                         {/* Lab with clean status indicator */}
                                                                                         <span
                                                                                             className={`inline-flex items-center gap-1 cursor-pointer font-bold ${
-                                                                                                badgeStyle ? `px-1.5 py-0.5 rounded border text-[9.5px] ${badgeStyle}` : "text-[#0F766E]"
+                                                                                                badgeStyle ? `px-1.5 py-0.5 rounded border text-[9.5px] ${badgeStyle}` : "text-[#17212B]"
                                                                                             }`}
                                                                                             onClick={(e) => {
                                                                                                 e.stopPropagation();
@@ -938,7 +938,7 @@ export default function TimetableGrid({
                                                                                     <span className="text-[8px] uppercase tracking-widest font-extrabold text-teal-700 opacity-80">Tutorial</span>
                                                                                     {uniqueTuts.map((tut, ti) => (
                                                                                         <div key={ti} className="text-[9.5px] font-semibold text-teal-900 leading-tight">
-                                                                                            <span className="inline-flex items-center gap-0.5 bg-teal-100 border border-teal-300 rounded px-1 py-0.5 text-[8.5px] font-bold text-teal-800">TUT</span>
+                                                                                            <span className="inline-flex items-center gap-0.5 bg-[#E6F4F1] border border-teal-300 rounded px-1 py-0.5 text-[8.5px] font-bold text-teal-800">TUT</span>
                                                                                             {" "}{tut.batch} {tut.subject} {tut.faculty}{tut.location ? ` · ${tut.location}` : ""}
                                                                                         </div>
                                                                                     ))}
@@ -963,8 +963,8 @@ export default function TimetableGrid({
 
                                             {/* Full Row Merged Short Recess */}
                                             {slotIndex === 1 && (
-                                                <tr className={`bg-amber-50 text-amber-900 font-bold border-y border-amber-200 transition-opacity duration-200 ${inspector ? "opacity-25" : ""}`}>
-                                                    <td colSpan={7} className="py-1.5 px-4 text-center text-xs tracking-widest uppercase font-extrabold bg-amber-100/70">
+                                                <tr className={`bg-[#FEF3C7] text-amber-900 font-bold border-y border-amber-200 transition-opacity duration-200 ${inspector ? "opacity-25" : ""}`}>
+                                                    <td colSpan={7} className="py-1.5 px-4 text-center text-xs tracking-widest uppercase font-extrabold bg-[#FEF3C7]/70">
                                                         <span className="inline-flex items-center gap-1.5">
                                                             <Coffee className="w-3.5 h-3.5 text-amber-800" />
                                                             <span>SHORT RECESS (11.15 - 11.30 AM)</span>
@@ -975,8 +975,8 @@ export default function TimetableGrid({
 
                                             {/* Full Row Merged Long Recess */}
                                             {slotIndex === 3 && (
-                                                <tr className={`bg-amber-50 text-amber-900 font-bold border-y border-amber-200 transition-opacity duration-200 ${inspector ? "opacity-25" : ""}`}>
-                                                    <td colSpan={7} className="py-1.5 px-4 text-center text-xs tracking-widest uppercase font-extrabold bg-amber-100/70">
+                                                <tr className={`bg-[#FEF3C7] text-amber-900 font-bold border-y border-amber-200 transition-opacity duration-200 ${inspector ? "opacity-25" : ""}`}>
+                                                    <td colSpan={7} className="py-1.5 px-4 text-center text-xs tracking-widest uppercase font-extrabold bg-[#FEF3C7]/70">
                                                         <span className="inline-flex items-center gap-1.5">
                                                             <Utensils className="w-3.5 h-3.5 text-amber-800" />
                                                             <span>LONG RECESS (1.30 - 2.15 PM)</span>

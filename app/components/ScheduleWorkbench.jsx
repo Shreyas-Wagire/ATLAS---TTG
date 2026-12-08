@@ -139,28 +139,28 @@ export default function ScheduleWorkbench({
             <article className={`overflow-hidden rounded-2xl border bg-white shadow-sm ${unallocatedSessions.length ? "border-amber-200" : "border-emerald-200"}`} aria-label="Unallocated timetable sessions">
                 <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
                     <div className="flex items-center gap-3">
-                        <span className={`grid h-9 w-9 place-items-center rounded-xl ${unallocatedSessions.length ? "bg-amber-50 text-amber-700" : "bg-emerald-50 text-emerald-700"}`}><BookOpen className="h-4 w-4" /></span>
+                        <span className={`grid h-9 w-9 place-items-center rounded-xl ${unallocatedSessions.length ? "bg-[#FEF3C7] text-amber-700" : "bg-[#E6F4F1] text-emerald-700"}`}><BookOpen className="h-4 w-4" /></span>
                         <div>
-                            <h3 className="text-sm font-bold text-slate-900">Unallocated courses & faculty</h3>
-                            <p className="mt-0.5 text-xs text-slate-500">{unallocatedSessions.length ? "These required sessions are missing from the timetable." : "Every required session for this department is in the timetable."}</p>
+                            <h3 className="text-sm font-bold text-[#17212B]">Unallocated courses & faculty</h3>
+                            <p className="mt-0.5 text-xs text-[#64748b]">{unallocatedSessions.length ? "These required sessions are missing from the timetable." : "Every required session for this department is in the timetable."}</p>
                         </div>
                     </div>
-                    <span className={`rounded-full px-3 py-1 text-xs font-extrabold ${unallocatedSessions.length ? "bg-amber-100 text-amber-900" : "bg-emerald-100 text-emerald-800"}`}>{unallocatedSessions.length} unallocated</span>
+                    <span className={`rounded-full px-3 py-1 text-xs font-extrabold ${unallocatedSessions.length ? "bg-[#FEF3C7] text-amber-900" : "bg-[#E6F4F1] text-emerald-800"}`}>{unallocatedSessions.length} unallocated</span>
                 </div>
                 {unallocatedSessions.length > 0 && <div className="overflow-x-auto overscroll-x-contain touch-pan-x border-t border-amber-100" tabIndex={0} aria-label="Scrollable unallocated sessions table">
                     <table className="w-full min-w-[760px] text-left text-xs">
-                        <thead className="bg-amber-50/70 text-[10px] font-extrabold uppercase tracking-wide text-slate-500"><tr>
+                        <thead className="bg-[#FEF3C7]/70 text-[10px] font-extrabold uppercase tracking-wide text-[#64748b]"><tr>
                             {(!department) && <th className="px-5 py-2.5">Department</th>}
                             <th className="px-5 py-2.5">Class / Division</th><th className="px-5 py-2.5">Course</th><th className="px-5 py-2.5">Type</th><th className="px-5 py-2.5">Assigned faculty</th><th className="px-5 py-2.5">Why it was not placed</th>
                             {onFindFreeSlots && <th className="px-5 py-2.5 text-right">Action</th>}
                         </tr></thead>
-                        <tbody className="divide-y divide-slate-100">{unallocatedSessions.map((session, index) => <tr key={`${session._deptDivKey}-${session.subject}-${session.category}-${index}`} className="align-top hover:bg-amber-50/30">
-                            {(!department) && <td className="px-5 py-3 font-bold text-slate-700">{session.department || "—"}</td>}
-                            <td className="px-5 py-3 font-semibold text-slate-700">{session.divisionLabel}{session.batch ? ` · ${session.batch}` : ""}</td>
-                            <td className="max-w-[260px] px-5 py-3"><span className="font-bold text-slate-900">{session.subject || session.courseCode || "Course"}</span>{session.subjectName && <span className="mt-0.5 block text-slate-500">{session.subjectName}</span>}</td>
-                            <td className="px-5 py-3 text-slate-600">{session.category}</td>
-                            <td className="px-5 py-3 font-semibold text-slate-700">{session.faculty || "Not assigned"}</td>
-                            <td className="max-w-[320px] px-5 py-3 leading-5 text-slate-600">{session.diagnosticReason || session.rejectionReasons?.[0] || "No available timetable slot was found."}</td>
+                        <tbody className="divide-y divide-slate-100">{unallocatedSessions.map((session, index) => <tr key={`${session._deptDivKey}-${session.subject}-${session.category}-${index}`} className="align-top hover:bg-[#FEF3C7]/30">
+                            {(!department) && <td className="px-5 py-3 font-bold text-[#17212B]">{session.department || "—"}</td>}
+                            <td className="px-5 py-3 font-semibold text-[#17212B]">{session.divisionLabel}{session.batch ? ` · ${session.batch}` : ""}</td>
+                            <td className="max-w-[260px] px-5 py-3"><span className="font-bold text-[#17212B]">{session.subject || session.courseCode || "Course"}</span>{session.subjectName && <span className="mt-0.5 block text-[#64748b]">{session.subjectName}</span>}</td>
+                            <td className="px-5 py-3 text-[#64748b]">{session.category}</td>
+                            <td className="px-5 py-3 font-semibold text-[#17212B]">{session.faculty || "Not assigned"}</td>
+                            <td className="max-w-[320px] px-5 py-3 leading-5 text-[#64748b]">{session.diagnosticReason || session.rejectionReasons?.[0] || "No available timetable slot was found."}</td>
                             {onFindFreeSlots && (
                                 <td className="px-5 py-3 text-right">
                                     <button
@@ -177,67 +177,67 @@ export default function ScheduleWorkbench({
                 </div>}
             </article>
             <div className="grid gap-4 xl:grid-cols-[1.05fr_0.95fr]">
-                <article className="rounded-2xl border border-[#e0e4ef] bg-white p-5 shadow-sm">
+                <article className="rounded-2xl border border-[#dce8ef] bg-white p-5 shadow-sm">
                     <div className="flex items-start justify-between gap-4">
                         <div>
-                            <p className="flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-[0.15em] text-indigo-700"><AlertTriangle className="h-3.5 w-3.5" /> Conflict review</p>
-                            <h3 className="mt-1 text-base font-bold text-slate-900">{conflicts.length ? `${conflicts.length} items need attention` : "No detected conflicts"}</h3>
-                            <p className="mt-1 text-xs text-slate-500">Select an item to focus the affected session in the editor.</p>
+                            <p className="flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-[0.15em] text-sky-700"><AlertTriangle className="h-3.5 w-3.5" /> Conflict review</p>
+                            <h3 className="mt-1 text-base font-bold text-[#17212B]">{conflicts.length ? `${conflicts.length} items need attention` : "No detected conflicts"}</h3>
+                            <p className="mt-1 text-xs text-[#64748b]">Select an item to focus the affected session in the editor.</p>
                         </div>
-                        <span className={`rounded-full px-2.5 py-1 text-xs font-extrabold ${conflicts.length ? "bg-amber-50 text-amber-800" : "bg-indigo-50 text-indigo-800"}`}>{conflicts.length}</span>
+                        <span className={`rounded-full px-2.5 py-1 text-xs font-extrabold ${conflicts.length ? "bg-[#FEF3C7] text-amber-800" : "bg-[#EAF6FF] text-sky-800"}`}>{conflicts.length}</span>
                     </div>
                     {conflicts.length ? (
                         <div className="mt-4 space-y-2">
                             {(showAllConflicts ? conflicts : conflicts.slice(0, 4)).map((conflict, index) => (
-                                <button key={`${conflict.type}-${conflict.day}-${conflict.slot}-${index}`} type="button" onClick={() => chooseConflictSession(conflict)} className="flex w-full items-start gap-3 rounded-xl border border-slate-100 bg-slate-50/70 p-3 text-left transition-colors hover:border-indigo-200 hover:bg-indigo-50/50">
+                                <button key={`${conflict.type}-${conflict.day}-${conflict.slot}-${index}`} type="button" onClick={() => chooseConflictSession(conflict)} className="flex w-full items-start gap-3 rounded-xl border border-[#dce8ef] bg-white/70 p-3 text-left transition-colors hover:border-sky-200 hover:bg-[#EAF6FF]/50">
                                     <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-white text-amber-700"><AlertTriangle className="h-3.5 w-3.5" /></span>
-                                    <span className="min-w-0 flex-1"><span className="block text-xs font-bold text-slate-800">{conflict.type?.replaceAll("_", " ") || "Schedule conflict"}</span><span className="mt-1 block text-[11px] leading-5 text-slate-500">{conflict.description || `${conflict.day || "Schedule"} · ${conflict.divisionKey || "Multiple classes"}`}</span></span>
-                                    <MoveRight className="mt-1 h-4 w-4 shrink-0 text-indigo-600" />
+                                    <span className="min-w-0 flex-1"><span className="block text-xs font-bold text-[#17212B]">{conflict.type?.replaceAll("_", " ") || "Schedule conflict"}</span><span className="mt-1 block text-[11px] leading-5 text-[#64748b]">{conflict.description || `${conflict.day || "Schedule"} · ${conflict.divisionKey || "Multiple classes"}`}</span></span>
+                                    <MoveRight className="mt-1 h-4 w-4 shrink-0 text-sky-600" />
                                 </button>
                             ))}
-                            {conflicts.length > 4 && <button type="button" onClick={() => setShowAllConflicts((value) => !value)} className="px-1 text-xs font-bold text-indigo-700 hover:text-indigo-900">{showAllConflicts ? "Show fewer" : `View all ${conflicts.length} conflicts`}</button>}
+                            {conflicts.length > 4 && <button type="button" onClick={() => setShowAllConflicts((value) => !value)} className="px-1 text-xs font-bold text-sky-700 hover:text-sky-900">{showAllConflicts ? "Show fewer" : `View all ${conflicts.length} conflicts`}</button>}
                         </div>
                     ) : (
-                        <div className="mt-4 flex items-center gap-3 rounded-xl border border-indigo-100 bg-indigo-50/60 p-3 text-xs font-semibold text-indigo-900"><ShieldCheck className="h-4 w-4 shrink-0" /> Validation found no room or faculty clashes in this department.</div>
+                        <div className="mt-4 flex items-center gap-3 rounded-xl border border-sky-100 bg-[#EAF6FF]/60 p-3 text-xs font-semibold text-sky-900"><ShieldCheck className="h-4 w-4 shrink-0" /> Validation found no room or faculty clashes in this department.</div>
                     )}
                 </article>
 
-                <article id="schedule-editor" className="rounded-2xl border border-[#e0e4ef] bg-white p-5 shadow-sm">
+                <article id="schedule-editor" className="rounded-2xl border border-[#dce8ef] bg-white p-5 shadow-sm">
                     <div className="flex items-start gap-3">
-                        <span className="grid h-9 w-9 place-items-center rounded-xl bg-indigo-50 text-indigo-700"><ArrowRightLeft className="h-4 w-4" /></span>
-                        <div><h3 className="text-base font-bold text-slate-900">Move a session</h3><p className="mt-1 text-xs text-slate-500">Move an unlocked session within its division. Practical blocks stay intact.</p></div>
+                        <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#EAF6FF] text-sky-700"><ArrowRightLeft className="h-4 w-4" /></span>
+                        <div><h3 className="text-base font-bold text-[#17212B]">Move a session</h3><p className="mt-1 text-xs text-[#64748b]">Move an unlocked session within its division. Practical blocks stay intact.</p></div>
                     </div>
-                    <label className="mt-4 block text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Session</label>
-                    <select value={selectedSessionKey} onChange={(event) => { setSelectedSessionKey(event.target.value); setEditMessage(""); }} className="mt-1.5 h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-800 outline-none focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100">
+                    <label className="mt-4 block text-[10px] font-extrabold uppercase tracking-wider text-[#64748b]">Session</label>
+                    <select value={selectedSessionKey} onChange={(event) => { setSelectedSessionKey(event.target.value); setEditMessage(""); }} className="mt-1.5 h-10 w-full rounded-xl border border-[#dce8ef] bg-white px-3 text-xs font-semibold text-[#17212B] outline-none focus:border-sky-400 focus:ring-4 focus:ring-sky-100">
                         <option value="">Choose a scheduled session</option>
                         {sessions.map((session) => <option key={session.key} value={session.key} disabled={session.cell.fixed}>{session.division} · {session.day}, {TIMES[session.slot]} · {getCellLabel(session.cell)}{session.cell.fixed ? " (fixed)" : ""}</option>)}
                     </select>
                     <div className="mt-3 grid grid-cols-2 items-end gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
-                        <label className="min-w-0 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">New day<select value={targetDay} onChange={(event) => setTargetDay(event.target.value)} className="mt-1.5 h-10 w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-2 text-xs font-semibold text-slate-800 outline-none focus:border-indigo-400">{DAYS.map((day) => <option key={day}>{day}</option>)}</select></label>
-                        <label className="min-w-0 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Start time<select value={targetSlot} onChange={(event) => setTargetSlot(Number(event.target.value))} className="mt-1.5 h-10 w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-2 text-xs font-semibold text-slate-800 outline-none focus:border-indigo-400">{TIMES.map((time, index) => <option key={time} value={index}>{time}</option>)}</select></label>
-                        <button type="button" onClick={moveSelectedSession} disabled={!selectedSession || selectedSession.cell.fixed} className="col-span-2 inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-indigo-700 px-3 text-xs font-bold text-white transition-colors hover:bg-indigo-800 disabled:cursor-not-allowed disabled:bg-slate-300 sm:col-span-1 sm:w-auto"><MoveRight className="h-3.5 w-3.5" /> Move</button>
+                        <label className="min-w-0 text-[10px] font-extrabold uppercase tracking-wider text-[#64748b]">New day<select value={targetDay} onChange={(event) => setTargetDay(event.target.value)} className="mt-1.5 h-10 w-full min-w-0 rounded-xl border border-[#dce8ef] bg-white px-2 text-xs font-semibold text-[#17212B] outline-none focus:border-sky-400">{DAYS.map((day) => <option key={day}>{day}</option>)}</select></label>
+                        <label className="min-w-0 text-[10px] font-extrabold uppercase tracking-wider text-[#64748b]">Start time<select value={targetSlot} onChange={(event) => setTargetSlot(Number(event.target.value))} className="mt-1.5 h-10 w-full min-w-0 rounded-xl border border-[#dce8ef] bg-white px-2 text-xs font-semibold text-[#17212B] outline-none focus:border-sky-400">{TIMES.map((time, index) => <option key={time} value={index}>{time}</option>)}</select></label>
+                        <button type="button" onClick={moveSelectedSession} disabled={!selectedSession || selectedSession.cell.fixed} className="col-span-2 inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-[#005B91] px-3 text-xs font-bold text-white transition-colors hover:bg-[#005B91] disabled:cursor-not-allowed disabled:bg-slate-300 sm:col-span-1 sm:w-auto"><MoveRight className="h-3.5 w-3.5" /> Move</button>
                     </div>
-                    {editMessage && <p role="status" className="mt-3 text-[11px] font-semibold text-indigo-800">{editMessage}</p>}
+                    {editMessage && <p role="status" className="mt-3 text-[11px] font-semibold text-sky-800">{editMessage}</p>}
                 </article>
             </div>
 
             <div className="grid gap-4 lg:grid-cols-2">
-                <article className="rounded-2xl border border-[#e0e4ef] bg-white p-4 shadow-sm">
+                <article className="rounded-2xl border border-[#dce8ef] bg-white p-4 shadow-sm">
                     <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2 text-xs font-extrabold text-slate-800"><GitCompareArrows className="h-4 w-4 text-indigo-700" /> Version comparison</div>
+                        <div className="flex items-center gap-2 text-xs font-extrabold text-[#17212B]"><GitCompareArrows className="h-4 w-4 text-sky-700" /> Version comparison</div>
                         {versionDiff && (versionDiff.changed + versionDiff.added + versionDiff.removed > 0) && (
                             <button
                                 type="button"
                                 onClick={() => setShowSlotDiff((v) => !v)}
-                                className="text-[11px] font-bold text-indigo-700 hover:underline cursor-pointer"
+                                className="text-[11px] font-bold text-sky-700 hover:underline cursor-pointer"
                             >
                                 {showSlotDiff ? "Hide Slot Diff" : "View Slot Diff"}
                             </button>
                         )}
                     </div>
                     {versionDiff ? <>
-                        <p className="mt-2 text-[11px] text-slate-500">Current schedule compared with the previous generated version.</p>
-                        <div className="mt-3 grid grid-cols-3 gap-2">{[["Changed", versionDiff.changed, ArrowRightLeft], ["Added", versionDiff.added, ArrowUpRight], ["Removed", versionDiff.removed, ArrowDownRight]].map(([label, value, Icon]) => <div key={label} className="rounded-xl bg-slate-50 p-2.5"><div className="flex items-center gap-1 text-[9px] font-bold uppercase text-slate-500"><Icon className="h-3 w-3" />{label}</div><p className="mt-1 text-lg font-extrabold text-slate-900">{value}</p></div>)}</div>
+                        <p className="mt-2 text-[11px] text-[#64748b]">Current schedule compared with the previous generated version.</p>
+                        <div className="mt-3 grid grid-cols-3 gap-2">{[["Changed", versionDiff.changed, ArrowRightLeft], ["Added", versionDiff.added, ArrowUpRight], ["Removed", versionDiff.removed, ArrowDownRight]].map(([label, value, Icon]) => <div key={label} className="rounded-xl bg-white p-2.5"><div className="flex items-center gap-1 text-[9px] font-bold uppercase text-[#64748b]"><Icon className="h-3 w-3" />{label}</div><p className="mt-1 text-lg font-extrabold text-[#17212B]">{value}</p></div>)}</div>
                         <p className="mt-2 text-[10px] text-slate-400">Previous version: {new Date(previousVersion.createdAt).toLocaleString()}</p>
                         {showSlotDiff && (() => {
                             const prevMap = previousVersion?.digest || {};
@@ -245,16 +245,16 @@ export default function ScheduleWorkbench({
                             const allKeys = [...new Set([...Object.keys(prevMap), ...Object.keys(currMap)])];
                             const diffs = allKeys.filter((k) => prevMap[k] !== currMap[k]).slice(0, 20);
                             return (
-                                <div className="mt-3 max-h-48 overflow-y-auto space-y-1.5 border-t border-slate-100 pt-2.5 text-[10.5px]">
+                                <div className="mt-3 max-h-48 overflow-y-auto space-y-1.5 border-t border-[#dce8ef] pt-2.5 text-[10.5px]">
                                     {diffs.map((k) => {
                                         const [div, day, slot] = k.split("|");
                                         return (
-                                            <div key={k} className="rounded-lg bg-slate-50 px-2.5 py-1.5 border border-slate-200">
-                                                <div className="font-extrabold text-slate-800">{div} · {day} · {TIMES[Number(slot)] || `Slot ${Number(slot) + 1}`}</div>
+                                            <div key={k} className="rounded-lg bg-white px-2.5 py-1.5 border border-[#dce8ef]">
+                                                <div className="font-extrabold text-[#17212B]">{div} · {day} · {TIMES[Number(slot)] || `Slot ${Number(slot) + 1}`}</div>
                                                 <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
-                                                    <span className="px-1.5 py-0.5 rounded bg-rose-50 text-rose-800 line-through">{prevMap[k] || "Empty"}</span>
+                                                    <span className="px-1.5 py-0.5 rounded bg-[#FEF2F2] text-rose-800 line-through">{prevMap[k] || "Empty"}</span>
                                                     <span>→</span>
-                                                    <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 font-bold">{currMap[k] || "Empty"}</span>
+                                                    <span className="px-1.5 py-0.5 rounded bg-[#E6F4F1] text-emerald-800 font-bold">{currMap[k] || "Empty"}</span>
                                                 </div>
                                             </div>
                                         );
@@ -262,18 +262,18 @@ export default function ScheduleWorkbench({
                                 </div>
                             );
                         })()}
-                    </> : <p className="mt-2 text-[11px] leading-5 text-slate-500">Generate a revised schedule to compare it with the current version.</p>}
+                    </> : <p className="mt-2 text-[11px] leading-5 text-[#64748b]">Generate a revised schedule to compare it with the current version.</p>}
                 </article>
 
-                <article className="rounded-2xl border border-[#e0e4ef] bg-white p-4 shadow-sm">
-                    <div className="flex items-center gap-2 text-xs font-extrabold text-slate-800"><Check className="h-4 w-4 text-indigo-700" /> College coordination</div>
-                    {coordinationItems.length ? <div className="mt-3 space-y-2">{coordinationItems.slice(0, 4).map((item, index) => <div key={`${item.title}-${index}`} className="rounded-xl bg-amber-50/70 px-3 py-2"><p className="text-[11px] font-bold text-amber-900">{item.title}</p><p className="mt-0.5 text-[10px] leading-4 text-amber-800">{item.detail}</p></div>)}</div> : <p className="mt-2 text-[11px] leading-5 text-slate-500">No shared faculty or resource collision was identified across departments.</p>}
+                <article className="rounded-2xl border border-[#dce8ef] bg-white p-4 shadow-sm">
+                    <div className="flex items-center gap-2 text-xs font-extrabold text-[#17212B]"><Check className="h-4 w-4 text-sky-700" /> College coordination</div>
+                    {coordinationItems.length ? <div className="mt-3 space-y-2">{coordinationItems.slice(0, 4).map((item, index) => <div key={`${item.title}-${index}`} className="rounded-xl bg-[#FEF3C7]/70 px-3 py-2"><p className="text-[11px] font-bold text-amber-900">{item.title}</p><p className="mt-0.5 text-[10px] leading-4 text-amber-800">{item.detail}</p></div>)}</div> : <p className="mt-2 text-[11px] leading-5 text-[#64748b]">No shared faculty or resource collision was identified across departments.</p>}
                 </article>
             </div>
 
-            <article className="rounded-2xl border border-[#e0e4ef] bg-white p-5 shadow-sm">
-                <div className="flex items-center gap-2 text-xs font-extrabold text-slate-800"><Clock3 className="h-4 w-4 text-indigo-700" /> Validation and edit history</div>
-                {auditTrail.length ? <ol className="mt-3 grid gap-2 md:grid-cols-2">{auditTrail.slice(-6).reverse().map((item, index) => <li key={`${item.id || item.createdAt}-${index}`} className="flex gap-3 rounded-xl bg-slate-50 px-3 py-2.5"><span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-indigo-500" /><span className="min-w-0 flex-1"><span className="block text-[11px] font-bold text-slate-800">{item.title}</span><span className="mt-0.5 block text-[10px] text-slate-500">{item.detail}</span></span><time className="shrink-0 text-[9px] text-slate-400">{new Date(item.createdAt).toLocaleString()}</time></li>)}</ol> : <p className="mt-2 text-[11px] text-slate-500">Generation, validation, and manual schedule changes will be recorded here.</p>}
+            <article className="rounded-2xl border border-[#dce8ef] bg-white p-5 shadow-sm">
+                <div className="flex items-center gap-2 text-xs font-extrabold text-[#17212B]"><Clock3 className="h-4 w-4 text-sky-700" /> Validation and edit history</div>
+                {auditTrail.length ? <ol className="mt-3 grid gap-2 md:grid-cols-2">{auditTrail.slice(-6).reverse().map((item, index) => <li key={`${item.id || item.createdAt}-${index}`} className="flex gap-3 rounded-xl bg-white px-3 py-2.5"><span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-sky-500" /><span className="min-w-0 flex-1"><span className="block text-[11px] font-bold text-[#17212B]">{item.title}</span><span className="mt-0.5 block text-[10px] text-[#64748b]">{item.detail}</span></span><time className="shrink-0 text-[9px] text-slate-400">{new Date(item.createdAt).toLocaleString()}</time></li>)}</ol> : <p className="mt-2 text-[11px] text-[#64748b]">Generation, validation, and manual schedule changes will be recorded here.</p>}
             </article>
         </section>
     );

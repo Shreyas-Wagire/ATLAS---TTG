@@ -307,17 +307,25 @@ export class CollegeOccupancy {
     // All markers now accept an optional `dept` parameter for department ownership.
 
     markFacultyOccupied(faculty, day, slot, session, dept) {
-        if (!isRealFaculty(faculty)) return;
-        if (!this.facultyOccupancy[faculty]) this.facultyOccupancy[faculty] = {};
-        if (!this.facultyOccupancy[faculty][day]) this.facultyOccupancy[faculty][day] = {};
-        this.facultyOccupancy[faculty][day][slot] = this._buildOccupancyRecord(session, dept);
+        if (!faculty) return;
+        const tokens = String(faculty).split("/").map((f) => f.trim()).filter(Boolean);
+        tokens.forEach((fac) => {
+            if (!isRealFaculty(fac)) return;
+            if (!this.facultyOccupancy[fac]) this.facultyOccupancy[fac] = {};
+            if (!this.facultyOccupancy[fac][day]) this.facultyOccupancy[fac][day] = {};
+            this.facultyOccupancy[fac][day][slot] = this._buildOccupancyRecord(session, dept);
+        });
     }
 
     unmarkFacultyOccupied(faculty, day, slot) {
-        if (!isRealFaculty(faculty)) return;
-        if (this.facultyOccupancy[faculty]?.[day]) {
-            delete this.facultyOccupancy[faculty][day][slot];
-        }
+        if (!faculty) return;
+        const tokens = String(faculty).split("/").map((f) => f.trim()).filter(Boolean);
+        tokens.forEach((fac) => {
+            if (!isRealFaculty(fac)) return;
+            if (this.facultyOccupancy[fac]?.[day]) {
+                delete this.facultyOccupancy[fac][day][slot];
+            }
+        });
     }
 
     markDivisionOccupied(divKey, day, slot, session, dept) {
@@ -388,14 +396,18 @@ export class CollegeOccupancy {
      * Check if a faculty is free at (day, slot) across the entire college.
      */
     isFacultyFree(faculty, day, slot) {
-        if (!isRealFaculty(faculty)) return true;
-        // 1. Availability blackout
-        if (isFacultyBlockedByAvailability(this.facultyAvailability, faculty, day, slot)) {
-            return false;
-        }
-        // 2. Master occupancy
-        if (this.facultyOccupancy[faculty]?.[day]?.[slot]) {
-            return false;
+        if (!faculty) return true;
+        const tokens = String(faculty).split("/").map((f) => f.trim()).filter(Boolean);
+        for (const fac of tokens) {
+            if (!isRealFaculty(fac)) continue;
+            // 1. Availability blackout
+            if (isFacultyBlockedByAvailability(this.facultyAvailability, fac, day, slot)) {
+                return false;
+            }
+            // 2. Master occupancy
+            if (this.facultyOccupancy[fac]?.[day]?.[slot]) {
+                return false;
+            }
         }
         return true;
     }

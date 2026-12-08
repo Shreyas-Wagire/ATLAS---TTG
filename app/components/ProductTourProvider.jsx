@@ -7,6 +7,7 @@ import "driver.js/dist/driver.css";
 import {
     BookOpen, CheckCircle2, Compass, Play, RotateCcw, Sparkles, X
 } from "lucide-react";
+import WelcomeExperience from "./WelcomeExperience";
 import { FULL_TOUR_ID, MODULE_TOURS } from "../utils/tourDefinitions";
 import {
     dismissWelcomePrompt,
@@ -231,61 +232,9 @@ export function ProductTourProvider({ children }) {
         >
             {children}
 
-            {/* First-Time Welcome Prompt (Non-blocking, dismissible anytime) */}
+            {/* First-Time Animated Loading Splash (Shown once per user) */}
             {showWelcome && (
-                <div
-                    role="dialog"
-                    aria-label="Welcome to ATLAS Tour"
-                    className="fixed bottom-5 right-5 z-[90] w-[calc(100vw-2.5rem)] max-w-sm rounded-2xl border border-[#c7d2fe] bg-white p-5 shadow-[0_24px_60px_-24px_rgba(30,27,75,0.45)]"
-                >
-                    <div className="flex items-start justify-between gap-3">
-                        <div className="flex items-center gap-2.5">
-                            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#eef2ff] text-[#4338ca]">
-                                <Sparkles className="h-4 w-4" />
-                            </span>
-                            <div>
-                                <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#4338ca]">Welcome to ATLAS</p>
-                                <h3 className="text-sm font-extrabold text-[#1e1b4b]">Take a quick guided tour?</h3>
-                            </div>
-                        </div>
-                        <button
-                            type="button"
-                            onClick={handleDismissWelcome}
-                            aria-label="Dismiss tour prompt"
-                            className="rounded-lg p-1 text-[#777d96] hover:bg-[#f5f6fb] hover:text-[#1e1b4b]"
-                        >
-                            <X className="h-4 w-4" />
-                        </button>
-                    </div>
-                    <p className="mt-2.5 text-xs leading-5 text-[#565b73]">
-                        Learn how to import workbooks, configure constraints, generate timetables, and export schedules step by step.
-                    </p>
-                    <div className="mt-4 flex flex-wrap items-center gap-2">
-                        <button
-                            type="button"
-                            onClick={() => startTour(FULL_TOUR_ID)}
-                            className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#4338ca] px-3.5 text-xs font-bold text-white shadow-sm hover:bg-[#3730a3]"
-                        >
-                            <Play className="h-3.5 w-3.5" />
-                            Take a Tour
-                        </button>
-                        <Link
-                            href="/how-to-use"
-                            onClick={handleDismissWelcome}
-                            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#e0e4ef] bg-[#f8f9fd] px-3 text-xs font-bold text-[#343751] hover:bg-white"
-                        >
-                            <BookOpen className="h-3.5 w-3.5 text-[#4338ca]" />
-                            How to Use
-                        </Link>
-                        <button
-                            type="button"
-                            onClick={handleDismissWelcome}
-                            className="ml-auto text-xs font-semibold text-[#777d96] hover:text-[#1e1b4b]"
-                        >
-                            Skip
-                        </button>
-                    </div>
-                </div>
+                <WelcomeExperience onSkip={handleDismissWelcome} />
             )}
 
             {/* Help & Guided Tour Launcher Modal */}
@@ -298,24 +247,24 @@ export function ProductTourProvider({ children }) {
                     onClick={() => setIsTourMenuOpen(false)}
                 >
                     <div
-                        className="flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-[#e0e4ef] bg-white shadow-2xl"
+                        className="flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-[#dce8ef] bg-white shadow-2xl"
                         onClick={(e) => e.stopPropagation()}
                     >
-                        <div className="flex items-center justify-between border-b border-[#eceef5] px-6 py-4">
+                        <div className="flex items-center justify-between border-b border-[#dce8ef] px-6 py-4">
                             <div className="flex items-center gap-3">
-                                <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#eef2ff] text-[#4338ca]">
+                                <span className="grid h-10 w-10 place-items-center rounded-xl bg-white text-[#005B91]">
                                     <Compass className="h-5 w-5" />
                                 </span>
                                 <div>
-                                    <h2 className="text-base font-extrabold text-[#1e1b4b]">Help &amp; Guided Tour</h2>
-                                    <p className="text-xs text-[#777d96]">Interactive step-by-step walkthroughs for every ATLAS module</p>
+                                    <h2 className="text-base font-extrabold text-[#17212B]">Help &amp; Guided Tour</h2>
+                                    <p className="text-xs text-[#005B91]">Interactive step-by-step walkthroughs for every ATLAS module</p>
                                 </div>
                             </div>
                             <button
                                 type="button"
                                 onClick={() => setIsTourMenuOpen(false)}
                                 aria-label="Close guided tour menu"
-                                className="rounded-xl p-2 text-[#777d96] hover:bg-[#f5f6fb] hover:text-[#1e1b4b]"
+                                className="rounded-xl p-2 text-[#005B91] hover:bg-white hover:text-[#17212B]"
                             >
                                 <X className="h-4 w-4" />
                             </button>
@@ -323,23 +272,23 @@ export function ProductTourProvider({ children }) {
 
                         <div className="flex-1 space-y-4 overflow-y-auto p-6">
                             {noticeMessage && (
-                                <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-semibold text-amber-900">
+                                <div className="rounded-xl border border-amber-200 bg-[#FEF3C7] px-4 py-2.5 text-xs font-semibold text-amber-900">
                                     {noticeMessage}
                                 </div>
                             )}
 
                             {/* Complete App Tour Banner */}
-                            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#c7d2fe] bg-[#eef2ff]/60 p-4">
+                            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#dce8ef] bg-white/60 p-4">
                                 <div>
-                                    <p className="text-xs font-extrabold text-[#1e1b4b]">Complete Application Tour</p>
-                                    <p className="mt-0.5 text-[11px] text-[#565b73]">
+                                    <p className="text-xs font-extrabold text-[#17212B]">Complete Application Tour</p>
+                                    <p className="mt-0.5 text-[11px] text-[#005B91]">
                                         Walk through all currently available modules from start to finish.
                                     </p>
                                 </div>
                                 <button
                                     type="button"
                                     onClick={() => startTour(FULL_TOUR_ID)}
-                                    className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#4338ca] px-4 text-xs font-bold text-white shadow-sm hover:bg-[#3730a3]"
+                                    className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#0D1C42] px-4 text-xs font-bold text-white shadow-sm hover:bg-[#162B5E]"
                                 >
                                     <Play className="h-3.5 w-3.5" />
                                     {tourState.completedTours.includes(FULL_TOUR_ID) ? "Restart Full Tour" : "Start Full Tour"}
@@ -353,27 +302,27 @@ export function ProductTourProvider({ children }) {
                                     return (
                                         <div
                                             key={mod.id}
-                                            className="flex flex-col justify-between rounded-2xl border border-[#e0e4ef] bg-[#fafbfe] p-4"
+                                            className="flex flex-col justify-between rounded-2xl border border-[#dce8ef] bg-white p-4"
                                         >
                                             <div>
                                                 <div className="flex items-center justify-between gap-2">
-                                                    <h3 className="text-xs font-extrabold text-[#1e1b4b]">{mod.title}</h3>
+                                                    <h3 className="text-xs font-extrabold text-[#17212B]">{mod.title}</h3>
                                                     {isDone && (
-                                                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                                                        <span className="inline-flex items-center gap-1 rounded-full bg-[#E6F4F1] px-2 py-0.5 text-[10px] font-bold text-emerald-700">
                                                             <CheckCircle2 className="h-3 w-3" /> Done
                                                         </span>
                                                     )}
                                                 </div>
-                                                <p className="mt-1 text-[11px] leading-4 text-[#565b73]">{mod.description}</p>
+                                                <p className="mt-1 text-[11px] leading-4 text-[#005B91]">{mod.description}</p>
                                             </div>
                                             <div className="mt-3 flex items-center justify-between pt-2">
-                                                <span className="text-[10px] font-semibold text-[#777d96]">
+                                                <span className="text-[10px] font-semibold text-[#005B91]">
                                                     {mod.steps.length} steps
                                                 </span>
                                                 <button
                                                     type="button"
                                                     onClick={() => startTour(mod.id)}
-                                                    className="inline-flex items-center gap-1 rounded-lg border border-[#c7d2fe] bg-white px-2.5 py-1 text-[11px] font-bold text-[#4338ca] hover:bg-[#eef2ff]"
+                                                    className="inline-flex items-center gap-1 rounded-lg border border-[#dce8ef] bg-white px-2.5 py-1 text-[11px] font-bold text-[#005B91] hover:bg-white"
                                                 >
                                                     {isDone ? <RotateCcw className="h-3 w-3" /> : <Play className="h-3 w-3" />}
                                                     {isDone ? "Restart" : "Start"}
@@ -385,20 +334,31 @@ export function ProductTourProvider({ children }) {
                             </div>
                         </div>
 
-                        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#eceef5] bg-[#f8f9fd] px-6 py-3.5">
+                        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#dce8ef] bg-white px-6 py-3.5">
                             <div className="flex items-center gap-3">
                                 <button
                                     type="button"
                                     onClick={handleResetTours}
-                                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#777d96] hover:text-[#1e1b4b]"
+                                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#005B91] hover:text-[#17212B]"
                                 >
                                     <RotateCcw className="h-3.5 w-3.5" />
                                     Reset Progress
                                 </button>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setIsTourMenuOpen(false);
+                                        setShowWelcome(true);
+                                    }}
+                                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0D1C42] hover:underline"
+                                >
+                                    <Sparkles className="h-3.5 w-3.5" />
+                                    Replay Loading Intro
+                                </button>
                                 <Link
                                     href="/how-to-use"
                                     onClick={() => setIsTourMenuOpen(false)}
-                                    className="inline-flex items-center gap-1.5 text-xs font-bold text-[#4338ca] hover:underline"
+                                    className="inline-flex items-center gap-1.5 text-xs font-bold text-[#005B91] hover:underline"
                                 >
                                     <BookOpen className="h-3.5 w-3.5" />
                                     Open Full User Guide
@@ -407,7 +367,7 @@ export function ProductTourProvider({ children }) {
                             <button
                                 type="button"
                                 onClick={() => setIsTourMenuOpen(false)}
-                                className="rounded-xl bg-[#1e1b4b] px-4 py-2 text-xs font-bold text-white hover:bg-[#3730a3]"
+                                className="rounded-xl bg-[#0D1C42] px-4 py-2 text-xs font-bold text-white hover:bg-[#162B5E]"
                             >
                                 Close
                             </button>

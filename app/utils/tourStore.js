@@ -7,6 +7,7 @@ const TOUR_STORAGE_KEY = "atlas_product_tour_v1";
 
 const DEFAULT_STATE = {
     dismissedWelcome: false,
+    welcomeSeen: false,
     completedTours: [],
     lastSeenAt: null,
 };
@@ -19,6 +20,7 @@ export function loadTourState() {
         const parsed = JSON.parse(raw);
         return {
             dismissedWelcome: Boolean(parsed?.dismissedWelcome),
+            welcomeSeen: Boolean(parsed?.welcomeSeen),
             completedTours: Array.isArray(parsed?.completedTours) ? parsed.completedTours : [],
             lastSeenAt: parsed?.lastSeenAt || null,
         };
@@ -55,6 +57,7 @@ export function dismissWelcomePrompt() {
     return saveTourState({
         ...current,
         dismissedWelcome: true,
+        welcomeSeen: true,
         lastSeenAt: Date.now(),
     });
 }
@@ -62,6 +65,7 @@ export function dismissWelcomePrompt() {
 export function resetAllTours() {
     return saveTourState({
         dismissedWelcome: false,
+        welcomeSeen: false,
         completedTours: [],
         lastSeenAt: Date.now(),
     });

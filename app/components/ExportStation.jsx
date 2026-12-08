@@ -162,7 +162,7 @@ export default function ExportStation({
             desc: "All divisions combined on a single master timetable sheet.",
             icon: Sparkles,
             badge: `${divisionCount} divisions`,
-            color: "bg-indigo-50 text-indigo-700 border-indigo-200",
+            color: "bg-[#EAF6FF] text-sky-700 border-sky-200",
         },
         {
             type: "division",
@@ -170,7 +170,7 @@ export default function ExportStation({
             desc: "Individual formatted timetable sheet for each class & division.",
             icon: Grid,
             badge: `${divisionCount} sheets`,
-            color: "bg-blue-50 text-blue-700 border-blue-200",
+            color: "bg-[#EAF6FF] text-blue-700 border-blue-200",
         },
         {
             type: "batch",
@@ -178,7 +178,7 @@ export default function ExportStation({
             desc: "Per-batch schedules (S1–S4, T1–T4, etc.) including practicals & tutorials.",
             icon: Layers,
             badge: "All batches",
-            color: "bg-teal-50 text-teal-700 border-teal-200",
+            color: "bg-[#E6F4F1] text-teal-700 border-teal-200",
         },
         {
             type: "faculty",
@@ -186,7 +186,7 @@ export default function ExportStation({
             desc: "Weekly teaching matrix for every faculty member.",
             icon: Users,
             badge: `${Object.keys(scopedFacultyTimetable || {}).length} faculty`,
-            color: "bg-purple-50 text-purple-700 border-purple-200",
+            color: "bg-[#F3E8FF] text-purple-700 border-purple-200",
         },
         {
             type: "location",
@@ -194,7 +194,7 @@ export default function ExportStation({
             desc: "Room and lab occupancy grid across all classrooms & labs.",
             icon: MapPin,
             badge: `${Object.keys(scopedLocationTimetable || {}).length} rooms`,
-            color: "bg-amber-50 text-amber-700 border-amber-200",
+            color: "bg-[#FEF3C7] text-amber-700 border-amber-200",
         },
         {
             type: "analytics",
@@ -202,28 +202,28 @@ export default function ExportStation({
             desc: "Faculty workload, room utilization, conflict report & validation score.",
             icon: BarChart3,
             badge: "Reports",
-            color: "bg-emerald-50 text-emerald-700 border-emerald-200",
+            color: "bg-[#E6F4F1] text-emerald-700 border-emerald-200",
         },
     ];
 
     return (
         <div className="space-y-5">
             {/* Top Summary & Master Export Bar */}
-            <div className="rounded-[22px] bg-white border border-[#e1e9e6] p-5 sm:p-6 shadow-[0_12px_40px_-32px_rgba(20,57,51,0.3)] space-y-4">
+            <div className="rounded-[22px] bg-white border border-[#dce8ef] p-5 sm:p-6 shadow-[0_12px_40px_-32px_rgba(20,57,51,0.3)] space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                     <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
-                        <span className="px-3 py-1 rounded-full bg-[#eef2ff] text-[#3730a3] border border-[#c7d2fe]">
+                        <span className="px-3 py-1 rounded-full bg-white text-[#005B91] border border-[#dce8ef]">
                             {divisionCount} Divisions
                         </span>
                         {departments.length > 0 && (
-                            <span className="px-3 py-1 rounded-full bg-[#ebf4f2] text-[#0f766e] border border-[#b8ccc8]">
+                            <span className="px-3 py-1 rounded-full bg-white text-[#17212B] border border-[#dce8ef]">
                                 {departments.length} Department{departments.length !== 1 ? "s" : ""}
                             </span>
                         )}
-                        <span className={`px-3 py-1 rounded-full border ${conflictCount === 0 ? "bg-emerald-50 text-emerald-800 border-emerald-200" : "bg-amber-50 text-amber-800 border-amber-200"}`}>
+                        <span className={`px-3 py-1 rounded-full border ${conflictCount === 0 ? "bg-[#E6F4F1] text-emerald-800 border-emerald-200" : "bg-[#FEF3C7] text-amber-800 border-amber-200"}`}>
                             {conflictCount === 0 ? "0 Conflicts" : `${conflictCount} Conflicts`}
                         </span>
-                        <span className="px-3 py-1 rounded-full bg-slate-100 text-slate-800 border border-slate-200">
+                        <span className="px-3 py-1 rounded-full bg-white text-[#17212B] border border-[#dce8ef]">
                             Score: {scoreVal}%
                         </span>
                     </div>
@@ -231,12 +231,12 @@ export default function ExportStation({
                     <div className="flex flex-wrap items-center gap-2">
                         {departments.length > 0 && (
                             <div className="relative flex items-center">
-                                <Building2 className="w-3.5 h-3.5 absolute left-3 text-[#4338ca] pointer-events-none" />
+                                <Building2 className="w-3.5 h-3.5 absolute left-3 text-[#005B91] pointer-events-none" />
                                 <select
                                     aria-label="Select department to export"
                                     value={selectedDepartment}
                                     onChange={(e) => setSelectedDepartment(e.target.value)}
-                                    className="h-9 pl-8 pr-8 rounded-xl border border-[#b8ccc8] bg-[#eef2ff] text-xs font-extrabold text-[#3730a3] appearance-none cursor-pointer focus:outline-none focus:border-[#4338ca]"
+                                    className="h-9 pl-8 pr-8 rounded-xl border border-[#dce8ef] bg-white text-xs font-extrabold text-[#005B91] appearance-none cursor-pointer focus:outline-none focus:border-[#005B91]"
                                 >
                                     <option value="ALL">All Departments ({departments.length})</option>
                                     {departments.map((dept) => (
@@ -245,7 +245,7 @@ export default function ExportStation({
                                         </option>
                                     ))}
                                 </select>
-                                <ChevronDown className="w-3.5 h-3.5 absolute right-2.5 text-[#3730a3] pointer-events-none" />
+                                <ChevronDown className="w-3.5 h-3.5 absolute right-2.5 text-[#005B91] pointer-events-none" />
                             </div>
                         )}
                         <input
@@ -253,7 +253,7 @@ export default function ExportStation({
                             value={fileName}
                             onChange={(e) => setFileName(e.target.value)}
                             placeholder="Custom file name (optional)"
-                            className="h-9 px-3 rounded-xl border border-[#b8ccc8] bg-[#f7f9f8] text-xs font-semibold text-[#0f172a] placeholder-[#94a3b8] focus:outline-none focus:border-[#4338ca] min-w-[200px]"
+                            className="h-9 px-3 rounded-xl border border-[#dce8ef] bg-white text-xs font-semibold text-[#005B91] placeholder-[#94a3b8] focus:outline-none focus:border-[#005B91] min-w-[200px]"
                         />
                         <ShimmerButton
                             onClick={() => triggerExport("full", "Complete Master Workbook", "", "xlsx")}
@@ -266,7 +266,7 @@ export default function ExportStation({
                         <button
                             type="button"
                             onClick={() => triggerExport("full", "Complete Master Workbook", "", "pdf")}
-                            className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl border border-[#b8ccc8] bg-white hover:bg-[#ebf4f2] text-xs font-extrabold text-[#0f172a] transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl border border-[#dce8ef] bg-white hover:bg-white text-xs font-extrabold text-[#005B91] transition-colors cursor-pointer"
                         >
                             <Printer className="w-3.5 h-3.5" />
                             <span>Full PDF</span>
@@ -274,7 +274,7 @@ export default function ExportStation({
                         <button
                             type="button"
                             onClick={triggerBulkZip}
-                            className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-[#4338ca] hover:bg-[#3730a3] text-white text-xs font-extrabold transition-colors shadow-xs cursor-pointer"
+                            className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-[#005B91] hover:bg-[#005B91] text-white text-xs font-extrabold transition-colors shadow-xs cursor-pointer"
                             title="Download individual Excel files for every Division and Faculty in one ZIP"
                         >
                             <Package className="w-3.5 h-3.5" />
@@ -291,28 +291,28 @@ export default function ExportStation({
                     return (
                         <div
                             key={card.type}
-                            className="rounded-2xl bg-white border border-[#e1e9e6] p-5 shadow-xs flex flex-col justify-between gap-4 hover:border-[#4338ca]/40 transition-colors"
+                            className="rounded-2xl bg-white border border-[#dce8ef] p-5 shadow-xs flex flex-col justify-between gap-4 hover:border-[#005B91]/40 transition-colors"
                         >
                             <div className="space-y-2.5">
                                 <div className="flex items-center justify-between gap-2">
                                     <div className={`w-9 h-9 rounded-xl border flex items-center justify-center ${card.color}`}>
                                         <Icon className="w-4 h-4" />
                                     </div>
-                                    <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-extrabold">
+                                    <span className="px-2 py-0.5 rounded-md bg-white text-[#17212B] text-[10px] font-extrabold">
                                         {card.badge}
                                     </span>
                                 </div>
                                 <div>
-                                    <h3 className="text-sm font-extrabold text-[#0f172a]">{card.title}</h3>
-                                    <p className="text-xs text-[#64748b] mt-1 leading-relaxed">{card.desc}</p>
+                                    <h3 className="text-sm font-extrabold text-[#005B91]">{card.title}</h3>
+                                    <p className="text-xs text-[#005B91] mt-1 leading-relaxed">{card.desc}</p>
                                 </div>
                             </div>
 
-                            <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#edf1ef]">
+                            <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#dce8ef]">
                                 <button
                                     type="button"
                                     onClick={() => triggerExport(card.type, card.title, "", "xlsx")}
-                                    className="inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-[#4338ca] hover:bg-[#3730a3] text-white text-xs font-extrabold transition-colors cursor-pointer"
+                                    className="inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-[#005B91] hover:bg-[#005B91] text-white text-xs font-extrabold transition-colors cursor-pointer"
                                 >
                                     <FileSpreadsheet className="w-3.5 h-3.5" />
                                     <span>XLSX</span>
@@ -320,7 +320,7 @@ export default function ExportStation({
                                 <button
                                     type="button"
                                     onClick={() => triggerExport(card.type, card.title, "", "pdf")}
-                                    className="inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl border border-[#b8ccc8] bg-white hover:bg-[#ebf4f2] text-[#0f172a] text-xs font-extrabold transition-colors cursor-pointer"
+                                    className="inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl border border-[#dce8ef] bg-white hover:bg-white text-[#005B91] text-xs font-extrabold transition-colors cursor-pointer"
                                 >
                                     <Printer className="w-3.5 h-3.5" />
                                     <span>PDF</span>
@@ -333,10 +333,10 @@ export default function ExportStation({
 
             {/* Department-Wise Export Section */}
             {departments.length > 0 && (
-                <div className="rounded-2xl bg-white border border-[#e1e9e6] p-5 shadow-xs space-y-3">
+                <div className="rounded-2xl bg-white border border-[#dce8ef] p-5 shadow-xs space-y-3">
                     <div className="flex items-center gap-2">
-                        <Building2 className="w-4 h-4 text-[#4338ca]" />
-                        <h3 className="text-sm font-extrabold text-[#0f172a]">Department-Wise Exports</h3>
+                        <Building2 className="w-4 h-4 text-[#005B91]" />
+                        <h3 className="text-sm font-extrabold text-[#005B91]">Department-Wise Exports</h3>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                         {departments.map((dept) => {
@@ -344,24 +344,24 @@ export default function ExportStation({
                             return (
                                 <div
                                     key={dept}
-                                    className="p-3.5 rounded-xl bg-[#f7f9f8] border border-[#e1e9e6] flex items-center justify-between gap-3"
+                                    className="p-3.5 rounded-xl bg-white border border-[#dce8ef] flex items-center justify-between gap-3"
                                 >
                                     <div>
-                                        <div className="text-xs font-extrabold text-[#0f172a]">{dept} Department</div>
-                                        <div className="text-[11px] text-[#64748b] font-semibold">{deptDivCount} division(s)</div>
+                                        <div className="text-xs font-extrabold text-[#005B91]">{dept} Department</div>
+                                        <div className="text-[11px] text-[#005B91] font-semibold">{deptDivCount} division(s)</div>
                                     </div>
                                     <div className="flex items-center gap-1.5">
                                         <button
                                             type="button"
                                             onClick={() => triggerExport("department", `${dept} Department`, dept, "xlsx")}
-                                            className="px-2.5 py-1.5 rounded-lg bg-[#0d9488] hover:bg-[#0f766e] text-white text-[11px] font-extrabold cursor-pointer"
+                                            className="px-2.5 py-1.5 rounded-lg bg-[#0d9488] hover:bg-[#0f766e] text-[#062638] text-[11px] font-extrabold cursor-pointer"
                                         >
                                             XLSX
                                         </button>
                                         <button
                                             type="button"
                                             onClick={() => triggerExport("department", `${dept} Department`, dept, "pdf")}
-                                            className="px-2.5 py-1.5 rounded-lg border border-[#b8ccc8] bg-white hover:bg-[#ebf4f2] text-[#0f172a] text-[11px] font-extrabold cursor-pointer"
+                                            className="px-2.5 py-1.5 rounded-lg border border-[#dce8ef] bg-white hover:bg-white text-[#005B91] text-[11px] font-extrabold cursor-pointer"
                                         >
                                             PDF
                                         </button>
@@ -374,20 +374,20 @@ export default function ExportStation({
             )}
 
             {/* Institution Branding & Official Header/Signatures */}
-            <div className="rounded-2xl bg-white border border-[#e1e9e6] p-5 shadow-xs space-y-3">
+            <div className="rounded-2xl bg-white border border-[#dce8ef] p-5 shadow-xs space-y-3">
                 <button
                     type="button"
                     onClick={() => setShowBranding((v) => !v)}
-                    className="flex items-center justify-between w-full text-xs font-extrabold text-[#0f172a] cursor-pointer"
+                    className="flex items-center justify-between w-full text-xs font-extrabold text-[#005B91] cursor-pointer"
                 >
                     <span className="flex items-center gap-2">
-                        <Building2 className="w-4 h-4 text-[#4338ca]" />
+                        <Building2 className="w-4 h-4 text-[#005B91]" />
                         <span>Institution Branding &amp; Official Signatures (Optional)</span>
                     </span>
-                    <span className="text-[#3730a3]">{showBranding ? "Hide" : "Configure"}</span>
+                    <span className="text-[#005B91]">{showBranding ? "Hide" : "Configure"}</span>
                 </button>
                 {showBranding && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 pt-2 border-t border-[#edf1ef]">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 pt-2 border-t border-[#dce8ef]">
                         {[
                             ["collegeName", "College / Institute Name", "e.g. MIT Academy of Engg"],
                             ["departmentHeader", "Department Header", "e.g. Dept. of CSE"],
@@ -395,14 +395,14 @@ export default function ExportStation({
                             ["hodSign", "HOD / Coordinator", "e.g. Dr. A. B. Patil"],
                             ["principalSign", "Principal / Dean", "e.g. Dr. R. K. Verma"],
                         ].map(([field, label, placeholder]) => (
-                            <label key={field} className="block space-y-1 text-[11px] font-bold text-[#64748b]">
+                            <label key={field} className="block space-y-1 text-[11px] font-bold text-[#005B91]">
                                 <span>{label}</span>
                                 <input
                                     type="text"
                                     value={branding[field]}
                                     onChange={(e) => setBranding((prev) => ({ ...prev, [field]: e.target.value }))}
                                     placeholder={placeholder}
-                                    className="w-full h-9 px-2.5 rounded-lg border border-[#b8ccc8] bg-[#f7f9f8] text-xs font-semibold text-[#0f172a]"
+                                    className="w-full h-9 px-2.5 rounded-lg border border-[#dce8ef] bg-white text-xs font-semibold text-[#005B91]"
                                 />
                             </label>
                         ))}
@@ -411,12 +411,12 @@ export default function ExportStation({
             </div>
 
             {/* Custom Sheet Selection */}
-            <div className="rounded-2xl bg-white border border-[#e1e9e6] p-5 shadow-xs space-y-3">
+            <div className="rounded-2xl bg-white border border-[#dce8ef] p-5 shadow-xs space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <button
                         type="button"
                         onClick={() => setShowCustomPicker((v) => !v)}
-                        className="flex items-center gap-2 text-xs font-extrabold text-[#3730a3] hover:underline cursor-pointer"
+                        className="flex items-center gap-2 text-xs font-extrabold text-[#005B91] hover:underline cursor-pointer"
                     >
                         <CheckSquare className="w-4 h-4" />
                         <span>{showCustomPicker ? "Hide Custom Sheet Picker" : `Custom Sheet Picker (${availableSheets.length} sheets available)`}</span>
@@ -426,14 +426,14 @@ export default function ExportStation({
                             <button
                                 type="button"
                                 onClick={() => setSelectedSheets(availableSheets)}
-                                className="text-[11px] font-bold text-[#0d9488] hover:underline cursor-pointer"
+                                className="text-[11px] font-bold text-[#17212B] hover:underline cursor-pointer"
                             >
                                 Select All
                             </button>
                             <button
                                 type="button"
                                 onClick={() => setSelectedSheets([])}
-                                className="text-[11px] font-bold text-[#64748b] hover:underline cursor-pointer"
+                                className="text-[11px] font-bold text-[#005B91] hover:underline cursor-pointer"
                             >
                                 Clear
                             </button>
@@ -442,14 +442,14 @@ export default function ExportStation({
                 </div>
 
                 {showCustomPicker && (
-                    <div className="space-y-3 pt-2 border-t border-[#edf1ef]">
+                    <div className="space-y-3 pt-2 border-t border-[#dce8ef]">
                         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 max-h-52 overflow-y-auto p-1">
                             {availableSheets.map((sheet) => {
                                 const checked = activeSelectedSheets.includes(sheet);
                                 return (
                                     <label
                                         key={sheet}
-                                        className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-[#e1e9e6] bg-[#f7f9f8] text-xs font-semibold text-[#0f172a] cursor-pointer hover:border-[#4338ca]"
+                                        className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-[#dce8ef] bg-white text-xs font-semibold text-[#005B91] cursor-pointer hover:border-[#005B91]"
                                     >
                                         <input
                                             type="checkbox"
@@ -462,7 +462,7 @@ export default function ExportStation({
                                                         : base.filter((s) => s !== sheet)
                                                 );
                                             }}
-                                            className="accent-[#4338ca]"
+                                            className="accent-[#005B91]"
                                         />
                                         <span className="truncate">{sheet}</span>
                                     </label>
@@ -474,7 +474,7 @@ export default function ExportStation({
                                 type="button"
                                 disabled={activeSelectedSheets.length === 0}
                                 onClick={() => triggerExport("selected", "Selected Sheets", "", "xlsx")}
-                                className="px-4 py-2 rounded-xl bg-[#4338ca] hover:bg-[#3730a3] disabled:opacity-50 text-white text-xs font-extrabold cursor-pointer"
+                                className="px-4 py-2 rounded-xl bg-[#005B91] hover:bg-[#005B91] disabled:opacity-50 text-white text-xs font-extrabold cursor-pointer"
                             >
                                 Export Selected ({activeSelectedSheets.length}) XLSX
                             </button>
@@ -482,7 +482,7 @@ export default function ExportStation({
                                 type="button"
                                 disabled={activeSelectedSheets.length === 0}
                                 onClick={() => triggerExport("selected", "Selected Sheets", "", "pdf")}
-                                className="px-4 py-2 rounded-xl border border-[#b8ccc8] bg-white hover:bg-[#ebf4f2] disabled:opacity-50 text-[#0f172a] text-xs font-extrabold cursor-pointer"
+                                className="px-4 py-2 rounded-xl border border-[#dce8ef] bg-white hover:bg-white disabled:opacity-50 text-[#005B91] text-xs font-extrabold cursor-pointer"
                             >
                                 Export Selected PDF
                             </button>

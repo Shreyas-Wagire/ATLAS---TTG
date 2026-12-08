@@ -66,18 +66,20 @@ function isPracticalSession(session) {
 function getCellFaculties(cell, slotIdx) {
     if (!cell) return [];
     const result = new Set();
-    if (isRealFaculty(cell.faculty)) {
-        result.add(normalizeToken(cell.faculty));
-    }
-    if (Array.isArray(cell.batchAllocations)) {
-        cell.batchAllocations.forEach((a) => {
-            if (isRealFaculty(a.faculty)) result.add(normalizeToken(a.faculty));
+    const addFacs = (raw) => {
+        if (!raw) return;
+        String(raw).split("/").map((f) => f.trim()).filter(Boolean).forEach((fac) => {
+            if (isRealFaculty(fac)) result.add(normalizeToken(fac));
         });
+    };
+    addFacs(cell.faculty);
+    if (Array.isArray(cell.batchAllocations)) {
+        cell.batchAllocations.forEach((a) => addFacs(a.faculty));
     }
     if (Array.isArray(cell.tutorialAllocations)) {
         cell.tutorialAllocations.forEach((t) => {
-            if (isRealFaculty(t.faculty) && (t.labSubSlot === undefined || t.labSubSlot === slotIdx)) {
-                result.add(normalizeToken(t.faculty));
+            if (t.labSubSlot === undefined || t.labSubSlot === slotIdx) {
+                addFacs(t.faculty);
             }
         });
     }

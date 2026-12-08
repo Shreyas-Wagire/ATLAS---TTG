@@ -114,41 +114,41 @@ export default function ExternalCourses({ yearWiseData = {}, onUpdateYearWiseDat
     };
 
     return (
-        <div className="atlas-settings-card rounded-[22px] bg-white border border-[#e1e9e6] shadow-[0_12px_40px_-32px_rgba(20,57,51,0.3)] overflow-hidden">
-            <div className="px-5 sm:px-6 py-5 bg-white border-b border-[#edf1ef] flex flex-wrap items-center justify-between gap-3">
+        <div className="atlas-settings-card rounded-[22px] bg-white border border-[#dce8ef] shadow-[0_12px_40px_-32px_rgba(20,57,51,0.3)] overflow-hidden">
+            <div className="px-5 sm:px-6 py-5 bg-white border-b border-[#dce8ef] flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-xl bg-[#edf6f3] border border-[#dcebe6] flex items-center justify-center text-[#3730a3]">
+                    <div className="w-9 h-9 rounded-xl bg-white border border-[#dce8ef] flex items-center justify-center text-[#005B91]">
                         <Globe className="w-4 h-4" />
                     </div>
                     <div>
-                        <h3 className="text-sm font-bold tracking-tight text-[#142d2a]">
+                        <h3 className="text-sm font-bold tracking-tight text-[#17212B]">
                             Inter-Department & External Courses
                         </h3>
-                        <p className="text-xs text-[#71817d] mt-0.5">
+                        <p className="text-xs text-[#17212B] mt-0.5">
                             Inject cross-faculty electives or external department load directly into {activeDepartment || "the schedule"}
                         </p>
                     </div>
                 </div>
-                <span className="px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-[#f1f7f4] text-[#3e6c5e] border border-[#dcebe3]">
+                <span className="px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-white text-[#17212B] border border-[#dce8ef]">
                     {externalCoursesList.length} External Course{externalCoursesList.length !== 1 ? "s" : ""}
                 </span>
             </div>
 
             <div className="p-4 sm:p-6 space-y-6">
-                <form onSubmit={handleAddExternal} className="p-5 rounded-2xl bg-[#f7f9f8] border border-[#e7eeeb] space-y-4">
-                    <h4 className="text-xs font-extrabold uppercase text-[#3730a3] tracking-wider">
+                <form onSubmit={handleAddExternal} className="p-5 rounded-2xl bg-white border border-[#dce8ef] space-y-4">
+                    <h4 className="text-xs font-extrabold uppercase text-[#005B91] tracking-wider">
                         Add External Course Load
                     </h4>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                         <div>
-                            <label className="block text-[11px] font-bold text-[#64748b] mb-1">
+                            <label className="block text-[11px] font-bold text-[#005B91] mb-1">
                                 Target Academic Year
                             </label>
                             <select
                                 value={activeYear}
                                 onChange={(e) => setYear(e.target.value)}
-                                className="w-full px-3 py-2 rounded-lg bg-white border border-[#b8ccc8] text-xs font-bold text-[#0f172a] focus:outline-none focus:border-[#4338ca]"
+                                className="w-full px-3 py-2 rounded-lg bg-white border border-[#dce8ef] text-xs font-bold text-[#005B91] focus:outline-none focus:border-[#005B91]"
                             >
                                 {yearsList.length === 0 ? (
                                     <option value="">No years loaded</option>
@@ -161,7 +161,7 @@ export default function ExternalCourses({ yearWiseData = {}, onUpdateYearWiseDat
                         </div>
 
                         <div>
-                            <label className="block text-[11px] font-bold text-[#64748b] mb-1">
+                            <label className="block text-[11px] font-bold text-[#005B91] mb-1">
                                 Course Title
                             </label>
                             <input
@@ -169,12 +169,12 @@ export default function ExternalCourses({ yearWiseData = {}, onUpdateYearWiseDat
                                 placeholder="e.g. Cyber Law & Ethics"
                                 value={subject}
                                 onChange={(e) => setSubject(e.target.value)}
-                                className="w-full px-3 py-2 rounded-lg bg-white border border-[#b8ccc8] text-xs font-bold text-[#0f172a] placeholder-[#94a3b8] focus:outline-none focus:border-[#4338ca]"
+                                className="w-full px-3 py-2 rounded-lg bg-white border border-[#dce8ef] text-xs font-bold text-[#005B91] placeholder-[#94a3b8] focus:outline-none focus:border-[#005B91]"
                             />
                         </div>
 
                         <div>
-                            <label className="block text-[11px] font-bold text-[#64748b] mb-1">
+                            <label className="block text-[11px] font-bold text-[#005B91] mb-1">
                                 Assigned Faculty Initials
                             </label>
                             <input
@@ -182,12 +182,12 @@ export default function ExternalCourses({ yearWiseData = {}, onUpdateYearWiseDat
                                 placeholder="e.g. EXT1"
                                 value={faculty}
                                 onChange={(e) => setFaculty(e.target.value)}
-                                className="w-full px-3 py-2 rounded-lg bg-white border border-[#b8ccc8] text-xs font-bold text-[#0f172a] placeholder-[#94a3b8] focus:outline-none focus:border-[#4338ca]"
+                                className="w-full px-3 py-2 rounded-lg bg-white border border-[#dce8ef] text-xs font-bold text-[#005B91] placeholder-[#94a3b8] focus:outline-none focus:border-[#005B91]"
                             />
                         </div>
 
                         <div>
-                            <label className="block text-[11px] font-bold text-[#64748b] mb-1">
+                            <label className="block text-[11px] font-bold text-[#005B91] mb-1">
                                 Assigned Location / Room
                             </label>
                             <input
@@ -195,7 +195,7 @@ export default function ExternalCourses({ yearWiseData = {}, onUpdateYearWiseDat
                                 placeholder="e.g. Hall-B"
                                 value={location}
                                 onChange={(e) => setLocation(e.target.value)}
-                                className="w-full px-3 py-2 rounded-lg bg-white border border-[#b8ccc8] text-xs font-bold text-[#0f172a] placeholder-[#94a3b8] focus:outline-none focus:border-[#4338ca]"
+                                className="w-full px-3 py-2 rounded-lg bg-white border border-[#dce8ef] text-xs font-bold text-[#005B91] placeholder-[#94a3b8] focus:outline-none focus:border-[#005B91]"
                             />
                         </div>
                     </div>
@@ -203,39 +203,39 @@ export default function ExternalCourses({ yearWiseData = {}, onUpdateYearWiseDat
                     <div className="flex flex-wrap items-end gap-4">
                         <div className="grid grid-cols-3 gap-3 max-w-sm">
                             <div>
-                                <label className="block text-[11px] font-bold text-[#64748b] mb-1">Lectures/Wk</label>
+                                <label className="block text-[11px] font-bold text-[#005B91] mb-1">Lectures/Wk</label>
                                 <input
                                     type="number"
                                     min="0"
                                     value={lectures}
                                     onChange={(e) => setLectures(e.target.value)}
-                                    className="w-full px-3 py-2 rounded-lg bg-white border border-[#b8ccc8] text-xs font-bold text-[#0f172a]"
+                                    className="w-full px-3 py-2 rounded-lg bg-white border border-[#dce8ef] text-xs font-bold text-[#005B91]"
                                 />
                             </div>
                             <div>
-                                <label className="block text-[11px] font-bold text-[#64748b] mb-1">Tutorials/Wk</label>
+                                <label className="block text-[11px] font-bold text-[#005B91] mb-1">Tutorials/Wk</label>
                                 <input
                                     type="number"
                                     min="0"
                                     value={tutorials}
                                     onChange={(e) => setTutorials(e.target.value)}
-                                    className="w-full px-3 py-2 rounded-lg bg-white border border-[#b8ccc8] text-xs font-bold text-[#0f172a]"
+                                    className="w-full px-3 py-2 rounded-lg bg-white border border-[#dce8ef] text-xs font-bold text-[#005B91]"
                                 />
                             </div>
                             <div>
-                                <label className="block text-[11px] font-bold text-[#64748b] mb-1">Practicals/Wk</label>
+                                <label className="block text-[11px] font-bold text-[#005B91] mb-1">Practicals/Wk</label>
                                 <input
                                     type="number"
                                     min="0"
                                     value={practicals}
                                     onChange={(e) => setPracticals(e.target.value)}
-                                    className="w-full px-3 py-2 rounded-lg bg-white border border-[#b8ccc8] text-xs font-bold text-[#0f172a]"
+                                    className="w-full px-3 py-2 rounded-lg bg-white border border-[#dce8ef] text-xs font-bold text-[#005B91]"
                                 />
                             </div>
                         </div>
 
                         <div>
-                            <label className="block text-[11px] font-bold text-[#64748b] mb-1">Apply to Divisions</label>
+                            <label className="block text-[11px] font-bold text-[#005B91] mb-1">Apply to Divisions</label>
                             <div className="flex items-center gap-1.5">
                                 {["A", "B", "C"].map((d) => {
                                     const active = selectedDivs.includes(d);
@@ -246,8 +246,8 @@ export default function ExternalCourses({ yearWiseData = {}, onUpdateYearWiseDat
                                             onClick={() => toggleDiv(d)}
                                             className={`px-3 py-2 rounded-lg text-xs font-extrabold border transition-colors cursor-pointer ${
                                                 active
-                                                    ? "bg-[#4338ca] text-white border-[#4338ca]"
-                                                    : "bg-white text-[#64748b] border-[#b8ccc8]"
+                                                    ? "bg-[#005B91] text-white border-[#005B91]"
+                                                    : "bg-white text-[#005B91] border-[#dce8ef]"
                                             }`}
                                         >
                                             Div {d}
@@ -263,7 +263,7 @@ export default function ExternalCourses({ yearWiseData = {}, onUpdateYearWiseDat
                     <div className="flex justify-end pt-1">
                         <button
                             type="submit"
-                            className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#4338ca] hover:bg-[#3730a3] text-white text-xs font-extrabold transition-all shadow-xs cursor-pointer"
+                            className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#005B91] hover:bg-[#005B91] text-white text-xs font-extrabold transition-all shadow-xs cursor-pointer"
                         >
                             <Plus className="w-4 h-4" />
                             <span>Inject External Course</span>
@@ -273,11 +273,11 @@ export default function ExternalCourses({ yearWiseData = {}, onUpdateYearWiseDat
 
                 {/* Active External Courses List */}
                 <div className="space-y-3">
-                    <h4 className="text-xs font-extrabold uppercase text-[#3730a3] tracking-wider">
+                    <h4 className="text-xs font-extrabold uppercase text-[#005B91] tracking-wider">
                         Injected External Courses ({externalCoursesList.length})
                     </h4>
                     {externalCoursesList.length === 0 ? (
-                        <div className="p-6 rounded-xl bg-[#ebf4f2]/40 border border-[#b8ccc8] text-center text-[#64748b] text-xs font-medium">
+                        <div className="p-6 rounded-xl bg-white/40 border border-[#dce8ef] text-center text-[#005B91] text-xs font-medium">
                             No external courses injected yet. Add one above to include it in Course Load and timetable generation.
                         </div>
                     ) : (
@@ -285,27 +285,27 @@ export default function ExternalCourses({ yearWiseData = {}, onUpdateYearWiseDat
                             {externalCoursesList.map((course) => (
                                 <div
                                     key={`${course._year}-${course._idx}`}
-                                    className="p-3.5 rounded-xl bg-white border border-[#b8ccc8] flex flex-wrap items-center justify-between gap-3 shadow-2xs"
+                                    className="p-3.5 rounded-xl bg-white border border-[#dce8ef] flex flex-wrap items-center justify-between gap-3 shadow-2xs"
                                 >
                                     <div className="flex flex-wrap items-center gap-2 text-xs">
-                                        <span className="px-2.5 py-1 rounded-md bg-[#eef2ff] text-[#3730a3] border border-[#c7d2fe] font-extrabold">
+                                        <span className="px-2.5 py-1 rounded-md bg-white text-[#005B91] border border-[#dce8ef] font-extrabold">
                                             {course._year}
                                         </span>
-                                        <span className="flex items-center gap-1 font-extrabold text-[#0f172a]">
-                                            <BookOpen className="w-3.5 h-3.5 text-[#4338ca]" />
+                                        <span className="flex items-center gap-1 font-extrabold text-[#005B91]">
+                                            <BookOpen className="w-3.5 h-3.5 text-[#005B91]" />
                                             {course.subject}
                                         </span>
-                                        <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-bold text-[11px]">
+                                        <span className="px-2 py-0.5 rounded bg-white text-[#17212B] font-bold text-[11px]">
                                             L-T-P: {course.L ?? course.lectures ?? 0}-{course.T ?? course.tutorials ?? 0}-{course.P ?? course.practicals ?? 0}
                                         </span>
-                                        <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-900 border border-blue-200 font-bold text-[11px]">
+                                        <span className="px-2 py-0.5 rounded bg-[#EAF6FF] text-blue-900 border border-blue-200 font-bold text-[11px]">
                                             Faculty: {course.faculty}
                                         </span>
-                                        <span className="px-2 py-0.5 rounded bg-teal-50 text-teal-900 border border-teal-200 font-bold text-[11px]">
+                                        <span className="px-2 py-0.5 rounded bg-[#E6F4F1] text-teal-900 border border-teal-200 font-bold text-[11px]">
                                             Divisions: {Object.keys(course.divisions || {}).join(", ") || "All"}
                                         </span>
                                         {course.location && (
-                                            <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-200 font-bold text-[11px]">
+                                            <span className="px-2 py-0.5 rounded bg-[#FEF3C7] text-amber-900 border border-amber-200 font-bold text-[11px]">
                                                 Room: {course.location}
                                             </span>
                                         )}
@@ -313,7 +313,7 @@ export default function ExternalCourses({ yearWiseData = {}, onUpdateYearWiseDat
                                     <button
                                         type="button"
                                         onClick={() => handleDeleteExternal(course._year, course._idx, course.subject)}
-                                        className="p-1.5 rounded-md hover:bg-red-50 text-[#64748b] hover:text-red-600 transition-colors cursor-pointer"
+                                        className="p-1.5 rounded-md hover:bg-[#FEF2F2] text-[#005B91] hover:text-red-600 transition-colors cursor-pointer"
                                         title="Remove External Course"
                                     >
                                         <Trash2 className="w-4 h-4" />

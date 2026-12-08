@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import AtlasWorkflowVisual from "./AtlasWorkflowVisual";
 import {
   Activity,
   AlertTriangle,
@@ -17,9 +18,11 @@ import {
   Download,
   FileSpreadsheet,
   GraduationCap,
+  Home as HomeIcon,
   Keyboard,
   Layers,
   Link2,
+  CircleHelp,
   type LucideIcon,
   MonitorPlay,
   Package,
@@ -29,7 +32,6 @@ import {
   Settings,
   ShieldCheck,
   Sliders,
-  Sparkles,
   Undo2,
   Upload,
   UserCheck,
@@ -166,17 +168,17 @@ function StageHeader({
   icon: LucideIcon;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e4ece8] pb-4">
+    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#dce8ef] pb-4">
       <div className="flex items-center gap-3.5">
-        <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl border border-indigo-200 bg-indigo-50 text-[#4338ca]">
+        <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl border border-sky-200 bg-[#EAF6FF] text-[#005B91]">
           <Icon className="h-5 w-5" />
         </div>
         <div>
-          <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#4338ca]">{stage}</p>
-          <h2 className="text-lg font-extrabold tracking-tight text-[#1e1b4b] sm:text-xl">{title}</h2>
+          <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#005B91]">{stage}</p>
+          <h2 className="text-lg font-extrabold tracking-tight text-[#17212B] sm:text-xl">{title}</h2>
         </div>
       </div>
-      <p className="max-w-md text-xs leading-5 text-[#61736d]">{subtitle}</p>
+      <p className="max-w-md text-xs leading-5 text-[#17212B]">{subtitle}</p>
     </div>
   );
 }
@@ -184,124 +186,92 @@ function StageHeader({
 export default function HowToUsePage() {
   return (
     <div
-      className="min-h-screen text-[#294943]"
-      style={{ background: "linear-gradient(180deg, #f7f9f8 0%, #f3f6f5 55%, #eef3f1 100%)" }}
+      className="min-h-screen text-[#17212B]"
+      style={{ background: "linear-gradient(180deg, #FDFDFE 0%, #FDFDFE 55%, #F2F9FE 100%)" }}
     >
       {/* Top Bar */}
-      <header className="sticky top-0 z-30 border-b border-[#e3ebe8] bg-white/90 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3">
+      <header className="sticky top-0 z-30 border-b border-[#dce8ef] bg-white/90 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2.5 sm:gap-4 sm:px-6 sm:py-3 lg:px-8">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <Link
               href="/"
-              className="inline-flex items-center gap-2 rounded-xl border border-[#dce8e2] bg-white px-3 py-2 text-xs font-bold text-[#294943] transition-colors hover:border-[#9cc5b6] hover:text-[#3730a3]"
+              aria-label="Back to home"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#dce8ef] bg-white text-xs font-bold text-[#17212B] transition-colors hover:border-[#9cc5b6] hover:text-[#005B91] sm:h-auto sm:w-auto sm:gap-2 sm:rounded-xl sm:px-3 sm:py-2"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              Back to Home
+              <span className="hidden sm:inline">Back to Home</span>
             </Link>
             <div className="hidden sm:block">
-              <p className="text-xs font-extrabold tracking-tight text-[#1e1b4b]">ATLAS Engine v9</p>
-              <p className="text-[10px] font-medium text-[#71817d]">Stage-by-Stage Visual Manual</p>
+              <p className="text-xs font-extrabold tracking-tight text-[#17212B]">ATLAS Engine v9</p>
+              <p className="text-[10px] font-medium text-[#17212B]">Stage-by-Stage Visual Manual</p>
+            </div>
+            <div className="min-w-0 sm:hidden">
+              <p className="truncate text-xs font-extrabold tracking-tight text-[#17212B]">ATLAS</p>
+              <p className="text-[9px] font-medium text-[#64748b]">How it works</p>
             </div>
           </div>
 
           <a
             href="/Atlas-template-file.xlsx"
             download="Atlas-template-file.xlsx"
-            className="inline-flex items-center gap-2 rounded-xl bg-[#1e1b4b] px-4 py-2 text-xs font-bold text-white shadow-sm transition-colors hover:bg-[#3730a3]"
+            className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-[#0D1C42] px-3.5 text-[11px] font-bold text-white shadow-sm transition-colors hover:bg-[#162B5E] sm:rounded-xl sm:px-4 sm:py-2 sm:text-xs"
           >
             <Download className="h-3.5 w-3.5" />
-            Download Template (.xlsx)
+            <span className="sm:hidden">Template</span>
+            <span className="hidden sm:inline">Download Template (.xlsx)</span>
           </a>
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl space-y-12 px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
-        {/* Hero Banner + Quick Jump */}
-        <section className="rounded-[28px] border border-[#dce7e2] bg-white p-6 shadow-[0_24px_60px_-42px_rgba(20,57,51,0.35)] sm:p-10">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.14em] text-indigo-700">
-              <Sparkles className="h-3 w-3" /> Complete Visual Guide
-            </span>
-            <span className="text-[11px] font-semibold text-[#71817d]">Every stage &amp; every timetable feature</span>
-          </div>
+      <main className="mx-auto max-w-6xl space-y-8 px-3 py-5 pb-28 sm:space-y-12 sm:px-6 sm:py-12 sm:pb-16 lg:px-8">
+        <AtlasWorkflowVisual />
 
-          <h1 className="mt-4 max-w-3xl text-3xl font-extrabold tracking-[-0.03em] text-[#1e1b4b] sm:text-4xl">
-            How to use ATLAS — Stage by Stage.
-          </h1>
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-[#61736d]">
-            Each stage below includes full instructions alongside live UI visualizations so you can see exactly how every feature works before opening the studio.
-          </p>
-
-          <div className="mt-6 flex flex-wrap items-center gap-3">
-            <a
-              href="/Atlas-template-file.xlsx"
-              download="Atlas-template-file.xlsx"
-              className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#4338ca] px-5 text-xs font-bold text-white shadow-sm transition-colors hover:bg-[#3730a3]"
-            >
-              <FileSpreadsheet className="h-4 w-4" />
-              Download Atlas-template-file.xlsx
+        <nav aria-label="Guide sections" className="hidden gap-2 overflow-x-auto pb-1 sm:flex">
+          {QUICK_NAV.map((item) => (
+            <a key={item.id} href={`#${item.id}`} className="shrink-0 rounded-full border border-[#dce8ef] bg-white px-3.5 py-2 text-[10px] font-bold text-[#64748b] transition-colors hover:border-[#b7d0df] hover:bg-[#EAF6FF] hover:text-[#005B91]">
+              {item.label}
             </a>
-            <Link
-              href="/"
-              className="inline-flex h-11 items-center gap-2 rounded-xl border border-[#d6e4de] bg-[#f7faf9] px-5 text-xs font-bold text-[#294943] transition-colors hover:bg-white hover:text-[#3730a3]"
-            >
-              Open ATLAS Studio
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-
-          {/* Quick Jump Anchor Pills */}
-          <div className="mt-7 flex flex-wrap gap-2 border-t border-[#ebf1ee] pt-5">
-            {QUICK_NAV.map((item) => (
-              <a
-                key={item.id}
-                href={`#${item.id}`}
-                className="rounded-lg border border-[#e0ebe6] bg-[#f7faf9] px-3 py-1.5 text-[11px] font-bold text-[#344945] transition-colors hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700"
-              >
-                {item.label}
-              </a>
-            ))}
-          </div>
-        </section>
+          ))}
+        </nav>
 
         {/* SECTION: STEP-BY-STEP TUTORIAL */}
-        <section id="tutorial" className="scroll-mt-20 space-y-5 rounded-[26px] border border-[#dce7e2] bg-white p-6 sm:p-8">
+        <section id="tutorial" className="scroll-mt-24 space-y-4 rounded-[22px] border border-[#dce8ef] bg-white p-4 sm:space-y-5 sm:rounded-[26px] sm:p-8">
           <StageHeader
             stage="Quick Start Tutorial"
-            title="Learn ATLAS in 7 Simple Steps"
+            title="The complete step-by-step guide"
             subtitle="Follow these steps in order the first time you build or audit a timetable."
             icon={BookOpen}
           />
 
           <div className="grid gap-3.5 md:grid-cols-2">
             {TUTORIAL_STEPS.map((item) => (
-              <div key={item.step} className="flex items-start gap-3.5 rounded-2xl border border-[#e5ece9] bg-[#fafcfb] p-4">
-                <span className="shrink-0 rounded-lg bg-[#4338ca] px-2.5 py-1 text-[10px] font-extrabold text-white">
+              <div key={item.step} className="flex items-start gap-3.5 rounded-2xl border border-[#dce8ef] bg-white p-4">
+                <span className="shrink-0 rounded-lg bg-[#005B91] px-2.5 py-1 text-[10px] font-extrabold text-white">
                   {item.step}
                 </span>
                 <div>
-                  <h3 className="text-xs font-extrabold text-[#1e1b4b]">{item.title}</h3>
-                  <p className="mt-1 text-[11px] leading-5 text-[#475569]">{item.detail}</p>
+                  <h3 className="text-xs font-extrabold text-[#17212B]">{item.title}</h3>
+                  <p className="mt-1 text-[11px] leading-5 text-[#005B91]">{item.detail}</p>
                 </div>
               </div>
             ))}
           </div>
 
           {/* Worked Excel Row Examples */}
-          <div className="rounded-2xl border border-indigo-200 bg-indigo-50/40 p-5">
-            <h3 className="text-xs font-extrabold text-[#1e1b4b]">Worked Excel Cell &amp; Row Examples</h3>
-            <p className="mt-0.5 text-[11px] text-[#475569]">
+          <div className="rounded-2xl border border-sky-200 bg-[#EAF6FF]/40 p-5">
+            <h3 className="text-xs font-extrabold text-[#17212B]">Worked Excel Cell &amp; Row Examples</h3>
+            <p className="mt-0.5 text-[11px] text-[#005B91]">
               Use these exact patterns when filling <code className="rounded bg-white px-1 py-0.5 font-mono text-[10px]">Atlas-template-file.xlsx</code> or importing a manual timetable:
             </p>
             <div className="mt-3 grid gap-3 md:grid-cols-2 text-[11px]">
-              <div className="rounded-xl border border-indigo-200/80 bg-white p-3">
-                <p className="font-extrabold text-[#1e1b4b]">Load Sheet (`CSE-Load`)</p>
-                <p className="mt-1 font-mono text-[10px] text-[#334155]">Database Engineering | 3 | 0 | 2 | SGS | PBM | BAJ | SGS ...</p>
-                <p className="mt-1 font-mono text-[10px] text-indigo-700">PE = Distributed System | 3 | 0 | 0 | SSP</p>
+              <div className="rounded-xl border border-sky-200/80 bg-white p-3">
+                <p className="font-extrabold text-[#17212B]">Load Sheet (`CSE-Load`)</p>
+                <p className="mt-1 font-mono text-[10px] text-[#005B91]">Database Engineering | 3 | 0 | 2 | SGS | PBM | BAJ | SGS ...</p>
+                <p className="mt-1 font-mono text-[10px] text-sky-700">PE = Distributed System | 3 | 0 | 0 | SSP</p>
               </div>
-              <div className="rounded-xl border border-indigo-200/80 bg-white p-3">
-                <p className="font-extrabold text-[#1e1b4b]">Manual Timetable Import Cell Syntax</p>
-                <p className="mt-1 font-mono text-[10px] text-[#334155]">Lecture: DM / SK / CR101</p>
+              <div className="rounded-xl border border-sky-200/80 bg-white p-3">
+                <p className="font-extrabold text-[#17212B]">Manual Timetable Import Cell Syntax</p>
+                <p className="mt-1 font-mono text-[10px] text-[#005B91]">Lecture: DM / SK / CR101</p>
                 <p className="mt-1 font-mono text-[10px] text-teal-700">Practical: S1 WP-I AMB PL (one batch per line)</p>
               </div>
             </div>
@@ -309,7 +279,7 @@ export default function HowToUsePage() {
         </section>
 
         {/* SECTION 0: TIME GRID & EXCEL STRUCTURE */}
-        <section id="time-excel" className="scroll-mt-20 space-y-5">
+        <section id="time-excel" className="scroll-mt-24 space-y-4 sm:scroll-mt-20 sm:space-y-5">
           <StageHeader
             stage="Foundation"
             title="Daily Time Grid & Excel Input Structure"
@@ -318,37 +288,37 @@ export default function HowToUsePage() {
           />
 
           <div className="grid gap-6 lg:grid-cols-2">
-            <div className="rounded-2xl border border-[#dce7e2] bg-white p-6">
-              <h3 className="mb-3 text-sm font-extrabold text-[#1e1b4b]">Daily Timetable Grid (Monday – Friday)</h3>
-              <div className="divide-y divide-[#eef3f1] overflow-hidden rounded-xl border border-[#e5ece9]">
+            <div className="rounded-2xl border border-[#dce8ef] bg-white p-6">
+              <h3 className="mb-3 text-sm font-extrabold text-[#17212B]">Daily Timetable Grid (Monday – Friday)</h3>
+              <div className="divide-y divide-[#eef3f1] overflow-hidden rounded-xl border border-[#dce8ef]">
                 {TIME_SLOTS.map((slot) => (
                   <div
                     key={slot.label}
                     className={`flex items-center justify-between gap-3 px-3.5 py-2 text-xs ${
-                      slot.isBreak ? "bg-amber-50/70 text-amber-900" : "bg-white text-[#294943]"
+                      slot.isBreak ? "bg-[#FEF3C7]/70 text-amber-900" : "bg-white text-[#17212B]"
                     }`}
                   >
                     <div className="flex items-center gap-2.5">
                       <span className="w-14 font-extrabold">{slot.label}</span>
                       <span className="font-mono text-[11px] font-semibold">{slot.time}</span>
                     </div>
-                    <span className="text-[11px] text-[#64748b]">{slot.note}</span>
+                    <span className="text-[11px] text-[#005B91]">{slot.note}</span>
                   </div>
                 ))}
               </div>
-              <p className="mt-3 text-[11px] leading-5 text-[#64748b]">
+              <p className="mt-3 text-[11px] leading-5 text-[#005B91]">
                 2-hour Practicals automatically span paired slots (<strong>9:15–11:15</strong>, <strong>11:30–1:30</strong>, or <strong>2:15–4:15</strong>).
               </p>
             </div>
 
-            <div className="rounded-2xl border border-[#dce7e2] bg-white p-6">
-              <h3 className="mb-3 text-sm font-extrabold text-[#1e1b4b]">Excel Workbook Sheets</h3>
+            <div className="rounded-2xl border border-[#dce8ef] bg-white p-6">
+              <h3 className="mb-3 text-sm font-extrabold text-[#17212B]">Excel Workbook Sheets</h3>
               <div className="space-y-3">
                 {WORKBOOK_SHEETS.map((sheet) => (
-                  <div key={sheet.name} className="rounded-xl border border-[#e5ece9] bg-[#f9fbfa] p-3.5">
-                    <p className="text-xs font-extrabold text-[#1e1b4b]">{sheet.name}</p>
-                    <p className="mt-0.5 text-[11px] text-[#475569]">{sheet.purpose}</p>
-                    <p className="mt-1 text-[10px] font-semibold text-[#64748b]">Columns: {sheet.columns}</p>
+                  <div key={sheet.name} className="rounded-xl border border-[#dce8ef] bg-white p-3.5">
+                    <p className="text-xs font-extrabold text-[#17212B]">{sheet.name}</p>
+                    <p className="mt-0.5 text-[11px] text-[#005B91]">{sheet.purpose}</p>
+                    <p className="mt-1 text-[10px] font-semibold text-[#005B91]">Columns: {sheet.columns}</p>
                   </div>
                 ))}
               </div>
@@ -357,7 +327,7 @@ export default function HowToUsePage() {
         </section>
 
         {/* STAGE 1 */}
-        <section id="stage-1" className="scroll-mt-20 space-y-5 rounded-[26px] border border-[#dce7e2] bg-white p-6 sm:p-8">
+        <section id="stage-1" className="scroll-mt-24 space-y-4 rounded-[22px] border border-[#dce8ef] bg-white p-4 sm:scroll-mt-20 sm:space-y-5 sm:rounded-[26px] sm:p-8">
           <StageHeader
             stage="Stage 1"
             title="Import Data, Auto-Fixer & Manual Timetable Import"
@@ -368,29 +338,29 @@ export default function HowToUsePage() {
           <div className="grid gap-6 lg:grid-cols-2">
             {/* Visual: Dropzone + Manual Import */}
             <div className="space-y-4">
-              <div className="rounded-2xl border-2 border-dashed border-[#c5d8d2] bg-[#fafcfb] p-5">
+              <div className="rounded-2xl border-2 border-dashed border-[#dce8ef] bg-white p-5">
                 <div className="flex items-center justify-between gap-4">
                   <div className="flex items-center gap-3.5">
-                    <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-[#e7f5f1] text-[#3730a3]">
+                    <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-white text-[#005B91]">
                       <FileSpreadsheet className="h-6 w-6" />
                     </div>
                     <div>
-                      <p className="text-xs font-extrabold text-[#142f2d]">Drop your workbook here (.xlsx / .xls)</p>
-                      <p className="mt-0.5 text-[11px] text-[#718581]">Single-dept or multi-dept (CSE-Load, IT-Load, Global)</p>
+                      <p className="text-xs font-extrabold text-[#17212B]">Drop your workbook here (.xlsx / .xls)</p>
+                      <p className="mt-0.5 text-[11px] text-[#17212B]">Single-dept or multi-dept (CSE-Load, IT-Load, Global)</p>
                     </div>
                   </div>
-                  <span className="rounded-lg bg-[#102f2d] px-3 py-1.5 text-[10px] font-bold text-white">Browse</span>
+                  <span className="rounded-lg bg-[#102f2d] px-3 py-1.5 text-[10px] font-bold text-[#062638]">Browse</span>
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-indigo-200 bg-indigo-50/50 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sky-200 bg-[#EAF6FF]/50 p-4">
                 <div>
-                  <p className="text-xs font-extrabold text-[#1e1b4b]">Import Manual Timetable (.xlsx)</p>
-                  <p className="mt-0.5 text-[11px] text-[#475569]">
+                  <p className="text-xs font-extrabold text-[#17212B]">Import Manual Timetable (.xlsx)</p>
+                  <p className="mt-0.5 text-[11px] text-[#005B91]">
                     Upload an existing Division or Master Excel sheet (Time-as-rows or Day-as-rows) to jump straight to Stage 4.
                   </p>
                 </div>
-                <span className="rounded-lg border border-indigo-200 bg-white px-3 py-1.5 text-[10px] font-extrabold text-indigo-700">
+                <span className="rounded-lg border border-sky-200 bg-white px-3 py-1.5 text-[10px] font-extrabold text-sky-700">
                   Import Manual TT
                 </span>
               </div>
@@ -398,7 +368,7 @@ export default function HowToUsePage() {
 
             {/* Instructions & Auto-Fixer Visual */}
             <div className="space-y-3">
-              <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-4">
+              <div className="rounded-xl border border-emerald-200 bg-[#E6F4F1]/60 p-4">
                 <p className="text-xs font-extrabold text-emerald-950">Automatic Spreadsheet Auto-Fixer</p>
                 <p className="mt-1 text-[11px] text-emerald-800">
                   Cleans non-breaking spaces, trims stray whitespace, and normalizes dashes in time windows:
@@ -410,14 +380,14 @@ export default function HowToUsePage() {
                 </div>
               </div>
 
-              <ul className="space-y-2 text-xs text-[#475569]">
+              <ul className="space-y-2 text-xs text-[#005B91]">
                 <li className="flex items-start gap-2">
                   <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
                   <span><strong>Workbook Validation:</strong> Flags missing sheets or invalid columns before Stage 3.</span>
                 </li>
                 <li className="flex items-start gap-2">
                   <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
-                  <span><strong>Official Template:</strong> Download <code className="rounded bg-slate-100 px-1 py-0.5 text-[10px]">Atlas-template-file.xlsx</code> anytime.</span>
+                  <span><strong>Official Template:</strong> Download <code className="rounded bg-white px-1 py-0.5 text-[10px]">Atlas-template-file.xlsx</code> anytime.</span>
                 </li>
               </ul>
             </div>
@@ -425,7 +395,7 @@ export default function HowToUsePage() {
         </section>
 
         {/* STAGE 2 */}
-        <section id="stage-2" className="scroll-mt-20 space-y-5 rounded-[26px] border border-[#dce7e2] bg-white p-6 sm:p-8">
+        <section id="stage-2" className="scroll-mt-24 space-y-4 rounded-[22px] border border-[#dce8ef] bg-white p-4 sm:scroll-mt-20 sm:space-y-5 sm:rounded-[26px] sm:p-8">
           <StageHeader
             stage="Stage 2"
             title="Configure Rules, Sync & Soft Preferences"
@@ -434,7 +404,7 @@ export default function HowToUsePage() {
           />
 
           {/* Visual Sub-Tabs Bar */}
-          <div className="flex flex-wrap gap-2 rounded-2xl border border-[#e3ebe8] bg-[#f5f8f6] p-2">
+          <div className="flex flex-wrap gap-2 rounded-2xl border border-[#dce8ef] bg-white p-2">
             {[
               { icon: BookOpen, label: "Course Load", badge: "18" },
               { icon: Zap, label: "Global Constraints", badge: "4", active: true },
@@ -445,39 +415,39 @@ export default function HowToUsePage() {
               <div
                 key={label}
                 className={`flex items-center gap-2 rounded-xl px-3 py-2 text-[11px] font-bold ${
-                  active ? "bg-white text-[#3730a3] shadow-sm" : "text-[#64748b]"
+                  active ? "bg-white text-[#005B91] shadow-sm" : "text-[#005B91]"
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" />
                 <span>{label}</span>
-                <span className="rounded-md bg-[#eef3f1] px-1.5 py-0.5 text-[9px] font-extrabold">{badge}</span>
+                <span className="rounded-md bg-white px-1.5 py-0.5 text-[9px] font-extrabold">{badge}</span>
               </div>
             ))}
           </div>
 
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            <div className="rounded-xl border border-[#e5ece9] bg-[#fafcfb] p-4">
-              <p className="text-xs font-extrabold text-[#1e1b4b]">Course Load &amp; External Courses</p>
-              <p className="mt-1 text-[11px] leading-5 text-[#64748b]">
+            <div className="rounded-xl border border-[#dce8ef] bg-white p-4">
+              <p className="text-xs font-extrabold text-[#17212B]">Course Load &amp; External Courses</p>
+              <p className="mt-1 text-[11px] leading-5 text-[#005B91]">
                 Review L-T-P hours, division faculty, and batch lab instructors. Mark visiting/external courses with fixed Day &amp; Slot locks.
               </p>
             </div>
-            <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-4">
-              <p className="text-xs font-extrabold text-[#1e1b4b]">Soft Preferences (Fairness)</p>
+            <div className="rounded-xl border border-sky-200 bg-[#EAF6FF]/40 p-4">
+              <p className="text-xs font-extrabold text-[#17212B]">Soft Preferences (Fairness)</p>
               <div className="mt-2 space-y-1.5 text-[11px]">
                 <div className="flex items-center justify-between rounded-lg bg-white px-2.5 py-1.5">
-                  <span className="font-semibold text-[#334155]">Avoid First/Last Slot (9:15 &amp; 3:15)</span>
-                  <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[9px] font-extrabold text-emerald-800">ON</span>
+                  <span className="font-semibold text-[#005B91]">Avoid First/Last Slot (9:15 &amp; 3:15)</span>
+                  <span className="rounded bg-[#E6F4F1] px-1.5 py-0.5 text-[9px] font-extrabold text-emerald-800">ON</span>
                 </div>
                 <div className="flex items-center justify-between rounded-lg bg-white px-2.5 py-1.5">
-                  <span className="font-semibold text-[#334155]">Max 2 Consecutive Hours</span>
-                  <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[9px] font-extrabold text-emerald-800">ON</span>
+                  <span className="font-semibold text-[#005B91]">Max 2 Consecutive Hours</span>
+                  <span className="rounded bg-[#E6F4F1] px-1.5 py-0.5 text-[9px] font-extrabold text-emerald-800">ON</span>
                 </div>
               </div>
             </div>
-            <div className="rounded-xl border border-[#e5ece9] bg-[#fafcfb] p-4">
-              <p className="text-xs font-extrabold text-[#1e1b4b]">PE Sync &amp; Faculty Availability</p>
-              <p className="mt-1 text-[11px] leading-5 text-[#64748b]">
+            <div className="rounded-xl border border-[#dce8ef] bg-white p-4">
+              <p className="text-xs font-extrabold text-[#17212B]">PE Sync &amp; Faculty Availability</p>
+              <p className="mt-1 text-[11px] leading-5 text-[#005B91]">
                 Lock Professional Electives across multiple divisions into identical slots, and set per-faculty blackout windows or daily limits.
               </p>
             </div>
@@ -485,7 +455,7 @@ export default function HowToUsePage() {
         </section>
 
         {/* STAGE 3 */}
-        <section id="stage-3" className="scroll-mt-20 space-y-5 rounded-[26px] border border-[#dce7e2] bg-white p-6 sm:p-8">
+        <section id="stage-3" className="scroll-mt-24 space-y-4 rounded-[22px] border border-[#dce8ef] bg-white p-4 sm:scroll-mt-20 sm:space-y-5 sm:rounded-[26px] sm:p-8">
           <StageHeader
             stage="Stage 3"
             title="Engine Diagnostics & Scarcity Solver"
@@ -494,7 +464,7 @@ export default function HowToUsePage() {
           />
 
           <div className="grid gap-5 md:grid-cols-3">
-            <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-4">
+            <div className="rounded-xl border border-amber-200 bg-[#FEF3C7]/60 p-4">
               <div className="flex items-center gap-2 text-xs font-extrabold text-amber-900">
                 <AlertTriangle className="h-4 w-4 text-amber-600" />
                 Shared Faculty Detection
@@ -504,26 +474,26 @@ export default function HowToUsePage() {
               </p>
             </div>
 
-            <div className="rounded-xl border border-[#e5ece9] bg-[#fafcfb] p-4">
-              <div className="flex items-center gap-2 text-xs font-extrabold text-[#1e1b4b]">
-                <Building2 className="h-4 w-4 text-[#4338ca]" />
+            <div className="rounded-xl border border-[#dce8ef] bg-white p-4">
+              <div className="flex items-center gap-2 text-xs font-extrabold text-[#17212B]">
+                <Building2 className="h-4 w-4 text-[#005B91]" />
                 Course-to-Lab Resolution
               </div>
-              <div className="mt-2 space-y-1 text-[11px] text-[#475569]">
+              <div className="mt-2 space-y-1 text-[11px] text-[#005B91]">
                 <p><strong>DBMS:</strong> Primary <code className="rounded bg-white px-1">DBL</code> → Fallback <code className="rounded bg-white px-1">PL</code></p>
                 <p><strong>ML:</strong> Primary <code className="rounded bg-white px-1">PL</code> → Fallback <code className="rounded bg-white px-1">HPC</code></p>
               </div>
             </div>
 
-            <div className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-4">
-              <div className="flex items-center justify-between text-xs font-extrabold text-[#1e1b4b]">
+            <div className="rounded-xl border border-sky-200 bg-[#EAF6FF]/50 p-4">
+              <div className="flex items-center justify-between text-xs font-extrabold text-[#17212B]">
                 <span>Web Worker Solver</span>
-                <span className="text-indigo-700">78%</span>
+                <span className="text-sky-700">78%</span>
               </div>
-              <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-indigo-100">
-                <div className="h-full w-3/4 rounded-full bg-[#4338ca]" />
+              <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-[#EAF6FF]">
+                <div className="h-full w-3/4 rounded-full bg-[#005B91]" />
               </div>
-              <p className="mt-2 text-[10px] text-[#475569]">
+              <p className="mt-2 text-[10px] text-[#005B91]">
                 Scarcity-ranked placement runs without freezing the browser; includes live progress &amp; Cancel.
               </p>
             </div>
@@ -531,7 +501,7 @@ export default function HowToUsePage() {
         </section>
 
         {/* STAGE 4 */}
-        <section id="stage-4" className="scroll-mt-20 space-y-6 rounded-[26px] border border-[#dce7e2] bg-white p-6 sm:p-8">
+        <section id="stage-4" className="scroll-mt-24 space-y-4 rounded-[22px] border border-[#dce8ef] bg-white p-4 sm:scroll-mt-20 sm:space-y-6 sm:rounded-[26px] sm:p-8">
           <StageHeader
             stage="Stage 4"
             title="Scheduler Studio, Cell Inspector, Undo/Redo & Proxy Finder"
@@ -540,7 +510,7 @@ export default function HowToUsePage() {
           />
 
           {/* 5 Studio Tabs + Undo/Redo Toolbar Visual */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e3ebe8] bg-[#f5f8f6] p-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#dce8ef] bg-white p-2.5">
             <div className="flex flex-wrap gap-1.5">
               {[
                 { icon: GraduationCap, label: "Division View", active: true },
@@ -552,7 +522,7 @@ export default function HowToUsePage() {
                 <span
                   key={label}
                   className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-[11px] font-bold ${
-                    active ? "bg-white text-[#3730a3] shadow-sm" : "text-[#64748b]"
+                    active ? "bg-white text-[#005B91] shadow-sm" : "text-[#005B91]"
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5" />
@@ -561,10 +531,10 @@ export default function HowToUsePage() {
               ))}
             </div>
             <div className="flex items-center gap-1.5">
-              <span className="inline-flex items-center gap-1 rounded-lg border border-[#dce7e2] bg-white px-2.5 py-1 text-[10px] font-bold text-[#334155]">
+              <span className="inline-flex items-center gap-1 rounded-lg border border-[#dce8ef] bg-white px-2.5 py-1 text-[10px] font-bold text-[#005B91]">
                 <Undo2 className="h-3 w-3" /> Undo (Ctrl+Z)
               </span>
-              <span className="inline-flex items-center gap-1 rounded-lg border border-[#dce7e2] bg-white px-2.5 py-1 text-[10px] font-bold text-[#334155]">
+              <span className="inline-flex items-center gap-1 rounded-lg border border-[#dce8ef] bg-white px-2.5 py-1 text-[10px] font-bold text-[#005B91]">
                 <Redo2 className="h-3 w-3" /> Redo (Ctrl+Y)
               </span>
             </div>
@@ -572,84 +542,84 @@ export default function HowToUsePage() {
 
           {/* Interactive Grid + Floating Cell Inspector */}
           <div className="grid gap-5 lg:grid-cols-[1.35fr_0.65fr]">
-            <div className="rounded-2xl border border-[#dce7e2] bg-[#fafcfb] p-4">
+            <div className="rounded-2xl border border-[#dce8ef] bg-white p-4">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs font-extrabold text-[#1e1b4b]">2D Matrix Editor (Drag &amp; Drop + Free Slot Highlight)</p>
+                <p className="text-xs font-extrabold text-[#17212B]">2D Matrix Editor (Drag &amp; Drop + Free Slot Highlight)</p>
                 <div className="flex flex-wrap gap-1.5 text-[10px] font-bold">
-                  <span className="rounded bg-indigo-50 px-2 py-0.5 text-indigo-700">Selected (Dimmed Others)</span>
-                  <span className="rounded border border-emerald-400 bg-emerald-50 px-2 py-0.5 text-emerald-700">Free Slot</span>
+                  <span className="rounded bg-[#EAF6FF] px-2 py-0.5 text-sky-700">Selected (Dimmed Others)</span>
+                  <span className="rounded border border-emerald-400 bg-[#E6F4F1] px-2 py-0.5 text-emerald-700">Free Slot</span>
                 </div>
               </div>
 
-              <div className="overflow-x-auto rounded-xl border border-[#e5ece9] bg-white">
+              <div className="overflow-x-auto rounded-xl border border-[#dce8ef] bg-white">
                 <div className="min-w-[460px]">
-                  <div className="grid grid-cols-[76px_repeat(5,minmax(0,1fr))] border-b border-[#e5ece9] bg-[#f6f9f8] text-center text-[10px] font-extrabold text-[#55736a]">
+                  <div className="grid grid-cols-[76px_repeat(5,minmax(0,1fr))] border-b border-[#dce8ef] bg-white text-center text-[10px] font-extrabold text-[#17212B]">
                     <span className="px-2 py-2 text-left">TIME</span>
                     {["MON", "TUE", "WED", "THU", "FRI"].map((d) => (
-                      <span key={d} className="border-l border-[#e5ece9] py-2">{d}</span>
+                      <span key={d} className="border-l border-[#dce8ef] py-2">{d}</span>
                     ))}
                   </div>
-                  <div className="grid grid-cols-[76px_repeat(5,minmax(0,1fr))] border-b border-[#eef3f1] text-[10px]">
-                    <span className="flex items-center px-2 py-2.5 font-mono font-bold text-[#64748b]">9:15–10:15</span>
-                    <div className="border-l border-[#eef3f1] p-1.5">
-                      <div className="rounded-lg border-2 border-[#4338ca] bg-indigo-50 p-1.5">
-                        <p className="font-extrabold text-[#1e1b4b]">DSA · SGS</p>
-                        <p className="text-[9px] text-indigo-700">PGCR1 · Pinned</p>
+                  <div className="grid grid-cols-[76px_repeat(5,minmax(0,1fr))] border-b border-[#dce8ef] text-[10px]">
+                    <span className="flex items-center px-2 py-2.5 font-mono font-bold text-[#005B91]">9:15–10:15</span>
+                    <div className="border-l border-[#dce8ef] p-1.5">
+                      <div className="rounded-lg border-2 border-[#005B91] bg-[#EAF6FF] p-1.5">
+                        <p className="font-extrabold text-[#17212B]">DSA · SGS</p>
+                        <p className="text-[9px] text-sky-700">PGCR1 · Pinned</p>
                       </div>
                     </div>
-                    <div className="border-l border-[#eef3f1] p-1.5 opacity-50">
-                      <div className="rounded-lg bg-slate-100 p-1.5">
-                        <p className="font-bold text-slate-700">OS · PBM</p>
-                        <p className="text-[9px] text-slate-500">PGCR1</p>
+                    <div className="border-l border-[#dce8ef] p-1.5 opacity-50">
+                      <div className="rounded-lg bg-white p-1.5">
+                        <p className="font-bold text-[#17212B]">OS · PBM</p>
+                        <p className="text-[9px] text-[#64748b]">PGCR1</p>
                       </div>
                     </div>
-                    <div className="border-l border-[#eef3f1] p-1.5">
-                      <div className="flex h-full items-center justify-center rounded-lg border border-dashed border-emerald-500 bg-emerald-50 p-1.5 font-extrabold text-emerald-700">
+                    <div className="border-l border-[#dce8ef] p-1.5">
+                      <div className="flex h-full items-center justify-center rounded-lg border border-dashed border-emerald-500 bg-[#E6F4F1] p-1.5 font-extrabold text-emerald-700">
                         + Click to Place
                       </div>
                     </div>
-                    <div className="border-l border-[#eef3f1] p-1.5 opacity-50">
-                      <div className="rounded-lg bg-slate-100 p-1.5">
-                        <p className="font-bold text-slate-700">DM · BAJ</p>
-                        <p className="text-[9px] text-slate-500">PGCR1</p>
+                    <div className="border-l border-[#dce8ef] p-1.5 opacity-50">
+                      <div className="rounded-lg bg-white p-1.5">
+                        <p className="font-bold text-[#17212B]">DM · BAJ</p>
+                        <p className="text-[9px] text-[#64748b]">PGCR1</p>
                       </div>
                     </div>
-                    <div className="border-l border-[#eef3f1] p-1.5 opacity-50">
-                      <div className="rounded-lg bg-purple-50 p-1.5">
+                    <div className="border-l border-[#dce8ef] p-1.5 opacity-50">
+                      <div className="rounded-lg bg-[#F3E8FF] p-1.5">
                         <p className="font-bold text-purple-800">TOC (Tut)</p>
                         <p className="text-[9px] text-purple-600">TR1</p>
                       </div>
                     </div>
                   </div>
                   <div className="grid grid-cols-[76px_repeat(5,minmax(0,1fr))] text-[10px]">
-                    <span className="flex items-center px-2 py-2.5 font-mono font-bold text-[#64748b]">2:15–4:15</span>
-                    <div className="border-l border-[#eef3f1] p-1.5">
-                      <div className="rounded-lg border border-teal-200 bg-teal-50 p-1.5">
+                    <span className="flex items-center px-2 py-2.5 font-mono font-bold text-[#005B91]">2:15–4:15</span>
+                    <div className="border-l border-[#dce8ef] p-1.5">
+                      <div className="rounded-lg border border-teal-200 bg-[#E6F4F1] p-1.5">
                         <p className="font-extrabold text-teal-900">B1: DBMS (DBL)</p>
                         <p className="text-[9px] text-teal-700">B2: DSA (PL) · 2h</p>
                       </div>
                     </div>
-                    <div className="border-l border-[#eef3f1] p-1.5">
-                      <div className="rounded-lg bg-indigo-50/70 p-1.5">
-                        <p className="font-bold text-indigo-900">PE-I (Sync)</p>
-                        <p className="text-[9px] text-indigo-700">All Divs</p>
+                    <div className="border-l border-[#dce8ef] p-1.5">
+                      <div className="rounded-lg bg-[#EAF6FF]/70 p-1.5">
+                        <p className="font-bold text-sky-900">PE-I (Sync)</p>
+                        <p className="text-[9px] text-sky-700">All Divs</p>
                       </div>
                     </div>
-                    <div className="border-l border-[#eef3f1] p-1.5">
-                      <div className="rounded-lg border border-teal-200 bg-teal-50 p-1.5">
+                    <div className="border-l border-[#dce8ef] p-1.5">
+                      <div className="rounded-lg border border-teal-200 bg-[#E6F4F1] p-1.5">
                         <p className="font-extrabold text-teal-900">B1: OS (OSL)</p>
                         <p className="text-[9px] text-teal-700">B2: CN (NL) · 2h</p>
                       </div>
                     </div>
-                    <div className="border-l border-[#eef3f1] p-1.5">
-                      <div className="flex h-full items-center justify-center rounded-lg border border-dashed border-emerald-500 bg-emerald-50 p-1.5 font-extrabold text-emerald-700">
+                    <div className="border-l border-[#dce8ef] p-1.5">
+                      <div className="flex h-full items-center justify-center rounded-lg border border-dashed border-emerald-500 bg-[#E6F4F1] p-1.5 font-extrabold text-emerald-700">
                         + Click to Place
                       </div>
                     </div>
-                    <div className="border-l border-[#eef3f1] p-1.5">
-                      <div className="rounded-lg bg-slate-100 p-1.5">
-                        <p className="font-bold text-slate-700">Minor Course</p>
-                        <p className="text-[9px] text-slate-500">Global</p>
+                    <div className="border-l border-[#dce8ef] p-1.5">
+                      <div className="rounded-lg bg-white p-1.5">
+                        <p className="font-bold text-[#17212B]">Minor Course</p>
+                        <p className="text-[9px] text-[#64748b]">Global</p>
                       </div>
                     </div>
                   </div>
@@ -659,32 +629,32 @@ export default function HowToUsePage() {
 
             {/* Floating Cell Inspector + Proxy Finder */}
             <div className="space-y-4">
-              <div className="rounded-2xl border border-indigo-200 bg-white p-4 shadow-sm">
-                <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#4338ca]">Floating Cell Inspector</p>
-                <p className="mt-0.5 text-xs font-extrabold text-[#1e1b4b]">DSA (Monday · 9:15 – 10:15)</p>
-                <div className="mt-2.5 flex items-center justify-between rounded-lg border border-[#e5ece9] bg-[#f8fbfa] px-2.5 py-1.5 text-[11px]">
-                  <span className="font-bold text-[#1e1b4b]">Pin / Lock Session</span>
-                  <span className="rounded bg-indigo-100 px-2 py-0.5 text-[10px] font-extrabold text-indigo-700">Locked</span>
+              <div className="rounded-2xl border border-sky-200 bg-white p-4 shadow-sm">
+                <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#005B91]">Floating Cell Inspector</p>
+                <p className="mt-0.5 text-xs font-extrabold text-[#17212B]">DSA (Monday · 9:15 – 10:15)</p>
+                <div className="mt-2.5 flex items-center justify-between rounded-lg border border-[#dce8ef] bg-white px-2.5 py-1.5 text-[11px]">
+                  <span className="font-bold text-[#17212B]">Pin / Lock Session</span>
+                  <span className="rounded bg-[#EAF6FF] px-2 py-0.5 text-[10px] font-extrabold text-sky-700">Locked</span>
                 </div>
-                <div className="mt-2 flex items-center justify-between rounded-lg border border-[#e5ece9] px-2.5 py-1.5 text-[11px]">
-                  <span className="font-bold text-[#334155]">Room: PGCR1</span>
+                <div className="mt-2 flex items-center justify-between rounded-lg border border-[#dce8ef] px-2.5 py-1.5 text-[11px]">
+                  <span className="font-bold text-[#005B91]">Room: PGCR1</span>
                   <span className="text-[10px] font-bold text-emerald-700">Free</span>
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-[#dce7e2] bg-[#fafcfb] p-4">
+              <div className="rounded-2xl border border-[#dce8ef] bg-white p-4">
                 <div className="mb-2 flex items-center justify-between">
-                  <span className="text-xs font-extrabold text-[#1e1b4b]">Proxy Finder (Substitute Radar)</span>
-                  <span className="rounded bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">Mon · 10:15</span>
+                  <span className="text-xs font-extrabold text-[#17212B]">Proxy Finder (Substitute Radar)</span>
+                  <span className="rounded bg-[#E6F4F1] px-2 py-0.5 text-[10px] font-bold text-emerald-700">Mon · 10:15</span>
                 </div>
                 <div className="space-y-1.5 text-[11px]">
                   <div className="flex justify-between rounded-lg border border-emerald-200 bg-white px-2.5 py-1.5">
                     <span className="font-bold text-emerald-900">Prof. SDK (Free)</span>
                     <span className="text-[10px] text-emerald-700">1 hr today</span>
                   </div>
-                  <div className="flex justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-1.5">
-                    <span className="font-bold text-slate-700">Free Rooms</span>
-                    <span className="text-[10px] text-slate-600">PGCR2, LAB-3</span>
+                  <div className="flex justify-between rounded-lg border border-[#dce8ef] bg-white px-2.5 py-1.5">
+                    <span className="font-bold text-[#17212B]">Free Rooms</span>
+                    <span className="text-[10px] text-[#64748b]">PGCR2, LAB-3</span>
                   </div>
                 </div>
               </div>
@@ -693,7 +663,7 @@ export default function HowToUsePage() {
         </section>
 
         {/* STAGE 5 */}
-        <section id="stage-5" className="scroll-mt-20 space-y-5 rounded-[26px] border border-[#dce7e2] bg-white p-6 sm:p-8">
+        <section id="stage-5" className="scroll-mt-24 space-y-4 rounded-[22px] border border-[#dce8ef] bg-white p-4 sm:scroll-mt-20 sm:space-y-5 sm:rounded-[26px] sm:p-8">
           <StageHeader
             stage="Stage 5"
             title="Review, Analytics, Daily Heatmap & Version Slot Diff"
@@ -703,57 +673,57 @@ export default function HowToUsePage() {
 
           <div className="grid gap-5 md:grid-cols-3">
             {/* Validation Score + Find Free Slots */}
-            <div className="space-y-3 rounded-2xl border border-[#dce7e2] bg-[#fafcfb] p-4">
+            <div className="space-y-3 rounded-2xl border border-[#dce8ef] bg-white p-4">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-extrabold text-[#1e1b4b]">Validation &amp; Fairness</span>
-                <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-extrabold text-emerald-800">98 / 100</span>
+                <span className="text-xs font-extrabold text-[#17212B]">Validation &amp; Fairness</span>
+                <span className="rounded-full bg-[#E6F4F1] px-2.5 py-0.5 text-xs font-extrabold text-emerald-800">98 / 100</span>
               </div>
-              <p className="text-[11px] text-[#64748b]">
+              <p className="text-[11px] text-[#005B91]">
                 Verifies 0 faculty/room clashes, tracks unallocated sessions, and scores soft preference compliance.
               </p>
-              <div className="flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2 text-[11px]">
+              <div className="flex items-center justify-between rounded-xl border border-amber-200 bg-[#FEF3C7]/70 px-3 py-2 text-[11px]">
                 <span className="font-bold text-amber-900">1 Unallocated Session</span>
-                <span className="rounded-lg bg-emerald-600 px-2 py-1 text-[10px] font-bold text-white">Find Free Slots</span>
+                <span className="rounded-lg bg-emerald-600 px-2 py-1 text-[10px] font-bold text-[#062638]">Find Free Slots</span>
               </div>
             </div>
 
             {/* Daily Load Heatmap */}
-            <div className="rounded-2xl border border-[#dce7e2] bg-[#fafcfb] p-4">
+            <div className="rounded-2xl border border-[#dce8ef] bg-white p-4">
               <div className="mb-3 flex items-center justify-between">
-                <span className="text-xs font-extrabold text-[#1e1b4b]">Daily Load Heatmap</span>
-                <span className="rounded-md bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-700">SY-A · 24/30</span>
+                <span className="text-xs font-extrabold text-[#17212B]">Daily Load Heatmap</span>
+                <span className="rounded-md bg-[#EAF6FF] px-2 py-0.5 text-[10px] font-bold text-sky-700">SY-A · 24/30</span>
               </div>
               <div className="grid grid-cols-5 gap-1.5 text-center text-[10px]">
                 {[
-                  { d: "Mon", n: "5/6", cls: "bg-indigo-600 text-white" },
-                  { d: "Tue", n: "6/6", cls: "bg-rose-600 text-white" },
-                  { d: "Wed", n: "4/6", cls: "bg-emerald-500 text-white" },
-                  { d: "Thu", n: "5/6", cls: "bg-indigo-600 text-white" },
-                  { d: "Fri", n: "4/6", cls: "bg-emerald-500 text-white" },
+                  { d: "Mon", n: "5/6", cls: "bg-sky-600 text-white" },
+                  { d: "Tue", n: "6/6", cls: "bg-rose-600 text-[#062638]" },
+                  { d: "Wed", n: "4/6", cls: "bg-emerald-500 text-[#062638]" },
+                  { d: "Thu", n: "5/6", cls: "bg-sky-600 text-white" },
+                  { d: "Fri", n: "4/6", cls: "bg-emerald-500 text-[#062638]" },
                 ].map((col) => (
                   <div key={col.d} className="space-y-1">
-                    <span className="block font-bold text-[#64748b]">{col.d}</span>
+                    <span className="block font-bold text-[#005B91]">{col.d}</span>
                     <div className={`rounded-lg py-2 font-extrabold ${col.cls}`}>{col.n}</div>
                   </div>
                 ))}
               </div>
-              <p className="mt-2.5 text-[10px] text-[#64748b]">Spots overloaded 6/6 days vs. lighter 4/6 days per division.</p>
+              <p className="mt-2.5 text-[10px] text-[#005B91]">Spots overloaded 6/6 days vs. lighter 4/6 days per division.</p>
             </div>
 
             {/* Schedule Workbench & Version Slot Diff */}
-            <div className="rounded-2xl border border-[#dce7e2] bg-[#fafcfb] p-4">
+            <div className="rounded-2xl border border-[#dce8ef] bg-white p-4">
               <div className="mb-2.5 flex items-center justify-between">
-                <span className="text-xs font-extrabold text-[#1e1b4b]">Schedule Workbench · Slot Diff</span>
-                <span className="rounded-md bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800">v1 → v2</span>
+                <span className="text-xs font-extrabold text-[#17212B]">Schedule Workbench · Slot Diff</span>
+                <span className="rounded-md bg-[#FEF3C7] px-2 py-0.5 text-[10px] font-bold text-amber-800">v1 → v2</span>
               </div>
               <div className="space-y-2 text-[10px]">
                 <div className="rounded-lg border border-amber-200 bg-white p-2">
-                  <p className="font-extrabold text-[#1e1b4b]">SY-A · Mon 9:15</p>
+                  <p className="font-extrabold text-[#17212B]">SY-A · Mon 9:15</p>
                   <p className="text-rose-700 line-through">Before: DSA · SGS · PGCR1</p>
                   <p className="font-bold text-emerald-700">After: DSA · SGS · CR2</p>
                 </div>
                 <div className="rounded-lg border border-emerald-200 bg-white p-2">
-                  <p className="font-extrabold text-[#1e1b4b]">SY-B · Wed 11:30</p>
+                  <p className="font-extrabold text-[#17212B]">SY-B · Wed 11:30</p>
                   <p className="font-bold text-emerald-700">+ Placed: TOC (Tut) · TR1</p>
                 </div>
               </div>
@@ -762,7 +732,7 @@ export default function HowToUsePage() {
         </section>
 
         {/* STAGE 6 */}
-        <section id="stage-6" className="scroll-mt-20 space-y-5 rounded-[26px] border border-[#dce7e2] bg-white p-6 sm:p-8">
+        <section id="stage-6" className="scroll-mt-24 space-y-4 rounded-[22px] border border-[#dce8ef] bg-white p-4 sm:scroll-mt-20 sm:space-y-5 sm:rounded-[26px] sm:p-8">
           <StageHeader
             stage="Stage 6"
             title="Export Station, Bulk ZIP & Institution Branding"
@@ -772,7 +742,7 @@ export default function HowToUsePage() {
 
           <div className="grid gap-5 lg:grid-cols-[1.2fr_0.8fr]">
             <div className="space-y-3">
-              <p className="text-xs font-extrabold text-[#1e1b4b]">8 Export Formats + Department Scope Filter</p>
+              <p className="text-xs font-extrabold text-[#17212B]">8 Export Formats + Department Scope Filter</p>
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 text-[11px]">
                 {[
                   { icon: Layers, label: "Full Master (.xlsx)" },
@@ -784,34 +754,34 @@ export default function HowToUsePage() {
                   { icon: BarChart3, label: "Analytics Report" },
                   { icon: Printer, label: "Print / PDF" },
                 ].map(({ icon: Icon, label }) => (
-                  <div key={label} className="flex items-center gap-2 rounded-xl border border-[#e5ece9] bg-[#fafcfb] px-2.5 py-2 font-bold text-[#294943]">
-                    <Icon className="h-3.5 w-3.5 shrink-0 text-[#4338ca]" />
+                  <div key={label} className="flex items-center gap-2 rounded-xl border border-[#dce8ef] bg-white px-2.5 py-2 font-bold text-[#17212B]">
+                    <Icon className="h-3.5 w-3.5 shrink-0 text-[#005B91]" />
                     <span className="truncate">{label}</span>
                   </div>
                 ))}
               </div>
-              <div className="flex items-center justify-between rounded-xl border border-indigo-200 bg-indigo-50/50 px-4 py-3">
+              <div className="flex items-center justify-between rounded-xl border border-sky-200 bg-[#EAF6FF]/50 px-4 py-3">
                 <div className="flex items-center gap-2.5">
-                  <Package className="h-4 w-4 text-indigo-700" />
+                  <Package className="h-4 w-4 text-sky-700" />
                   <div>
-                    <p className="text-xs font-extrabold text-[#1e1b4b]">Bulk Distribution Pack (.zip)</p>
-                    <p className="text-[10px] text-[#475569]">Bundles individual Division &amp; Faculty Excel files in one archive.</p>
+                    <p className="text-xs font-extrabold text-[#17212B]">Bulk Distribution Pack (.zip)</p>
+                    <p className="text-[10px] text-[#005B91]">Bundles individual Division &amp; Faculty Excel files in one archive.</p>
                   </div>
                 </div>
-                <span className="rounded-lg bg-[#4338ca] px-2.5 py-1 text-[10px] font-bold text-white">Download ZIP</span>
+                <span className="rounded-lg bg-[#005B91] px-2.5 py-1 text-[10px] font-bold text-white">Download ZIP</span>
               </div>
             </div>
 
             {/* Institution Branding Preview */}
-            <div className="rounded-2xl border border-[#dce7e2] bg-[#fafcfb] p-4">
-              <p className="text-xs font-extrabold text-[#1e1b4b]">Institution Branding &amp; Signatures Preview</p>
-              <div className="mt-3 rounded-xl border border-[#e5ece9] bg-white p-3.5 text-center text-[10px]">
-                <p className="font-extrabold uppercase tracking-wider text-[#1e1b4b]">ATLAS Institute of Technology</p>
-                <p className="text-[#475569]">Department of Computer Engineering · AY 2026–27</p>
-                <div className="my-2.5 border-y border-dashed border-[#dce7e2] py-2 text-[9px] text-[#64748b]">
+            <div className="rounded-2xl border border-[#dce8ef] bg-white p-4">
+              <p className="text-xs font-extrabold text-[#17212B]">Institution Branding &amp; Signatures Preview</p>
+              <div className="mt-3 rounded-xl border border-[#dce8ef] bg-white p-3.5 text-center text-[10px]">
+                <p className="font-extrabold uppercase tracking-wider text-[#17212B]">ATLAS Institute of Technology</p>
+                <p className="text-[#005B91]">Department of Computer Engineering · AY 2026–27</p>
+                <div className="my-2.5 border-y border-dashed border-[#dce8ef] py-2 text-[9px] text-[#005B91]">
                   [ Merged Practicals · Wrapped Centered Text · Recess Headers ]
                 </div>
-                <div className="flex justify-between pt-1 font-bold text-[#334155]">
+                <div className="flex justify-between pt-1 font-bold text-[#005B91]">
                   <span>HOD: Dr. A. Sharma</span>
                   <span>Principal: Dr. R. Verma</span>
                 </div>
@@ -821,7 +791,7 @@ export default function HowToUsePage() {
         </section>
 
         {/* WORKSPACES, BACKUP & SHORTCUTS */}
-        <section id="workspaces" className="scroll-mt-20 space-y-5">
+        <section id="workspaces" className="scroll-mt-24 space-y-4 sm:scroll-mt-20 sm:space-y-5">
           <StageHeader
             stage="Workspace Controls"
             title="Semesters, Backup & Restore, Shortcuts & Safety"
@@ -830,57 +800,57 @@ export default function HowToUsePage() {
           />
 
           <div className="grid gap-4 md:grid-cols-3">
-            <div className="rounded-2xl border border-[#dce7e2] bg-white p-5">
+            <div className="rounded-2xl border border-[#dce8ef] bg-white p-5">
               <div className="mb-3 flex items-center gap-2.5">
-                <div className="grid h-9 w-9 place-items-center rounded-xl bg-indigo-50 text-indigo-700">
+                <div className="grid h-9 w-9 place-items-center rounded-xl bg-[#EAF6FF] text-sky-700">
                   <Database className="h-4 w-4" />
                 </div>
-                <h3 className="text-xs font-extrabold text-[#0f172a]">Backup &amp; Semester Rollover</h3>
+                <h3 className="text-xs font-extrabold text-[#005B91]">Backup &amp; Semester Rollover</h3>
               </div>
-              <ul className="space-y-1.5 text-[11px] leading-5 text-[#64748b]">
-                <li className="flex items-start gap-2"><CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-indigo-600" /><span><strong>Export Backup (.atlas.json):</strong> Save full semester state to disk.</span></li>
-                <li className="flex items-start gap-2"><CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-indigo-600" /><span><strong>Import Backup (.json):</strong> Restore any workspace on any device.</span></li>
-                <li className="flex items-start gap-2"><CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-indigo-600" /><span><strong>Rollover Setup:</strong> Clone courses, rooms &amp; rules into a new AY.</span></li>
+              <ul className="space-y-1.5 text-[11px] leading-5 text-[#005B91]">
+                <li className="flex items-start gap-2"><CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-sky-600" /><span><strong>Export Backup (.atlas.json):</strong> Save full semester state to disk.</span></li>
+                <li className="flex items-start gap-2"><CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-sky-600" /><span><strong>Import Backup (.json):</strong> Restore any workspace on any device.</span></li>
+                <li className="flex items-start gap-2"><CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-sky-600" /><span><strong>Rollover Setup:</strong> Clone courses, rooms &amp; rules into a new AY.</span></li>
               </ul>
             </div>
 
-            <div className="rounded-2xl border border-[#dce7e2] bg-white p-5">
+            <div className="rounded-2xl border border-[#dce8ef] bg-white p-5">
               <div className="mb-3 flex items-center gap-2.5">
-                <div className="grid h-9 w-9 place-items-center rounded-xl bg-indigo-50 text-indigo-700">
+                <div className="grid h-9 w-9 place-items-center rounded-xl bg-[#EAF6FF] text-sky-700">
                   <Keyboard className="h-4 w-4" />
                 </div>
-                <h3 className="text-xs font-extrabold text-[#0f172a]">Keyboard Shortcuts</h3>
+                <h3 className="text-xs font-extrabold text-[#005B91]">Keyboard Shortcuts</h3>
               </div>
-              <ul className="space-y-1.5 text-[11px] leading-5 text-[#64748b]">
-                <li className="flex items-start gap-2"><Activity className="mt-0.5 h-3 w-3 shrink-0 text-indigo-600" /><span><strong>Ctrl + Z:</strong> Undo last edit (up to 15 steps)</span></li>
-                <li className="flex items-start gap-2"><Activity className="mt-0.5 h-3 w-3 shrink-0 text-indigo-600" /><span><strong>Ctrl + Y / Ctrl + Shift + Z:</strong> Redo edit</span></li>
-                <li className="flex items-start gap-2"><Sliders className="mt-0.5 h-3 w-3 shrink-0 text-indigo-600" /><span><strong>Esc:</strong> Close Cell Inspector or modals</span></li>
+              <ul className="space-y-1.5 text-[11px] leading-5 text-[#005B91]">
+                <li className="flex items-start gap-2"><Activity className="mt-0.5 h-3 w-3 shrink-0 text-sky-600" /><span><strong>Ctrl + Z:</strong> Undo last edit (up to 15 steps)</span></li>
+                <li className="flex items-start gap-2"><Activity className="mt-0.5 h-3 w-3 shrink-0 text-sky-600" /><span><strong>Ctrl + Y / Ctrl + Shift + Z:</strong> Redo edit</span></li>
+                <li className="flex items-start gap-2"><Sliders className="mt-0.5 h-3 w-3 shrink-0 text-sky-600" /><span><strong>Esc:</strong> Close Cell Inspector or modals</span></li>
               </ul>
             </div>
 
-            <div className="rounded-2xl border border-[#dce7e2] bg-white p-5">
+            <div className="rounded-2xl border border-[#dce8ef] bg-white p-5">
               <div className="mb-3 flex items-center gap-2.5">
-                <div className="grid h-9 w-9 place-items-center rounded-xl bg-indigo-50 text-indigo-700">
+                <div className="grid h-9 w-9 place-items-center rounded-xl bg-[#EAF6FF] text-sky-700">
                   <Volume2 className="h-4 w-4" />
                 </div>
-                <h3 className="text-xs font-extrabold text-[#0f172a]">Feedback &amp; Safety Guards</h3>
+                <h3 className="text-xs font-extrabold text-[#005B91]">Feedback &amp; Safety Guards</h3>
               </div>
-              <ul className="space-y-1.5 text-[11px] leading-5 text-[#64748b]">
-                <li className="flex items-start gap-2"><ShieldCheck className="mt-0.5 h-3 w-3 shrink-0 text-indigo-600" /><span><strong>5s Toast Alerts:</strong> Bottom-right status notifications</span></li>
-                <li className="flex items-start gap-2"><ShieldCheck className="mt-0.5 h-3 w-3 shrink-0 text-indigo-600" /><span><strong>Delete Guards:</strong> Confirmation prompts before deletions</span></li>
-                <li className="flex items-start gap-2"><Zap className="mt-0.5 h-3 w-3 shrink-0 text-indigo-600" /><span><strong>Sound Control Panel:</strong> Mute or adjust UI audio cues</span></li>
+              <ul className="space-y-1.5 text-[11px] leading-5 text-[#005B91]">
+                <li className="flex items-start gap-2"><ShieldCheck className="mt-0.5 h-3 w-3 shrink-0 text-sky-600" /><span><strong>5s Toast Alerts:</strong> Bottom-right status notifications</span></li>
+                <li className="flex items-start gap-2"><ShieldCheck className="mt-0.5 h-3 w-3 shrink-0 text-sky-600" /><span><strong>Delete Guards:</strong> Confirmation prompts before deletions</span></li>
+                <li className="flex items-start gap-2"><Zap className="mt-0.5 h-3 w-3 shrink-0 text-sky-600" /><span><strong>Sound Control Panel:</strong> Mute or adjust UI audio cues</span></li>
               </ul>
             </div>
           </div>
 
           {/* Troubleshooting FAQ */}
-          <div className="rounded-2xl border border-[#dce7e2] bg-white p-6">
-            <h3 className="text-sm font-extrabold text-[#1e1b4b]">Troubleshooting &amp; Common Questions</h3>
+          <div className="rounded-2xl border border-[#dce8ef] bg-white p-6">
+            <h3 className="text-sm font-extrabold text-[#17212B]">Troubleshooting &amp; Common Questions</h3>
             <div className="mt-4 grid gap-4 md:grid-cols-2">
               {FAQ_ITEMS.map((item) => (
-                <div key={item.q} className="rounded-xl border border-[#e5ece9] bg-[#fafcfb] p-4">
-                  <p className="text-xs font-extrabold text-[#0f172a]">{item.q}</p>
-                  <p className="mt-1 text-[11px] leading-5 text-[#64748b]">{item.a}</p>
+                <div key={item.q} className="rounded-xl border border-[#dce8ef] bg-white p-4">
+                  <p className="text-xs font-extrabold text-[#005B91]">{item.q}</p>
+                  <p className="mt-1 text-[11px] leading-5 text-[#005B91]">{item.a}</p>
                 </div>
               ))}
             </div>
@@ -888,7 +858,7 @@ export default function HowToUsePage() {
         </section>
 
         {/* Bottom CTA */}
-        <section className="flex flex-col items-start justify-between gap-4 rounded-[24px] bg-[#1e1b4b] p-6 text-white sm:flex-row sm:items-center sm:p-8">
+        <section className="flex flex-col items-start justify-between gap-4 rounded-[22px] bg-[#005B91] p-5 text-white sm:flex-row sm:items-center sm:rounded-[24px] sm:p-8">
           <div>
             <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#a9d5c2]">Ready to schedule?</p>
             <h2 className="mt-1 text-xl font-extrabold sm:text-2xl">Download the template or jump into ATLAS.</h2>
@@ -897,14 +867,14 @@ export default function HowToUsePage() {
             <a
               href="/Atlas-template-file.xlsx"
               download="Atlas-template-file.xlsx"
-              className="inline-flex h-10 items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 text-xs font-bold text-white transition-colors hover:bg-white/20"
+              className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 text-xs font-bold text-white transition-colors hover:bg-white/20 sm:w-auto"
             >
               <Download className="h-3.5 w-3.5" />
               Atlas-template-file.xlsx
             </a>
             <Link
               href="/"
-              className="inline-flex h-10 items-center gap-2 rounded-xl bg-white px-4 text-xs font-bold text-[#1e1b4b] transition-colors hover:bg-indigo-50"
+              className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-white px-4 text-xs font-bold text-[#17212B] transition-colors hover:bg-[#EAF6FF] sm:w-auto"
             >
               <Users className="h-3.5 w-3.5" />
               Go to Home
@@ -912,6 +882,22 @@ export default function HowToUsePage() {
           </div>
         </section>
       </main>
+
+      <nav aria-label="Mobile guide navigation" className="mobile-guide-bottom-nav fixed inset-x-0 bottom-0 z-40 border-t border-[#dce8ef] bg-white/95 shadow-[0_-8px_28px_-22px_rgba(0,53,87,0.3)] backdrop-blur-xl md:hidden" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
+        <div className="mx-auto flex h-16 max-w-xl items-center justify-around px-2">
+          {[
+            { label: "Home", href: "/", icon: HomeIcon },
+            { label: "Guide", href: "#tutorial", icon: BookOpen, active: true },
+            { label: "Stages", href: "#stage-1", icon: Calendar },
+            { label: "Help", href: "#workspaces", icon: CircleHelp },
+          ].map(({ label, href, icon: Icon, active }) => (
+            <Link key={label} href={href} aria-current={active ? "page" : undefined} className={`flex min-w-[64px] flex-col items-center justify-center gap-1 rounded-2xl px-3 py-1.5 text-[9px] font-semibold transition-colors ${active ? "text-[#005B91]" : "text-[#64748b] hover:text-[#005B91]"}`}>
+              <span className={`grid h-7 min-w-14 place-items-center rounded-full transition-colors ${active ? "bg-[#EAF6FF]" : "bg-transparent"}`}><Icon className="h-[18px] w-[18px]" /></span>
+              {label}
+            </Link>
+          ))}
+        </div>
+      </nav>
     </div>
   );
 }
